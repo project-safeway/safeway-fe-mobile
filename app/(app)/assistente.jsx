@@ -23,6 +23,7 @@ import { contarPresencas, useChamada } from '../../contexts/ChamadaContext';
 import { useFinanceiro } from '../../contexts/FinanceiroContext';
 import { useTranscricao } from '../../hooks/useTranscricao';
 import { useLeituraEmVoz } from '../../hooks/useLeituraEmVoz';
+import { ErroApi } from '../../services/api';
 import { enviarMensagem, usandoMockIA } from '../../services/ia';
 import {
   obterLocalizacaoRapida,
@@ -213,10 +214,9 @@ export default function AssistenteScreen() {
       leitura.falar(resposta.resposta);
     } catch (error) {
       console.warn('[ia]', error.message);
-      const textoErro =
-        error.status === 401
-          ? 'Sua sessão expirou. Entre novamente para usar o assistente.'
-          : 'Não consegui falar com o assistente agora. Tente de novo em instantes.';
+      let textoErro = 'Não consegui falar com o assistente agora. Tente de novo em instantes.';
+      if (error.status === 401) textoErro = 'Sua sessão expirou. Entre novamente para usar o assistente.';
+      else if (error instanceof ErroApi && error.message) textoErro = error.message;
       adicionar(novaMensagem({ autor: 'ia', texto: textoErro, erro: true }));
     } finally {
       setCarregando(false);
