@@ -8,6 +8,9 @@ import {
 import { formatCurrency } from '../utils/formatters';
 import { linkLocalizacao, normalizarTelefone } from '../utils/mensagens';
 import { mockAlunosDetalhe, mockMotorista } from '../data/mock';
+import { buscarAluno } from './alunos';
+import { obterToken } from './api';
+import { buscarUsuario } from './usuario';
 
 /*
  * Simula a ia-api com regras simples, só para a demonstração funcionar sem backend.
@@ -36,7 +39,7 @@ const FINANCEIRO =
 const ATRASO =
   /(transito|parad[oa]s?\b|congestion|engarrafa|atras(o|ad|ar|ei|ando)|acidente|demor|lentid|travad|esperando|aguardando)/;
 const ESPERANDO_ALUNO = /(esperando|aguardando|na porta|em frente|na frente)/;
-const COMBUSTIVEL = /(posto|abastec|combustiv|gasolina|etanol|alcool|diesel|encher o tanque)/;
+const COMBUSTIVEL = /(posto|abastec|combustiv|gasolina|etanol|alcool|diesel|gnv|encher o tanque)/;
 
 const STATUS_FALADO = { PRESENTE: 'presente', AUSENTE: 'ausente', ENTREGUE: 'entregue' };
 
@@ -150,14 +153,44 @@ function responderChamada(chamada) {
   return linhas.join('\n');
 }
 
-/** Responsáveis do aluno com telefone, no formato de GET /alunos/{id} (`responsaveis[].tel1`). */
-const responsaveisDe = (alunoId) => mockAlunosDetalhe[alunoId]?.responsaveis || [];
+/** Normaliza responsáveis vindos da core-api (guardians) ou do mock local. */
+function normalizarResponsaveis(lista = []) {
+  return (lista || [])
+    .filter((r) => r && r.active !== false && r.ativo !== false)
+    .map((r) => ({
+      nome: r.nome ?? r.name ?? '',
+      tel1: r.tel1 ?? r.primaryPhoneNumber ?? null,
+      tel2: r.tel2 ?? r.secondaryPhoneNumber ?? null,
+    }));
+}
 
-function montarRascunhos(alunos, motivo, montarTexto) {
+/**
+ * Busca responsáveis do aluno: primeiro no mapa informado, depois na core-api (`GET /students/{id}`)
+ * quando há sessão ativa, e por último no mock estático (`mockAlunosDetalhe`).
+ */
+async function responsaveisDe(alunoId, { responsaveisPorAluno, buscarAlunoFn } = {}) {
+  if (responsaveisPorAluno && Object.prototype.hasOwnProperty.call(responsaveisPorAluno, alunoId)) {
+    return normalizarResponsaveis(responsaveisPorAluno[alunoId]);
+  }
+  if (buscarAlunoFn || obterToken()) {
+    try {
+      const detalhe = await (buscarAlunoFn || buscarAluno)(alunoId);
+      const encontrados = normalizarResponsaveis(detalhe?.guardians || detalhe?.responsaveis);
+      if (encontrados.length) return encontrados;
+    } catch {
+      // Fallback silencioso para o mock estático em modo offline/demo
+    }
+  }
+  return normalizarResponsaveis(mockAlunosDetalhe[alunoId]?.responsaveis);
+}
+
+async function montarRascunhos(alunos, motivo, montarTexto, opcoes = {}) {
   const acoes = [];
   const semTelefone = [];
-  alunos.forEach((aluno) => {
-    const responsaveis = responsaveisDe(aluno.id);
+  const listas = await Promise.all(alunos.map((aluno) => responsaveisDe(aluno.id, opcoes)));
+
+  alunos.forEach((aluno, indice) => {
+    const responsaveis = listas[indice];
     if (!responsaveis.length) semTelefone.push(primeiroNome(aluno.nome));
     responsaveis.forEach((responsavel) => {
       const telefone = normalizarTelefone(responsavel.tel1) ?? normalizarTelefone(responsavel.tel2);
@@ -177,7 +210,12 @@ function montarRascunhos(alunos, motivo, montarTexto) {
 }
 
 /** "Tô parado no trânsito" → rascunho para cada aluno a bordo; "esperando o Enzo" → só para o dele. */
-function responderAtraso(textoNormalizado, citados, chamada, { localizacao, nomeMotorista }) {
+async function responderAtraso(
+  textoNormalizado,
+  citados,
+  chamada,
+  { localizacao, nomeMotorista, responsaveisPorAluno, buscarAlunoFn }
+) {
   const apresentacao = `Aqui é o ${primeiroNome(nomeMotorista)}, motorista da van escolar.`;
   const local = localizacao ? ` Minha localização agora: ${linkLocalizacao(localizacao)}` : '';
 
@@ -205,7 +243,10 @@ function responderAtraso(textoNormalizado, citados, chamada, { localizacao, nome
       `Olá, ${primeiroNome(resp.nome)}! ${apresentacao} Estamos com atraso por causa do trânsito. Está tudo bem com ${primeiroNome(aluno.nome)}, que segue com a gente na van. Aviso quando estivermos chegando.${local}`;
   }
 
-  const { acoes, semTelefone } = montarRascunhos(alunos, motivo, montarTexto);
+  const { acoes, semTelefone } = await montarRascunhos(alunos, motivo, montarTexto, {
+    responsaveisPorAluno,
+    buscarAlunoFn,
+  });
   const partes = [];
   if (acoes.length) {
     const alunosComMensagem = new Set(acoes.map((a) => a.alunoId)).size;
@@ -225,8 +266,8 @@ const POSTOS_FICTICIOS = [
   { revenda: 'Auto Posto Jardins', bandeira: 'Branca', endereco: 'Rua Estados Unidos, 845', bairro: 'Jardim América' },
   { revenda: 'Posto Rebouças', bandeira: 'Petrobras', endereco: 'Av. Rebouças, 1560', bairro: 'Pinheiros' },
 ];
-const PRECO_BASE = { GASOLINA: 5.79, ETANOL: 3.89, DIESEL: 5.99 };
-const NOME_PRODUTO = { GASOLINA: 'gasolina', ETANOL: 'etanol', DIESEL: 'diesel' };
+const PRECO_BASE = { GASOLINA: 5.79, ETANOL: 3.89, DIESEL: 5.99, GNV: 4.49 };
+const NOME_PRODUTO = { GASOLINA: 'gasolina', ETANOL: 'etanol', DIESEL: 'diesel', GNV: 'GNV' };
 
 /** Coleta da ANP mais recente (fictícia): o sábado anterior a hoje. */
 function dataColetaFicticia(hoje = new Date()) {
@@ -236,11 +277,13 @@ function dataColetaFicticia(hoje = new Date()) {
 }
 
 function responderPostos(textoNormalizado) {
-  const produto = /diesel/.test(textoNormalizado)
-    ? 'DIESEL'
-    : /(etanol|alcool)/.test(textoNormalizado)
-      ? 'ETANOL'
-      : 'GASOLINA';
+  const produto = /gnv/.test(textoNormalizado)
+    ? 'GNV'
+    : /diesel/.test(textoNormalizado)
+      ? 'DIESEL'
+      : /(etanol|alcool)/.test(textoNormalizado)
+        ? 'ETANOL'
+        : 'GASOLINA';
   const postos = POSTOS_FICTICIOS.map((posto, i) => ({
     ...posto,
     municipio: 'São Paulo',
@@ -327,13 +370,30 @@ const AJUDA =
   '• "Onde tem gasolina mais barata?"\n' +
   '• "Como está meu financeiro este mês?"';
 
+async function resolverNomeMotorista(nomeMotorista) {
+  if (nomeMotorista) return nomeMotorista;
+  if (obterToken()) {
+    try {
+      const perfil = await buscarUsuario();
+      if (perfil?.name) return perfil.name;
+    } catch {
+      // Fallback para mockMotorista
+    }
+  }
+  return mockMotorista.nome;
+}
+
 /**
  * @param {{ conversaId: string|null, texto: string, itinerarioId: string|null,
  *           localizacao: { latitude: number, longitude: number } | null }} body
- * @param {{ chamada: Object|null, mensalidades: Object[], pagamentos: Object[], nomeMotorista?: string }} contexto
+ * @param {{ chamada: Object|null, mensalidades: Object[], pagamentos: Object[],
+ *           nomeMotorista?: string, responsaveisPorAluno?: Object, buscarAlunoFn?: Function, atrasoMs?: number }} contexto
  */
-export async function responderMock(body, { chamada, mensalidades, pagamentos, nomeMotorista }) {
-  await new Promise((resolve) => setTimeout(resolve, 700));
+export async function responderMock(
+  body,
+  { chamada, mensalidades, pagamentos, nomeMotorista, responsaveisPorAluno, buscarAlunoFn, atrasoMs = 700 }
+) {
+  if (atrasoMs > 0) await new Promise((resolve) => setTimeout(resolve, atrasoMs));
   const conversaId = body.conversaId ?? `mock-${Date.now()}`;
   const texto = normalizar(body.texto);
   const responder = (resposta, acoes = []) => ({ conversaId, resposta, acoes });
@@ -347,9 +407,11 @@ export async function responderMock(body, { chamada, mensalidades, pagamentos, n
     const presencas = interpretarPresencas(body.texto, chamada.alunos);
     if (ATRASO.test(texto) && !FINANCEIRO.test(texto) && !presencas.marcacoes.length) {
       const citados = alunosNoTrecho(texto, chamada.alunos).encontrados;
-      const { resposta, acoes } = responderAtraso(texto, citados, chamada, {
+      const { resposta, acoes } = await responderAtraso(texto, citados, chamada, {
         localizacao: body.localizacao,
-        nomeMotorista: nomeMotorista || mockMotorista.nome,
+        nomeMotorista: await resolverNomeMotorista(nomeMotorista),
+        responsaveisPorAluno,
+        buscarAlunoFn,
       });
       return responder(resposta, acoes);
     }
