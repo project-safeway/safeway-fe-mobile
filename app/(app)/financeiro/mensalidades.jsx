@@ -18,6 +18,7 @@ import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { EstadoCarregamento } from '../../../components/EstadoCarregamento';
 import { Input } from '../../../components/Input';
+import { RodapePaginacao } from '../../../components/RodapePaginacao';
 import { FiltrosCard } from '../../../components/financeiro/FiltrosCard';
 import { FiltroChip } from '../../../components/financeiro/FiltroChip';
 import { StatusBadge } from '../../../components/financeiro/StatusBadge';
@@ -51,17 +52,16 @@ export default function MensalidadesScreen() {
     mensalidades,
     carregado,
     erro,
-    recarregar,
+    temMaisMensalidades,
+    totalMensalidades,
+    carregandoMaisMensalidades,
+    recarregarMensalidades,
+    carregarMaisMensalidades,
     pagarMensalidade,
     cancelarMensalidade,
     aplicarDesconto,
     nomeResponsavel,
   } = useFinanceiro();
-  useFocusEffect(
-    useCallback(() => {
-      recarregar();
-    }, [recarregar])
-  );
   const insets = useSafeAreaInsets();
   const keyboardInset = useKeyboardBottomInset();
   const [filtros, setFiltros] = useState(filtrosIniciais);
@@ -69,6 +69,27 @@ export default function MensalidadesScreen() {
   const [valorDescontoTexto, setValorDescontoTexto] = useState('');
   const [erroDesconto, setErroDesconto] = useState(null);
   const [salvandoDesconto, setSalvandoDesconto] = useState(false);
+
+  const filtrosApi = useMemo(() => {
+    const dataInicio = brToISO(filtros.dataInicio);
+    const dataFim = brToISO(filtros.dataFim);
+    return {
+      dataInicio: dataInicio || undefined,
+      dataFim: dataFim || undefined,
+      status: filtros.status.length ? filtros.status : undefined,
+    };
+  }, [filtros.dataInicio, filtros.dataFim, filtros.status]);
+
+  const recarregar = useCallback(
+    () => recarregarMensalidades(filtrosApi),
+    [recarregarMensalidades, filtrosApi]
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      recarregar();
+    }, [recarregar])
+  );
 
   const abrirModalDesconto = (mensalidade) => {
     setDescontoAlvo(mensalidade);
@@ -238,6 +259,17 @@ export default function MensalidadesScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListHeaderComponent={header}
+          onEndReached={carregarMaisMensalidades}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={
+            <RodapePaginacao
+              carregando={carregandoMaisMensalidades}
+              temMais={temMaisMensalidades}
+              carregados={mensalidades.length}
+              total={totalMensalidades}
+              onCarregarMais={carregarMaisMensalidades}
+            />
+          }
           ListEmptyComponent={
             carregado ? (
               <Card style={styles.emptyCard}>

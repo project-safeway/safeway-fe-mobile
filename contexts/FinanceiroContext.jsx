@@ -1,9 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import * as apiFinanceiro from '../services/financeiro';
 import { listarAlunos } from '../services/alunos';
+import { mesclarSemDuplicatas } from '../utils/paginacao';
 
 const FinanceiroContext = createContext(null);
+
+const ESTADO_PAGINA_INICIAL = { pagina: -1, temMais: false, totalItens: 0 };
 
 /** Executa a ação na API; em erro avisa o motorista e devolve false. */
 async function tentar(acao) {
@@ -19,30 +22,151 @@ async function tentar(acao) {
 export function FinanceiroProvider({ children }) {
   const [mensalidades, setMensalidades] = useState([]);
   const [pagamentos, setPagamentos] = useState([]);
+  const [paginacaoMensalidades, setPaginacaoMensalidades] = useState(ESTADO_PAGINA_INICIAL);
+  const [paginacaoPagamentos, setPaginacaoPagamentos] = useState(ESTADO_PAGINA_INICIAL);
+  const [carregandoMaisMensalidades, setCarregandoMaisMensalidades] = useState(false);
+  const [carregandoMaisPagamentos, setCarregandoMaisPagamentos] = useState(false);
   const [responsaveis, setResponsaveis] = useState({});
   const [carregado, setCarregado] = useState(false);
   const [erro, setErro] = useState(null);
 
-  /** GET /api/v1/mensalidades, GET /api/v1/pagamentos e GET /students (nome do responsável) */
-  const recarregar = useCallback(async () => {
-    setErro(null);
-    try {
-      const [listaMensalidades, listaPagamentos] = await Promise.all([
-        apiFinanceiro.listarMensalidades(),
-        apiFinanceiro.listarPagamentos(),
-      ]);
-      setMensalidades(listaMensalidades);
-      setPagamentos(listaPagamentos);
-      setCarregado(true);
-    } catch (e) {
-      setErro(e);
-      return;
-    }
+  const filtrosMensalidadesRef = useRef({});
+  const filtrosPagamentosRef = useRef({});
+  const paginacaoMensalidadesRef = useRef(ESTADO_PAGINA_INICIAL);
+  const paginacaoPagamentosRef = useRef(ESTADO_PAGINA_INICIAL);
+  const carregandoMensalidadesRef = useRef(false);
+  const carregandoPagamentosRef = useRef(false);
+
+  const carregarResponsaveis = useCallback(() => {
     listarAlunos()
       .then((alunos) =>
         setResponsaveis(Object.fromEntries(alunos.map((a) => [a.id, a.guardians?.[0]?.name])))
       )
       .catch((e) => console.warn('[financeiro] responsáveis indisponíveis:', e.message));
+  }, []);
+
+  const recarregarMensalidades = useCallback(async (filtros = {}) => {
+    filtrosMensalidadesRef.current = filtros;
+    setErro(null);
+    try {
+      const resultado = await apiFinanceiro.listarMensalidadesPaginadas({ ...filtros, page: 0 });
+      const estado = {
+        pagina: resultado.pagina,
+        temMais: resultado.temMais,
+        totalItens: resultado.totalItens,
+      };
+      paginacaoMensalidadesRef.current = estado;
+      setPaginacaoMensalidades(estado);
+      setMensalidades(resultado.itens);
+      setCarregado(true);
+    } catch (e) {
+      setErro(e);
+    }
+  }, []);
+
+  const recarregarPagamentos = useCallback(async (filtros = {}) => {
+    filtrosPagamentosRef.current = filtros;
+    setErro(null);
+    try {
+      const resultado = await apiFinanceiro.listarPagamentosPaginados({ ...filtros, page: 0 });
+      const estado = {
+        pagina: resultado.pagina,
+        temMais: resultado.temMais,
+        totalItens: resultado.totalItens,
+      };
+      paginacaoPagamentosRef.current = estado;
+      setPaginacaoPagamentos(estado);
+      setPagamentos(resultado.itens);
+      setCarregado(true);
+    } catch (e) {
+      setErro(e);
+    }
+  }, []);
+
+  /** GET /api/v1/mensalidades (página 0), GET /api/v1/pagamentos (página 0) e GET /students */
+  const recarregar = useCallback(async () => {
+    setErro(null);
+    try {
+      const [resMensalidades, resPagamentos] = await Promise.all([
+        apiFinanceiro.listarMensalidadesPaginadas({ ...filtrosMensalidadesRef.current, page: 0 }),
+        apiFinanceiro.listarPagamentosPaginados({ ...filtrosPagamentosRef.current, page: 0 }),
+      ]);
+      const estadoMensalidades = {
+        pagina: resMensalidades.pagina,
+        temMais: resMensalidades.temMais,
+        totalItens: resMensalidades.totalItens,
+      };
+      const estadoPagamentos = {
+        pagina: resPagamentos.pagina,
+        temMais: resPagamentos.temMais,
+        totalItens: resPagamentos.totalItens,
+      };
+      paginacaoMensalidadesRef.current = estadoMensalidades;
+      paginacaoPagamentosRef.current = estadoPagamentos;
+      setPaginacaoMensalidades(estadoMensalidades);
+      setPaginacaoPagamentos(estadoPagamentos);
+      setMensalidades(resMensalidades.itens);
+      setPagamentos(resPagamentos.itens);
+      setCarregado(true);
+    } catch (e) {
+      setErro(e);
+      return;
+    }
+    carregarResponsaveis();
+  }, [carregarResponsaveis]);
+
+  const carregarMaisMensalidades = useCallback(async () => {
+    const atual = paginacaoMensalidadesRef.current;
+    if (!atual.temMais || carregandoMensalidadesRef.current) return;
+    carregandoMensalidadesRef.current = true;
+    setCarregandoMaisMensalidades(true);
+    try {
+      const proximaPagina = atual.pagina + 1;
+      const resultado = await apiFinanceiro.listarMensalidadesPaginadas({
+        ...filtrosMensalidadesRef.current,
+        page: proximaPagina,
+      });
+      const estado = {
+        pagina: resultado.pagina,
+        temMais: resultado.temMais,
+        totalItens: resultado.totalItens,
+      };
+      paginacaoMensalidadesRef.current = estado;
+      setPaginacaoMensalidades(estado);
+      setMensalidades((prev) => mesclarSemDuplicatas(prev, resultado.itens));
+    } catch (e) {
+      Alert.alert('Não foi possível carregar mais mensalidades', e.message);
+    } finally {
+      carregandoMensalidadesRef.current = false;
+      setCarregandoMaisMensalidades(false);
+    }
+  }, []);
+
+  const carregarMaisPagamentos = useCallback(async () => {
+    const atual = paginacaoPagamentosRef.current;
+    if (!atual.temMais || carregandoPagamentosRef.current) return;
+    carregandoPagamentosRef.current = true;
+    setCarregandoMaisPagamentos(true);
+    try {
+      const proximaPagina = atual.pagina + 1;
+      const resultado = await apiFinanceiro.listarPagamentosPaginados({
+        ...filtrosPagamentosRef.current,
+        page: proximaPagina,
+      });
+      const estado = {
+        pagina: resultado.pagina,
+        temMais: resultado.temMais,
+        totalItens: resultado.totalItens,
+      };
+      paginacaoPagamentosRef.current = estado;
+      setPaginacaoPagamentos(estado);
+      setPagamentos((prev) => mesclarSemDuplicatas(prev, resultado.itens));
+    } catch (e) {
+      Alert.alert('Não foi possível carregar mais despesas', e.message);
+    } finally {
+      carregandoPagamentosRef.current = false;
+      setCarregandoMaisPagamentos(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -84,7 +208,7 @@ export function FinanceiroProvider({ children }) {
     (body) =>
       tentar(async () => {
         const criada = await apiFinanceiro.criarMensalidade(body);
-        setMensalidades((prev) => [...prev, criada]);
+        setMensalidades((prev) => mesclarSemDuplicatas([criada], prev));
       }),
     []
   );
@@ -94,7 +218,7 @@ export function FinanceiroProvider({ children }) {
     (body) =>
       tentar(async () => {
         const criado = await apiFinanceiro.registrarPagamento(body);
-        setPagamentos((prev) => [...prev, criado]);
+        setPagamentos((prev) => mesclarSemDuplicatas([criado], prev));
       }),
     []
   );
@@ -127,7 +251,17 @@ export function FinanceiroProvider({ children }) {
       pagamentos,
       carregado,
       erro,
+      temMaisMensalidades: paginacaoMensalidades.temMais,
+      totalMensalidades: paginacaoMensalidades.totalItens,
+      carregandoMaisMensalidades,
+      temMaisPagamentos: paginacaoPagamentos.temMais,
+      totalPagamentos: paginacaoPagamentos.totalItens,
+      carregandoMaisPagamentos,
       recarregar,
+      recarregarMensalidades,
+      recarregarPagamentos,
+      carregarMaisMensalidades,
+      carregarMaisPagamentos,
       pagarMensalidade,
       cancelarMensalidade,
       aplicarDesconto,
@@ -142,7 +276,15 @@ export function FinanceiroProvider({ children }) {
       pagamentos,
       carregado,
       erro,
+      paginacaoMensalidades,
+      carregandoMaisMensalidades,
+      paginacaoPagamentos,
+      carregandoMaisPagamentos,
       recarregar,
+      recarregarMensalidades,
+      recarregarPagamentos,
+      carregarMaisMensalidades,
+      carregarMaisPagamentos,
       pagarMensalidade,
       cancelarMensalidade,
       aplicarDesconto,

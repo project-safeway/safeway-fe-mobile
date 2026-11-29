@@ -12,12 +12,14 @@ import { StatusBadge } from '../../../components/financeiro/StatusBadge';
 import { acoesMensalidade } from '../../../components/financeiro/confirmacoes';
 import { colors } from '../../../constants/colors';
 import { useFinanceiro } from '../../../contexts/FinanceiroContext';
+import { listarMensalidades, listarPagamentos } from '../../../services/financeiro';
 import { formatCurrency, isoToBR } from '../../../utils/formatters';
 import {
   composicaoDespesas,
   dentroDoPeriodo,
   mesPorExtenso,
   periodoAtalho,
+  periodoUltimosMeses,
   resumoDoPeriodo,
   serieMensal,
   tituloMensalidade,
@@ -31,22 +33,59 @@ const formatarInteiro = (valor) =>
 
 export default function FinanceiroScreen() {
   const {
-    mensalidades,
-    pagamentos,
-    carregado,
-    erro,
-    recarregar,
+    recarregar: recarregarContexto,
     pagarMensalidade,
     cancelarMensalidade,
     nomeResponsavel,
   } = useFinanceiro();
+  const [mensalidades, setMensalidades] = useState([]);
+  const [pagamentos, setPagamentos] = useState([]);
+  const [carregado, setCarregado] = useState(false);
+  const [erro, setErro] = useState(null);
+  const periodo = useMemo(() => periodoAtalho('mes'), []);
+  const janelaGrafico = useMemo(() => periodoUltimosMeses(6), []);
+
+  const recarregar = useCallback(async () => {
+    setErro(null);
+    try {
+      const [listaMensalidades, listaPagamentos] = await Promise.all([
+        listarMensalidades(janelaGrafico),
+        listarPagamentos(janelaGrafico),
+      ]);
+      setMensalidades(listaMensalidades);
+      setPagamentos(listaPagamentos);
+      setCarregado(true);
+    } catch (e) {
+      setErro(e);
+    }
+    recarregarContexto();
+  }, [janelaGrafico, recarregarContexto]);
+
   useFocusEffect(
     useCallback(() => {
       recarregar();
     }, [recarregar])
   );
+
+  const pagarERecarregar = useCallback(
+    async (id) => {
+      const ok = await pagarMensalidade(id);
+      if (ok) recarregar();
+      return ok;
+    },
+    [pagarMensalidade, recarregar]
+  );
+
+  const cancelarERecarregar = useCallback(
+    async (id) => {
+      const ok = await cancelarMensalidade(id);
+      if (ok) recarregar();
+      return ok;
+    },
+    [cancelarMensalidade, recarregar]
+  );
+
   const [mesSelecionado, setMesSelecionado] = useState(null);
-  const periodo = useMemo(() => periodoAtalho('mes'), []);
 
   const resumo = useMemo(
     () => resumoDoPeriodo(mensalidades, pagamentos, periodo),
@@ -204,7 +243,7 @@ export default function FinanceiroScreen() {
                 key={m.id}
                 activeOpacity={pendente ? 0.7 : 1}
                 disabled={!pendente}
-                onPress={() => acoesMensalidade(m, pagarMensalidade, cancelarMensalidade)}
+                onPress={() => acoesMensalidade(m, pagarERecarregar, cancelarERecarregar)}
                 accessibilityHint={pendente ? 'Toque para marcar como paga ou cancelar' : undefined}
               >
                 <Card style={styles.row}>

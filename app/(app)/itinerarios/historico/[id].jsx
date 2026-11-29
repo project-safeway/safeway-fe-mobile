@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, View, Text, StyleSheet, FlatList, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,13 +8,14 @@ import { Card } from '../../../../components/Card';
 import { Input } from '../../../../components/Input';
 import { Select } from '../../../../components/Select';
 import { EstadoCarregamento } from '../../../../components/EstadoCarregamento';
+import { RodapePaginacao } from '../../../../components/RodapePaginacao';
 import { colors } from '../../../../constants/colors';
-import { useCarregar } from '../../../../hooks/useCarregar';
 import { buscarItinerario } from '../../../../services/itinerarios';
-import { listarChamadas } from '../../../../services/chamadas';
+import { listarChamadasPaginadas } from '../../../../services/chamadas';
 import { listarAlunos } from '../../../../services/alunos';
 import { maskDate } from '../../../../utils/formatters';
 import { STATUS_CHAMADA_LABELS, TIPO_VIAGEM_LABELS } from '../../../../utils/constants';
+import { mesclarSemDuplicatas } from '../../../../utils/paginacao';
 import { infoPresenca, statusPresencaDaApi } from '../../../../utils/presenca';
 import { useKeyboardBottomInset } from '../../../../hooks/useKeyboardBottomInset';
 
@@ -76,23 +77,78 @@ function processarHistorico(chamadas, alunos) {
   );
 }
 
-async function buscarHistorico(id) {
-  const [itinerario, chamadas, alunos] = await Promise.all([
-    buscarItinerario(id),
-    listarChamadas(id),
-    listarAlunos(),
-  ]);
-  return { itinerario, historico: processarHistorico(chamadas, alunos) };
-}
-
 export default function HistoricoScreen() {
   const { id } = useLocalSearchParams();
   const keyboardInset = useKeyboardBottomInset();
-  const { dados, erro, recarregar } = useCarregar(() => buscarHistorico(id), [id]);
-  const itinerario = dados?.itinerario;
-  const historico = useMemo(() => dados?.historico ?? [], [dados]);
+  const [itinerario, setItinerario] = useState(null);
+  const [alunos, setAlunos] = useState([]);
+  const [chamadas, setChamadas] = useState([]);
+  const [carregado, setCarregado] = useState(false);
+  const [erro, setErro] = useState(null);
+  const [paginacao, setPaginacao] = useState({ pagina: -1, temMais: false, totalItens: 0 });
+  const [carregandoMais, setCarregandoMais] = useState(false);
   const [filtros, setFiltros] = useState(FILTROS_INICIAIS);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+
+  const paginacaoRef = useRef({ pagina: -1, temMais: false, totalItens: 0 });
+  const carregandoMaisRef = useRef(false);
+
+  const recarregar = useCallback(async () => {
+    setErro(null);
+    try {
+      const [dadosItinerario, paginaChamadas, listaAlunos] = await Promise.all([
+        buscarItinerario(id),
+        listarChamadasPaginadas(id, { page: 0, status: filtros.statusChamada || undefined }),
+        listarAlunos(),
+      ]);
+      const estado = {
+        pagina: paginaChamadas.pagina,
+        temMais: paginaChamadas.temMais,
+        totalItens: paginaChamadas.totalItens,
+      };
+      paginacaoRef.current = estado;
+      setPaginacao(estado);
+      setItinerario(dadosItinerario);
+      setAlunos(listaAlunos);
+      setChamadas(paginaChamadas.itens);
+      setCarregado(true);
+    } catch (e) {
+      setErro(e);
+    }
+  }, [id, filtros.statusChamada]);
+
+  useEffect(() => {
+    recarregar();
+  }, [recarregar]);
+
+  const carregarMais = useCallback(async () => {
+    const atual = paginacaoRef.current;
+    if (!atual.temMais || carregandoMaisRef.current) return;
+    carregandoMaisRef.current = true;
+    setCarregandoMais(true);
+    try {
+      const proximaPagina = atual.pagina + 1;
+      const resultado = await listarChamadasPaginadas(id, {
+        page: proximaPagina,
+        status: filtros.statusChamada || undefined,
+      });
+      const estado = {
+        pagina: resultado.pagina,
+        temMais: resultado.temMais,
+        totalItens: resultado.totalItens,
+      };
+      paginacaoRef.current = estado;
+      setPaginacao(estado);
+      setChamadas((prev) => mesclarSemDuplicatas(prev, resultado.itens));
+    } catch (e) {
+      Alert.alert('Não foi possível carregar mais chamadas', e.message);
+    } finally {
+      carregandoMaisRef.current = false;
+      setCarregandoMais(false);
+    }
+  }, [id, filtros.statusChamada]);
+
+  const historico = useMemo(() => processarHistorico(chamadas, alunos), [chamadas, alunos]);
 
   const escolaOptions = useMemo(
     () => [
@@ -236,8 +292,19 @@ export default function HistoricoScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListHeaderComponent={header}
+          onEndReached={carregarMais}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={
+            <RodapePaginacao
+              carregando={carregandoMais}
+              temMais={paginacao.temMais}
+              carregados={chamadas.length}
+              total={paginacao.totalItens}
+              onCarregarMais={carregarMais}
+            />
+          }
           ListEmptyComponent={
-            !dados ? (
+            !carregado ? (
               <EstadoCarregamento erro={erro} onTentarNovamente={recarregar} />
             ) : (
               <Card style={styles.emptyCard}>

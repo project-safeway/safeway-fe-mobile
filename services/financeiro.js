@@ -1,12 +1,41 @@
 import { apiFinanceiro } from './api';
+import { buscarTodasPaginas, extrairPagina } from '../utils/paginacao';
 
-// As listas são paginadas; o app filtra e agrega tudo localmente.
-const TODOS = { size: 1000 };
+export const TAMANHO_PAGINA_FINANCEIRO = 30;
+const TAMANHO_LOTE_AGREGACAO = 50;
 
-/** GET /api/v1/mensalidades → MensalidadeResponse[] */
-export async function listarMensalidades() {
-  const pagina = await apiFinanceiro.get('/api/v1/mensalidades', TODOS);
-  return pagina?.content ?? [];
+/**
+ * GET /api/v1/mensalidades (paginado)
+ * @param {{ page?: number, size?: number, sort?: string, dataInicio?: string, dataFim?: string,
+ *   status?: string[], alunoId?: string }} [params]
+ */
+export async function listarMensalidadesPaginadas({
+  page = 0,
+  size = TAMANHO_PAGINA_FINANCEIRO,
+  sort = 'dataVencimento,desc',
+  dataInicio,
+  dataFim,
+  status,
+  alunoId,
+} = {}) {
+  const resposta = await apiFinanceiro.get('/api/v1/mensalidades', {
+    page,
+    size,
+    sort,
+    dataInicio,
+    dataFim,
+    status: Array.isArray(status) && status.length ? status : undefined,
+    alunoId,
+  });
+  return extrairPagina(resposta, page);
+}
+
+/** GET /api/v1/mensalidades → percorre todas as páginas do filtro (usado em gráficos/agregações). */
+export function listarMensalidades(filtros = {}) {
+  return buscarTodasPaginas(
+    (page, size) => listarMensalidadesPaginadas({ ...filtros, page, size }),
+    { tamanhoPagina: TAMANHO_LOTE_AGREGACAO }
+  );
 }
 
 /** PATCH /api/v1/mensalidades/pagar/{id} */
@@ -33,10 +62,40 @@ export function criarMensalidade(body) {
   return apiFinanceiro.post('/api/v1/mensalidades/criar', body);
 }
 
-/** GET /api/v1/pagamentos → PagamentoResponse[] */
-export async function listarPagamentos() {
-  const pagina = await apiFinanceiro.get('/api/v1/pagamentos', TODOS);
-  return pagina?.content ?? [];
+/**
+ * GET /api/v1/pagamentos (paginado)
+ * @param {{ page?: number, size?: number, sort?: string, dataInicio?: string, dataFim?: string,
+ *   descricao?: string, valorMinimo?: number, valorMaximo?: number }} [params]
+ */
+export async function listarPagamentosPaginados({
+  page = 0,
+  size = TAMANHO_PAGINA_FINANCEIRO,
+  sort = 'dataPagamento,desc',
+  dataInicio,
+  dataFim,
+  descricao,
+  valorMinimo,
+  valorMaximo,
+} = {}) {
+  const resposta = await apiFinanceiro.get('/api/v1/pagamentos', {
+    page,
+    size,
+    sort,
+    dataInicio,
+    dataFim,
+    descricao,
+    valorMinimo,
+    valorMaximo,
+  });
+  return extrairPagina(resposta, page);
+}
+
+/** GET /api/v1/pagamentos → percorre todas as páginas do filtro (usado em gráficos/agregações). */
+export function listarPagamentos(filtros = {}) {
+  return buscarTodasPaginas(
+    (page, size) => listarPagamentosPaginados({ ...filtros, page, size }),
+    { tamanhoPagina: TAMANHO_LOTE_AGREGACAO }
+  );
 }
 
 /** POST /api/v1/pagamentos/registrar — body: { dataPagamento, valorPagamento, descricao } */

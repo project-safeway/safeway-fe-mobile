@@ -50,6 +50,13 @@ export function periodoAtalho(atalho, base = new Date()) {
   };
 }
 
+/** Janela ISO (YYYY-MM-DD) cobrindo os últimos `quantidade` meses até o fim do mês atual. */
+export function periodoUltimosMeses(quantidade = 6, base = new Date()) {
+  const inicio = new Date(base.getFullYear(), base.getMonth() - (quantidade - 1), 1);
+  const fim = new Date(base.getFullYear(), base.getMonth() + 1, 0);
+  return { dataInicio: toISO(inicio), dataFim: toISO(fim) };
+}
+
 export const dentroDoPeriodo = (iso, { dataInicio, dataFim }) =>
   Boolean(iso) && (!dataInicio || iso >= dataInicio) && (!dataFim || iso <= dataFim);
 

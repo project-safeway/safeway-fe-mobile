@@ -7,6 +7,7 @@ import { BackHeader } from '../../../components/BackHeader';
 import { Card } from '../../../components/Card';
 import { EstadoCarregamento } from '../../../components/EstadoCarregamento';
 import { Input } from '../../../components/Input';
+import { RodapePaginacao } from '../../../components/RodapePaginacao';
 import { Select } from '../../../components/Select';
 import { FiltrosCard } from '../../../components/financeiro/FiltrosCard';
 import { FiltroChip } from '../../../components/financeiro/FiltroChip';
@@ -42,15 +43,40 @@ function comparar(a, b, campo) {
 }
 
 export default function DespesasScreen() {
-  const { pagamentos, carregado, erro, recarregar, excluirPagamento } = useFinanceiro();
+  const {
+    pagamentos,
+    carregado,
+    erro,
+    temMaisPagamentos,
+    totalPagamentos,
+    carregandoMaisPagamentos,
+    recarregarPagamentos,
+    carregarMaisPagamentos,
+    excluirPagamento,
+  } = useFinanceiro();
+  const keyboardInset = useKeyboardBottomInset();
+  const [filtros, setFiltros] = useState(filtrosIniciais);
+  const [ordenacao, setOrdenacao] = useState(ORDENACAO_INICIAL);
+
+  const filtrosApi = useMemo(() => {
+    const dataInicio = brToISO(filtros.dataInicio);
+    const dataFim = brToISO(filtros.dataFim);
+    return {
+      dataInicio: dataInicio || undefined,
+      dataFim: dataFim || undefined,
+    };
+  }, [filtros.dataInicio, filtros.dataFim]);
+
+  const recarregar = useCallback(
+    () => recarregarPagamentos(filtrosApi),
+    [recarregarPagamentos, filtrosApi]
+  );
+
   useFocusEffect(
     useCallback(() => {
       recarregar();
     }, [recarregar])
   );
-  const keyboardInset = useKeyboardBottomInset();
-  const [filtros, setFiltros] = useState(filtrosIniciais);
-  const [ordenacao, setOrdenacao] = useState(ORDENACAO_INICIAL);
 
   const setData = (campo, valor) => setFiltros((prev) => ({ ...prev, [campo]: maskDate(valor), atalho: '' }));
   const aplicarAtalho = (atalho) =>
@@ -178,6 +204,17 @@ export default function DespesasScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListHeaderComponent={header}
+          onEndReached={carregarMaisPagamentos}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={
+            <RodapePaginacao
+              carregando={carregandoMaisPagamentos}
+              temMais={temMaisPagamentos}
+              carregados={pagamentos.length}
+              total={totalPagamentos}
+              onCarregarMais={carregarMaisPagamentos}
+            />
+          }
           ListEmptyComponent={
             carregado ? (
               <Card style={styles.emptyCard}>
