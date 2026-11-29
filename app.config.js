@@ -1,6 +1,8 @@
 const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
 const googleAndroidCertSha1 = process.env.GOOGLE_ANDROID_CERT_SHA1?.replace(/:/g, '').trim();
 const iaApiUrl = process.env.IA_API_URL?.trim().replace(/\/+$/, '');
+const coreApiUrl = process.env.CORE_API_URL?.trim().replace(/\/+$/, '');
+const financialApiUrl = process.env.FINANCIAL_API_URL?.trim().replace(/\/+$/, '');
 const apiHost = process.env.API_HOST?.trim()
   .replace(/^https?:\/\//, '')
   .replace(/[:/].*$/, '');
@@ -80,6 +82,8 @@ module.exports = {
       },
       api: {
         ...(apiHost ? { host: apiHost } : {}),
+        ...(coreApiUrl ? { coreUrl: coreApiUrl } : {}),
+        ...(financialApiUrl ? { financialUrl: financialApiUrl } : {}),
       },
       eas: {
         projectId: '2b22f798-bcaf-477f-8f48-c6b74a3a9f76',
