@@ -8,6 +8,7 @@ import { useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../../../../components/Button';
 import { BackHeader } from '../../../../components/BackHeader';
+import { ChecklistFinalizacaoModal } from '../../../../components/ChecklistFinalizacaoModal';
 import { EstadoCarregamento } from '../../../../components/EstadoCarregamento';
 import { colors } from '../../../../constants/colors';
 import { useCarregar } from '../../../../hooks/useCarregar';
@@ -18,6 +19,7 @@ import { TIPO_VIAGEM_LABELS } from '../../../../utils/constants';
 import { buscarCaminhoPelasRuas } from '../../../../services/rotas';
 import { STATUS_PRESENCA, contarPresencas, useChamada } from '../../../../contexts/ChamadaContext';
 import { STATUS_PRESENCA_INFO } from '../../../../utils/presenca';
+import { alunosAindaNaVan } from '../../../../utils/rotaAtiva';
 
 // Sem GOOGLE_MAPS_API_KEY no build, o mapa nativo do Android quebra ao inserir os marcadores.
 const MAPA_DISPONIVEL = Boolean(Constants.expoConfig?.extra?.googleMaps?.apiKey);
@@ -57,6 +59,7 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
   const [localizacaoPermitida, setLocalizacaoPermitida] = useState(false);
   const [caminho, setCaminho] = useState(null);
   const [enviando, setEnviando] = useState(false);
+  const [checklistVisivel, setChecklistVisivel] = useState(false);
 
   // O recarregamento no foco devolve arrays novos; a chave evita refazer o caminho no Google sem mudança real.
   const chaveParadas = JSON.stringify(paradasApi);
@@ -137,6 +140,7 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
   const presencas = chamadaAtiva?.presencas ?? {};
   const totalAlunos = paradas.filter((p) => p.tipo === 'aluno').length;
   const contagem = contarPresencas(presencas);
+  const pendentesEntrega = useMemo(() => alunosAindaNaVan(chamadaAtiva), [chamadaAtiva]);
 
   const linhaRota = caminho?.coordenadas ?? pontosMapa.map((p) => p.coordenada);
 
@@ -165,22 +169,26 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
     }
   };
 
+  const executarFinalizacao = () =>
+    encerrar(finalizarChamada, 'Não foi possível finalizar', () => {
+      setChecklistVisivel(false);
+      Alert.alert('Chamada finalizada', 'Presenças registradas com sucesso!', [
+        { text: 'OK', onPress: () => router.back() },
+      ]);
+    });
+
   const finalizar = () => {
+    if (pendentesEntrega.length > 0) {
+      setChecklistVisivel(true);
+      return;
+    }
     Alert.alert(
       'Finalizar rota',
       `Na van: ${contagem.aBordo} | Entregues: ${contagem.entregues} | Ausentes: ${contagem.ausentes}\n\n` +
         'Quem não foi marcado fica como ausente. Deseja finalizar a chamada?',
       [
         { text: 'Voltar', style: 'cancel' },
-        {
-          text: 'Sim, finalizar',
-          onPress: () =>
-            encerrar(finalizarChamada, 'Não foi possível finalizar', () =>
-              Alert.alert('Chamada finalizada', 'Presenças registradas com sucesso!', [
-                { text: 'OK', onPress: () => router.back() },
-              ])
-            ),
-        },
+        { text: 'Sim, finalizar', onPress: executarFinalizacao },
       ]
     );
   };
@@ -361,6 +369,15 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
           style={styles.footerBtn}
         />
       </View>
+
+      <ChecklistFinalizacaoModal
+        visible={checklistVisivel}
+        alunosNaVan={pendentesEntrega}
+        enviando={enviando}
+        onMarcarEntregue={(alunoId) => marcarPresenca(alunoId, 'ENTREGUE')}
+        onConfirmarFinalizacao={executarFinalizacao}
+        onFechar={() => setChecklistVisivel(false)}
+      />
     </SafeAreaView>
   );
 }

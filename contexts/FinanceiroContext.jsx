@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Alert } from 'react-native';
 import * as apiFinanceiro from '../services/financeiro';
 import { listarAlunos } from '../services/alunos';
+import { selecionarResponsavelCobranca } from '../utils/cobranca';
 import { mesclarSemDuplicatas } from '../utils/paginacao';
 
 const FinanceiroContext = createContext(null);
@@ -40,7 +41,9 @@ export function FinanceiroProvider({ children }) {
   const carregarResponsaveis = useCallback(() => {
     listarAlunos()
       .then((alunos) =>
-        setResponsaveis(Object.fromEntries(alunos.map((a) => [a.id, a.guardians?.[0]?.name])))
+        setResponsaveis(
+          Object.fromEntries(alunos.map((a) => [a.id, selecionarResponsavelCobranca(a.guardians)]))
+        )
       )
       .catch((e) => console.warn('[financeiro] responsáveis indisponíveis:', e.message));
   }, []);
@@ -243,7 +246,8 @@ export function FinanceiroProvider({ children }) {
     []
   );
 
-  const nomeResponsavel = useCallback((alunoId) => responsaveis[alunoId] ?? null, [responsaveis]);
+  const nomeResponsavel = useCallback((alunoId) => responsaveis[alunoId]?.nome ?? null, [responsaveis]);
+  const contatoResponsavel = useCallback((alunoId) => responsaveis[alunoId] ?? null, [responsaveis]);
 
   const value = useMemo(
     () => ({
@@ -270,6 +274,7 @@ export function FinanceiroProvider({ children }) {
       atualizarPagamento,
       excluirPagamento,
       nomeResponsavel,
+      contatoResponsavel,
     }),
     [
       mensalidades,
@@ -293,6 +298,7 @@ export function FinanceiroProvider({ children }) {
       atualizarPagamento,
       excluirPagamento,
       nomeResponsavel,
+      contatoResponsavel,
     ]
   );
 

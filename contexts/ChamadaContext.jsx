@@ -23,12 +23,15 @@ export function contarPresencas(presencas = {}) {
 }
 
 /**
- * Chamada da rota em andamento: compartilhada entre a tela da rota e o assistente.
- * Estado: { id, itinerarioId, nomeItinerario, alunos: [{ id, nome }], presencas: { [alunoId]: StatusPresenca } }
+ * Chamada da rota em andamento: compartilhada entre a tela da rota, a barra persistente e o assistente.
+ * Estado: { id, itinerarioId, nomeItinerario, createdAt, alunos: [{ id, nome }],
+ *   presencas: { [alunoId]: StatusPresenca }, marcados: { [alunoId]: true } }
  * Aluno ainda não marcado conta como AUSENTE (vira ABSENT ao finalizar).
  */
 export function ChamadaProvider({ children }) {
   const [chamada, setChamadaState] = useState(null);
+  const [pendentesSincronizacao, setPendentesSincronizacao] = useState(0);
+  const [erroSincronizacao, setErroSincronizacao] = useState(false);
   const chamadaRef = useRef(null);
   const filaRef = useRef(Promise.resolve());
   const abrindoRef = useRef(null);
@@ -41,7 +44,20 @@ export function ChamadaProvider({ children }) {
 
   /** As presenças precisam chegar na ordem dos toques, então os envios saem um de cada vez. */
   const enfileirar = useCallback((tarefa) => {
-    const execucao = filaRef.current.then(tarefa);
+    setPendentesSincronizacao((n) => n + 1);
+    const execucao = filaRef.current
+      .then(tarefa)
+      .then((resultado) => {
+        setErroSincronizacao(false);
+        return resultado;
+      })
+      .catch((erro) => {
+        setErroSincronizacao(true);
+        throw erro;
+      })
+      .finally(() => {
+        setPendentesSincronizacao((n) => Math.max(0, n - 1));
+      });
     filaRef.current = execucao.catch(() => {});
     return execucao;
   }, []);
@@ -62,12 +78,16 @@ export function ChamadaProvider({ children }) {
           const registradas = Object.fromEntries(
             (aberta.presences || []).map((p) => [p.studentId, DA_API[p.presence]])
           );
+          const marcados = Object.fromEntries((aberta.presences || []).map((p) => [p.studentId, true]));
+          setErroSincronizacao(false);
           setChamada({
             id: aberta.id,
             itinerarioId: itinerario.id,
             nomeItinerario: itinerario.name,
+            createdAt: aberta.createdAt ?? new Date().toISOString(),
             alunos,
             presencas: Object.fromEntries(alunos.map((a) => [a.id, registradas[a.id] ?? 'AUSENTE'])),
+            marcados,
           });
         })
         .finally(() => {
@@ -91,16 +111,25 @@ export function ChamadaProvider({ children }) {
       const atual = chamadaRef.current;
       if (!atual || !(alunoId in atual.presencas) || !STATUS_PRESENCA.includes(status)) return Promise.resolve();
       const anterior = atual.presencas[alunoId];
-      const alterar = (valor) =>
-        setChamada((c) =>
-          c?.id === atual.id ? { ...c, presencas: { ...c.presencas, [alunoId]: valor } } : c
-        );
+      const estavaMarcado = Boolean(atual.marcados?.[alunoId]);
+      const alterar = (valor, marcado) =>
+        setChamada((c) => {
+          if (c?.id !== atual.id) return c;
+          const proximosMarcados = { ...(c.marcados || {}) };
+          if (marcado) proximosMarcados[alunoId] = true;
+          else delete proximosMarcados[alunoId];
+          return {
+            ...c,
+            presencas: { ...c.presencas, [alunoId]: valor },
+            marcados: proximosMarcados,
+          };
+        });
 
-      alterar(status);
+      alterar(status, true);
       if (!sincronizar) return Promise.resolve();
       return enfileirar(() => apiChamadas.registrarPresencas(atual.id, { [alunoId]: PARA_API[status] })).catch(
         (erro) => {
-          alterar(anterior);
+          alterar(anterior, estavaMarcado);
           Alert.alert('Presença não registrada', erro.message);
         }
       );
@@ -121,6 +150,7 @@ export function ChamadaProvider({ children }) {
       if (Object.keys(ausencias).length) await apiChamadas.registrarPresencas(atual.id, ausencias);
       await apiChamadas.finalizarChamada(atual.id);
     });
+    setErroSincronizacao(false);
     setChamada(null);
   }, [enfileirar, setChamada]);
 
@@ -129,12 +159,31 @@ export function ChamadaProvider({ children }) {
     const atual = chamadaRef.current;
     if (!atual) return;
     await enfileirar(() => apiChamadas.cancelarChamada(atual.id));
+    setErroSincronizacao(false);
     setChamada(null);
   }, [enfileirar, setChamada]);
 
+  const statusSincronizacao = pendentesSincronizacao > 0 ? 'sincronizando' : erroSincronizacao ? 'erro' : 'sincronizado';
+
   const value = useMemo(
-    () => ({ chamada, iniciarChamada, marcarPresenca, finalizarChamada, cancelarChamada }),
-    [chamada, iniciarChamada, marcarPresenca, finalizarChamada, cancelarChamada]
+    () => ({
+      chamada,
+      statusSincronizacao,
+      pendentesSincronizacao,
+      iniciarChamada,
+      marcarPresenca,
+      finalizarChamada,
+      cancelarChamada,
+    }),
+    [
+      chamada,
+      statusSincronizacao,
+      pendentesSincronizacao,
+      iniciarChamada,
+      marcarPresenca,
+      finalizarChamada,
+      cancelarChamada,
+    ]
   );
 
   return <ChamadaContext.Provider value={value}>{children}</ChamadaContext.Provider>;

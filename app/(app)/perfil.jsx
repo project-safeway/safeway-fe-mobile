@@ -40,6 +40,7 @@ export default function PerfilScreen() {
   const [email, setEmail] = useState('');
   const [telefone, setTelefone] = useState('');
   const [telefoneSecundario, setTelefoneSecundario] = useState('');
+  const [chavePix, setChavePix] = useState('');
   const [veiculo, setVeiculo] = useState('');
   const [placa, setPlaca] = useState('');
   const [capacidade, setCapacidade] = useState('');
@@ -62,6 +63,7 @@ export default function PerfilScreen() {
     setEmail(dados.email ?? '');
     setTelefone(maskPhone(dados.primaryPhoneNumber ?? ''));
     setTelefoneSecundario(maskPhone(dados.secondaryPhoneNumber ?? ''));
+    setChavePix(dados.pixKey ?? '');
     setVeiculo(dados.transport?.model ?? '');
     setPlaca(maskPlaca(dados.transport?.licensePlate ?? ''));
     setCapacidade(
@@ -183,6 +185,9 @@ export default function PerfilScreen() {
     if (telefoneSecundario && !isValidPhone(telefoneSecundario)) {
       next.telefoneSecundario = 'Telefone inválido';
     }
+    if (chavePix.trim().length > 140) {
+      next.chavePix = 'Chave Pix deve ter no máximo 140 caracteres';
+    }
     if (!isRequired(veiculo)) next.veiculo = 'Modelo obrigatório';
     if (!isValidPlaca(placa)) next.placa = 'Placa inválida';
     if (!isRequired(capacidade) || !isInRange(capacidade, 1, 100)) {
@@ -199,6 +204,7 @@ export default function PerfilScreen() {
         email: email.trim(),
         primaryPhoneNumber: telefone.replace(/\D/g, ''),
         secondaryPhoneNumber: telefoneSecundario.replace(/\D/g, '') || null,
+        pixKey: chavePix.trim(),
         transport: {
           licensePlate: placa.replace(/[^A-Za-z0-9]/g, ''),
           model: veiculo.trim(),
@@ -323,6 +329,17 @@ export default function PerfilScreen() {
         leftIcon="call-outline"
         keyboardType="phone-pad"
         error={errors.telefoneSecundario}
+      />
+      <Input
+        label="Chave Pix (para cobranças)"
+        placeholder="CPF, celular, e-mail ou chave aleatória"
+        value={chavePix}
+        onChangeText={setChavePix}
+        leftIcon="qr-code-outline"
+        autoCapitalize="none"
+        autoCorrect={false}
+        maxLength={140}
+        error={errors.chavePix}
       />
       <Input
         label="Modelo do veículo"

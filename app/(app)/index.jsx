@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, ScrollView, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../components/Card';
 import { colors } from '../../constants/colors';
 import { useCarregar } from '../../hooks/useCarregar';
+import { listarMensalidades } from '../../services/financeiro';
 import { buscarUsuario, carregarFotoUsuario, descartarFotoTemporaria } from '../../services/usuario';
+import { resumirAlertasFinanceiros } from '../../utils/financeiro';
+import { formatCurrency } from '../../utils/formatters';
 
 const modules = [
   {
@@ -42,7 +45,31 @@ const modules = [
 export default function HomeScreen() {
   const { dados: usuario } = useCarregar(buscarUsuario);
   const [fotoUri, setFotoUri] = useState(null);
+  const [alertasFinanceiros, setAlertasFinanceiros] = useState(null);
   const primeiroNome = usuario?.name?.split(' ')[0];
+
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+      listarMensalidades({ status: ['PENDENTE', 'ATRASADO'] })
+        .then((lista) => {
+          if (ativo) setAlertasFinanceiros(resumirAlertasFinanceiros(lista));
+        })
+        .catch((erro) => {
+          console.warn('[home] alertas financeiros indisponíveis:', erro.message);
+        });
+      return () => {
+        ativo = false;
+      };
+    }, [])
+  );
+
+  const abrirMensalidadesFiltradas = (filtro) => {
+    router.push({
+      pathname: '/(app)/financeiro/mensalidades',
+      params: { ...filtro, ts: String(Date.now()) },
+    });
+  };
 
   useEffect(() => {
     let ativo = true;
@@ -98,6 +125,66 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
+        {alertasFinanceiros?.totalAlertas > 0 ? (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => abrirMensalidadesFiltradas(alertasFinanceiros.filtroPadrao)}
+            accessibilityRole="button"
+            accessibilityLabel={`Alertas financeiros: ${alertasFinanceiros.resumo}`}
+          >
+            <Card
+              style={[
+                styles.alertaCard,
+                alertasFinanceiros.emAtraso > 0 ? styles.alertaCardErro : styles.alertaCardAviso,
+              ]}
+            >
+              <View style={styles.alertaTopo}>
+                <View
+                  style={[
+                    styles.alertaIcone,
+                    alertasFinanceiros.emAtraso > 0 ? styles.alertaIconeErro : styles.alertaIconeAviso,
+                  ]}
+                >
+                  <Ionicons
+                    name={alertasFinanceiros.emAtraso > 0 ? 'alert-circle' : 'time'}
+                    size={20}
+                    color={alertasFinanceiros.emAtraso > 0 ? colors.error : colors.warningText}
+                  />
+                </View>
+                <View style={styles.alertaTextoWrap}>
+                  <Text style={styles.alertaTitulo}>Alertas financeiros</Text>
+                  <Text style={styles.alertaResumo}>{alertasFinanceiros.resumo}</Text>
+                  <Text style={styles.alertaValor}>
+                    Total em aberto: {formatCurrency(alertasFinanceiros.valorTotal)}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+              </View>
+
+              {alertasFinanceiros.vencemHoje > 0 && alertasFinanceiros.emAtraso > 0 ? (
+                <View style={styles.alertaAcoes}>
+                  <TouchableOpacity
+                    style={[styles.alertaChip, styles.alertaChipAviso]}
+                    onPress={() => abrirMensalidadesFiltradas({ status: 'PENDENTE', periodo: 'hoje' })}
+                  >
+                    <Text style={styles.alertaChipAvisoTexto}>
+                      Vencem hoje ({alertasFinanceiros.vencemHoje})
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.alertaChip, styles.alertaChipErro]}
+                    onPress={() => abrirMensalidadesFiltradas({ status: 'ATRASADO', periodo: 'todos' })}
+                  >
+                    <Text style={styles.alertaChipErroTexto}>
+                      Em atraso ({alertasFinanceiros.emAtraso})
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+            </Card>
+          </TouchableOpacity>
+        ) : null}
+
         <Text style={styles.section}>Módulos do Sistema</Text>
 
         <View style={styles.grid}>
@@ -150,6 +237,47 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarImg: { width: '100%', height: '100%' },
+  alertaCard: {
+    marginBottom: 20,
+    gap: 10,
+  },
+  alertaCardAviso: {
+    backgroundColor: colors.warningBg,
+    borderColor: colors.primaryBorder,
+  },
+  alertaCardErro: {
+    backgroundColor: colors.errorBg,
+    borderColor: colors.errorBg,
+  },
+  alertaTopo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  alertaIcone: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  alertaIconeAviso: { backgroundColor: colors.white },
+  alertaIconeErro: { backgroundColor: colors.white },
+  alertaTextoWrap: { flex: 1 },
+  alertaTitulo: { fontSize: 12, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase' },
+  alertaResumo: { marginTop: 2, fontSize: 15, fontWeight: '700', color: colors.text },
+  alertaValor: { marginTop: 2, fontSize: 12, color: colors.textSecondary },
+  alertaAcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  alertaChip: {
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: colors.white,
+  },
+  alertaChipAviso: { borderWidth: 1, borderColor: colors.primaryBorder },
+  alertaChipAvisoTexto: { fontSize: 12, fontWeight: '700', color: colors.warningText },
+  alertaChipErro: { borderWidth: 1, borderColor: colors.error },
+  alertaChipErroTexto: { fontSize: 12, fontWeight: '700', color: colors.error },
   section: {
     fontSize: 16,
     fontWeight: '700',

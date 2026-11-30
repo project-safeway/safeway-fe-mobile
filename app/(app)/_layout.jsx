@@ -1,6 +1,8 @@
+import { View, StyleSheet } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BarraRotaAtiva } from '../../components/BarraRotaAtiva';
 import { colors } from '../../constants/colors';
 import { ChamadaProvider } from '../../contexts/ChamadaContext';
 import { FinanceiroProvider } from '../../contexts/FinanceiroContext';
@@ -17,46 +19,54 @@ const tabs = [
 export default function AppLayout() {
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 8);
+  const tabBarHeight = 56 + bottomPad;
 
   return (
     <FinanceiroProvider>
       <ChamadaProvider>
-        <Tabs
-          screenOptions={{
-            headerShown: false,
-            tabBarActiveTintColor: colors.primary,
-            tabBarInactiveTintColor: colors.tabInactive,
-            tabBarStyle: {
-              backgroundColor: colors.white,
-              borderTopColor: colors.border,
-              height: 56 + bottomPad,
-              paddingTop: 6,
-              paddingBottom: bottomPad,
-            },
-            tabBarLabelStyle: {
-              fontSize: 10,
-              fontWeight: '600',
-            },
-          }}
-        >
-          {tabs.map((tab) => (
-            <Tabs.Screen
-              key={tab.name}
-              name={tab.name}
-              options={{
-                title: tab.title,
-                tabBarIcon: ({ color, focused, size }) => (
-                  <Ionicons
-                    name={focused ? tab.iconFocused : tab.icon}
-                    size={size ?? 22}
-                    color={color}
-                  />
-                ),
-              }}
-            />
-          ))}
-        </Tabs>
+        <View style={styles.container}>
+          <Tabs
+            screenOptions={{
+              headerShown: false,
+              tabBarActiveTintColor: colors.primary,
+              tabBarInactiveTintColor: colors.tabInactive,
+              tabBarStyle: {
+                backgroundColor: colors.white,
+                borderTopColor: colors.border,
+                height: tabBarHeight,
+                paddingTop: 6,
+                paddingBottom: bottomPad,
+              },
+              tabBarLabelStyle: {
+                fontSize: 10,
+                fontWeight: '600',
+              },
+            }}
+          >
+            {tabs.map((tab) => (
+              <Tabs.Screen
+                key={tab.name}
+                name={tab.name}
+                options={{
+                  title: tab.title,
+                  tabBarIcon: ({ color, focused, size }) => (
+                    <Ionicons
+                      name={focused ? tab.iconFocused : tab.icon}
+                      size={size ?? 22}
+                      color={color}
+                    />
+                  ),
+                }}
+              />
+            ))}
+          </Tabs>
+          <BarraRotaAtiva bottomOffset={tabBarHeight} />
+        </View>
       </ChamadaProvider>
     </FinanceiroProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+});

@@ -14,6 +14,7 @@ import {
   AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { CartaoMensagem } from '../../components/assistente/CartaoMensagem';
@@ -45,6 +46,7 @@ const rascunhosPendentes = (mensagens) =>
   );
 
 export default function AssistenteScreen() {
+  const { acionarVoz } = useLocalSearchParams();
   const { chamada, marcarPresenca } = useChamada();
   const { mensalidades, pagamentos } = useFinanceiro();
   const [mensagens, setMensagens] = useState([]);
@@ -56,6 +58,7 @@ export default function AssistenteScreen() {
   const [voltouDoWhatsApp, setVoltouDoWhatsApp] = useState(false);
   const conversaIdRef = useRef(null);
   const listaRef = useRef(null);
+  const ultimoAcionamentoVozRef = useRef(null);
   const mensagensRef = useRef(mensagens);
   mensagensRef.current = mensagens;
   const contextoRef = useRef(null);
@@ -227,6 +230,16 @@ export default function AssistenteScreen() {
     onTextoFinal: (falado) => enviar(falado, 'voz'),
     palavrasEsperadas,
   });
+
+  useEffect(() => {
+    if (!acionarVoz || ultimoAcionamentoVozRef.current === acionarVoz) return;
+    ultimoAcionamentoVozRef.current = acionarVoz;
+    if (!voz.ouvindo && !carregando) {
+      Keyboard.dismiss();
+      leitura.parar();
+      voz.iniciar();
+    }
+  }, [acionarVoz, carregando, leitura, voz]);
 
   const alternarMicrofone = () => {
     Keyboard.dismiss();
@@ -404,19 +417,31 @@ export default function AssistenteScreen() {
               </View>
             }
           />
-          <View style={[styles.rota, chamada && styles.rotaAtiva]}>
-            <Ionicons
-              name={chamada ? 'bus' : 'bus-outline'}
-              size={18}
-              color={chamada ? colors.success : colors.textMuted}
-            />
-            <Text style={styles.rotaTexto} numberOfLines={2}>
-              {chamada
-                ? `${chamada.nomeItinerario} em andamento · ${contagem.aBordo}/${contagem.total} na van` +
-                  (contagem.entregues ? ` · ${contagem.entregues} entregues` : '')
-                : 'Nenhuma rota em andamento. Inicie uma rota para registrar presenças por voz.'}
-            </Text>
-          </View>
+          {chamada ? (
+            <TouchableOpacity
+              style={[styles.rota, styles.rotaAtiva]}
+              activeOpacity={0.8}
+              onPress={() =>
+                router.push({ pathname: '/(app)/itinerarios/rota/[id]', params: { id: chamada.itinerarioId } })
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`Voltar para rota ${chamada.nomeItinerario}`}
+            >
+              <Ionicons name="bus" size={18} color={colors.success} />
+              <Text style={styles.rotaTexto} numberOfLines={2}>
+                {`${chamada.nomeItinerario} em andamento · ${contagem.aBordo}/${contagem.total} na van` +
+                  (contagem.entregues ? ` · ${contagem.entregues} entregues` : '')}
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.successAlt} />
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.rota}>
+              <Ionicons name="bus-outline" size={18} color={colors.textMuted} />
+              <Text style={styles.rotaTexto} numberOfLines={2}>
+                Nenhuma rota em andamento. Inicie uma rota para registrar presenças por voz.
+              </Text>
+            </View>
+          )}
           {mostrarAvisoLocal ? (
             <View style={styles.avisoLocal}>
               <Ionicons name="location-outline" size={18} color={colors.info} />
