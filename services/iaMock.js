@@ -1,12 +1,16 @@
 import {
+  categoriaDaDespesa,
   composicaoDespesas,
   dentroDoPeriodo,
+  hojeISO,
   mesPorExtenso,
   periodoAtalho,
+  resumirAlertasFinanceiros,
   resumoDoPeriodo,
 } from '../utils/financeiro';
-import { formatCurrency } from '../utils/formatters';
+import { formatCurrency, isoToBR } from '../utils/formatters';
 import { linkLocalizacao, normalizarTelefone } from '../utils/mensagens';
+import { proximoAlunoDaChamada } from '../utils/rotaAtiva';
 import { mockAlunosDetalhe, mockMotorista } from '../data/mock';
 import { buscarAluno } from './alunos';
 import { obterToken } from './api';
@@ -40,6 +44,8 @@ const ATRASO =
   /(transito|parad[oa]s?\b|congestion|engarrafa|atras(o|ad|ar|ei|ando)|acidente|demor|lentid|travad|esperando|aguardando)/;
 const ESPERANDO_ALUNO = /(esperando|aguardando|na porta|em frente|na frente)/;
 const COMBUSTIVEL = /(posto|abastec|combustiv|gasolina|etanol|alcool|diesel|gnv|encher o tanque)/;
+const BRIEFING = /(briefing|resumo do dia|bom dia|como esta meu dia|resumo matinal)/;
+const VERBO_DESPESA = /\b(abastec(i|eu)|gastei|paguei|lance|lancar|registra(r)?|anota(r)?|comprei|despesa)\b/;
 
 const STATUS_FALADO = { PRESENTE: 'presente', AUSENTE: 'ausente', ENTREGUE: 'entregue' };
 
@@ -130,8 +136,18 @@ function responderPresencas({ marcacoes, semStatus, ambiguos }, chamada) {
 
   if (acoes.length) {
     const presencas = { ...chamada.presencas };
-    acoes.forEach((a) => (presencas[a.alunoId] = a.status));
+    const marcados = { ...(chamada.marcados || {}) };
+    acoes.forEach((a) => {
+      presencas[a.alunoId] = a.status;
+      marcados[a.alunoId] = true;
+    });
     partes.push(`Agora são ${contarABordo(presencas)} de ${Object.keys(presencas).length} alunos na van.`);
+    const proximo = proximoAlunoDaChamada({ ...chamada, presencas, marcados });
+    if (proximo.aluno) {
+      const local = [proximo.aluno.rua, proximo.aluno.bairro].filter(Boolean).join(', bairro ') || proximo.aluno.endereco;
+      const prefixo = proximo.tipo === 'entrega' ? 'Próxima entrega' : 'Próximo da rota';
+      partes.push(`${prefixo}: ${proximo.aluno.nome}${local ? `, em ${local}` : ''}.`);
+    }
   }
   ambiguos.forEach((nomes) => partes.push(`Tem mais de um aluno com esse nome: ${listar(nomes)}. Qual deles?`));
   if (semStatus.length) {
@@ -362,13 +378,90 @@ function responderFinanceiro(texto, mensalidades, pagamentos) {
   return linhas.join('\n');
 }
 
+function dataRelativaISO(textoNormalizado, hoje = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  const formatar = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  if (/\bontem\b/.test(textoNormalizado)) {
+    const ontem = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1);
+    return formatar(ontem);
+  }
+  const matchData = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/.exec(textoNormalizado);
+  if (matchData) {
+    const dia = Number(matchData[1]);
+    const mes = Number(matchData[2]);
+    const ano = matchData[3] ? Number(matchData[3]) : hoje.getFullYear();
+    const data = new Date(ano, mes - 1, dia);
+    if (data.getDate() === dia && data.getMonth() === mes - 1) return formatar(data);
+  }
+  return hojeISO();
+}
+
+/** Interpreta falas como "Abasteci 180 reais de gasolina hoje no Posto Ipiranga". */
+export function interpretarDespesa(textoOriginal, textoNormalizado = normalizar(textoOriginal)) {
+  if (!VERBO_DESPESA.test(textoNormalizado)) return null;
+  const matchValor = /(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:reais|real|conto|r\$)?\b/i.exec(textoNormalizado);
+  if (!matchValor) return null;
+  const valorPagamento = Math.round(parseFloat(matchValor[1].replace(',', '.')) * 100) / 100;
+  if (!Number.isFinite(valorPagamento) || valorPagamento <= 0) return null;
+
+  const dataPagamento = dataRelativaISO(textoNormalizado);
+  let descricao = String(textoOriginal || '')
+    .replace(/\b(abasteci|abasteceu|gastei|paguei|lance|lança|lançar|registra|registrar|anota|anotar|comprei|despesa|uma|um)\b/gi, ' ')
+    .replace(/r\$\s*\d+(?:[.,]\d{1,2})?/gi, ' ')
+    .replace(/\b\d+(?:[.,]\d{1,2})?\s*(?:reais|real|reais\s+de)?\b/gi, ' ')
+    .replace(/\b(hoje|ontem|de|com|em)\b/gi, (m, p1, offset) => (offset < 8 ? ' ' : m))
+    .replace(/\b(hoje|ontem)\b/gi, ' ')
+    .replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, '')
+    .replace(/^(de|com|em|na|no)\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (descricao.length < 2) {
+    descricao = /abastec/.test(textoNormalizado) ? 'Abastecimento' : 'Despesa da van';
+  } else {
+    descricao = `${descricao.charAt(0).toUpperCase()}${descricao.slice(1)}`;
+  }
+
+  return {
+    valorPagamento,
+    dataPagamento,
+    descricao,
+    categoria: categoriaDaDespesa(descricao).key,
+  };
+}
+
+function responderBriefing(chamada, mensalidades) {
+  const partes = [];
+  if (chamada) {
+    const aBordo = contarABordo(chamada.presencas);
+    const total = chamada.alunos.length;
+    partes.push(`Na ${chamada.nomeItinerario}, são ${total} alunos e ${aBordo} estão na van agora.`);
+  } else {
+    partes.push('Nenhuma rota foi iniciada ainda hoje.');
+  }
+
+  const alertas = resumirAlertasFinanceiros(mensalidades || []);
+  if (alertas.resumo) {
+    partes.push(`No financeiro, você tem ${alertas.resumo}, somando ${formatCurrency(alertas.valorTotal)}.`);
+  } else {
+    partes.push('No financeiro, não há mensalidades vencendo hoje nem em atraso.');
+  }
+
+  const { postos } = responderPostos('gasolina').acoes[0];
+  const maisBarato = postos[0];
+  partes.push(
+    `A gasolina mais barata da pesquisa está no ${maisBarato.revenda} por ${formatCurrency(maisBarato.precoVenda)}.`
+  );
+  return partes.join(' ');
+}
+
 const AJUDA =
-  'Posso registrar presenças, avisar os responsáveis sobre atrasos, achar postos e consultar seu financeiro. Experimente:\n' +
+  'Posso registrar presenças, preparar despesas, fazer o briefing do dia, avisar sobre atrasos, achar postos e consultar seu financeiro. Experimente:\n' +
   '• "O Enzo entrou na van"\n' +
-  '• "Deixei a Valentina na escola"\n' +
+  '• "Abasteci 180 reais de gasolina hoje no Posto Ipiranga"\n' +
+  '• "Me dê o briefing do dia"\n' +
   '• "Tô parado no trânsito"\n' +
-  '• "Onde tem gasolina mais barata?"\n' +
-  '• "Como está meu financeiro este mês?"';
+  '• "Onde tem gasolina mais barata?"';
 
 async function resolverNomeMotorista(nomeMotorista) {
   if (nomeMotorista) return nomeMotorista;
@@ -397,6 +490,19 @@ export async function responderMock(
   const conversaId = body.conversaId ?? `mock-${Date.now()}`;
   const texto = normalizar(body.texto);
   const responder = (resposta, acoes = []) => ({ conversaId, resposta, acoes });
+
+  if (BRIEFING.test(texto)) {
+    return responder(responderBriefing(chamada, mensalidades));
+  }
+
+  const despesa = interpretarDespesa(body.texto, texto);
+  if (despesa) {
+    return responder(
+      `Preparei o lançamento de ${formatCurrency(despesa.valorPagamento)} (${despesa.descricao}) em ${isoToBR(despesa.dataPagamento)}. ` +
+        'Diga "pode salvar" ou toque em Salvar para registrar no financeiro.',
+      [{ tipo: 'REGISTRAR_DESPESA', ...despesa }]
+    );
+  }
 
   if (COMBUSTIVEL.test(texto)) {
     const { resposta, acoes } = responderPostos(texto);

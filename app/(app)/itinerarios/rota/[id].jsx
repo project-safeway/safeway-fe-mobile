@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import Constants from 'expo-constants';
@@ -10,15 +10,25 @@ import { Button } from '../../../../components/Button';
 import { BackHeader } from '../../../../components/BackHeader';
 import { ChecklistFinalizacaoModal } from '../../../../components/ChecklistFinalizacaoModal';
 import { EstadoCarregamento } from '../../../../components/EstadoCarregamento';
+import { ParadaRotaCard } from '../../../../components/ParadaRotaCard';
 import { colors } from '../../../../constants/colors';
 import { useCarregar } from '../../../../hooks/useCarregar';
+import { buscarAluno } from '../../../../services/alunos';
 import { buscarItinerario, buscarParadas } from '../../../../services/itinerarios';
+import { buscarUsuario } from '../../../../services/usuario';
 import { buildTrajeto } from '../../../../utils/trajeto';
 import { formatEndereco, horaCurta } from '../../../../utils/formatters';
 import { TIPO_VIAGEM_LABELS } from '../../../../utils/constants';
 import { buscarCaminhoPelasRuas } from '../../../../services/rotas';
-import { STATUS_PRESENCA, contarPresencas, useChamada } from '../../../../contexts/ChamadaContext';
-import { STATUS_PRESENCA_INFO } from '../../../../utils/presenca';
+import { contarPresencas, useChamada } from '../../../../contexts/ChamadaContext';
+import { useFinanceiro } from '../../../../contexts/FinanceiroContext';
+import { selecionarResponsavelCobranca } from '../../../../utils/cobranca';
+import {
+  montarLinkChegandoWhatsApp,
+  montarLinkGoogleMapsNavegacao,
+  montarLinkWazeNavegacao,
+  proximaParadaDaRota,
+} from '../../../../utils/navegacao';
 import { alunosAindaNaVan } from '../../../../utils/rotaAtiva';
 
 // Sem GOOGLE_MAPS_API_KEY no build, o mapa nativo do Android quebra ao inserir os marcadores.
@@ -60,6 +70,21 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
   const [caminho, setCaminho] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [checklistVisivel, setChecklistVisivel] = useState(false);
+  const [modoDirecao, setModoDirecao] = useState(false);
+  const [nomeMotorista, setNomeMotorista] = useState(null);
+  const { contatoResponsavel } = useFinanceiro();
+
+  useEffect(() => {
+    let ativo = true;
+    buscarUsuario()
+      .then((perfil) => {
+        if (ativo && perfil?.name) setNomeMotorista(perfil.name);
+      })
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   // O recarregamento no foco devolve arrays novos; a chave evita refazer o caminho no Google sem mudança real.
   const chaveParadas = JSON.stringify(paradasApi);
@@ -118,7 +143,16 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
   const encerradaRef = useRef(false);
 
   const alunosTrajeto = useMemo(
-    () => paradas.filter((p) => p.tipo === 'aluno').map((p) => ({ id: p.id, nome: p.nome })),
+    () =>
+      paradas
+        .filter((p) => p.tipo === 'aluno')
+        .map((p) => ({
+          id: p.id,
+          nome: p.nome,
+          endereco: p.endereco,
+          bairro: p.address?.neighborhood ?? null,
+          rua: p.address?.street ?? null,
+        })),
     [paradas]
   );
 
@@ -141,6 +175,68 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
   const totalAlunos = paradas.filter((p) => p.tipo === 'aluno').length;
   const contagem = contarPresencas(presencas);
   const pendentesEntrega = useMemo(() => alunosAindaNaVan(chamadaAtiva), [chamadaAtiva]);
+  const proximaParada = useMemo(
+    () => proximaParadaDaRota(paradas, chamadaAtiva, itinerario.routeType),
+    [paradas, chamadaAtiva, itinerario.routeType]
+  );
+
+  const abrirUrlExterna = async (url, erroMensagem) => {
+    if (!url) {
+      Alert.alert('Endereço indisponível', 'Esta parada não possui endereço ou coordenadas válidas.');
+      return;
+    }
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert('Aplicativo indisponível', erroMensagem);
+    }
+  };
+
+  const abrirNoWaze = (parada) =>
+    abrirUrlExterna(montarLinkWazeNavegacao(parada), 'Não foi possível abrir o Waze neste aparelho.');
+
+  const abrirNoMaps = (parada) =>
+    abrirUrlExterna(
+      montarLinkGoogleMapsNavegacao(parada),
+      'Não foi possível abrir o Google Maps neste aparelho.'
+    );
+
+  const escolherAppNavegacao = (parada) => {
+    Alert.alert('Abrir navegação', `Ir para ${parada.nome} usando:`, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Waze', onPress: () => abrirNoWaze(parada) },
+      { text: 'Google Maps', onPress: () => abrirNoMaps(parada) },
+    ]);
+  };
+
+  const avisarChegando = async (parada) => {
+    if (!parada || parada.tipo !== 'aluno') return;
+    let contato = contatoResponsavel(parada.id);
+    if (!contato?.telefone) {
+      try {
+        const detalhe = await buscarAluno(parada.id);
+        contato = selecionarResponsavelCobranca(detalhe?.guardians);
+      } catch {
+        // segue para alerta amigável
+      }
+    }
+    if (!contato?.telefone) {
+      Alert.alert(
+        'Responsável sem telefone',
+        `Cadastre um telefone válido para o responsável de ${parada.nome} para enviar o aviso pelo WhatsApp.`
+      );
+      return;
+    }
+    const link = montarLinkChegandoWhatsApp({
+      telefone: contato.telefone,
+      nomeAluno: parada.nome,
+      nomeResponsavel: contato.nome || parada.responsavel,
+      nomeMotorista,
+      minutos: 5,
+      tipoViagem: itinerario.routeType,
+    });
+    await abrirUrlExterna(link, 'Não foi possível abrir o WhatsApp neste aparelho.');
+  };
 
   const linhaRota = caminho?.coordenadas ?? pontosMapa.map((p) => p.coordenada);
 
@@ -204,97 +300,120 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
     ]);
   };
 
-  const renderParada = ({ item, index }) => {
-    const isEscola = item.tipo === 'escola';
-    const statusAtual = presencas[item.id];
-    return (
-      <View style={[styles.parada, isEscola && styles.paradaEscola]}>
-        <View style={styles.paradaTopo}>
-          <View style={[styles.ordem, isEscola ? styles.ordemEscola : styles.ordemAluno]}>
-            {isEscola ? (
-              <Ionicons name="school" size={16} color={colors.white} />
-            ) : (
-              <Text style={styles.ordemText}>{index + 1}</Text>
-            )}
-          </View>
-          <View style={styles.paradaInfo}>
-            <Text style={[styles.paradaNome, isEscola && styles.paradaNomeEscola]} numberOfLines={1}>
-              {item.nome}
-            </Text>
-            <Text style={styles.paradaMeta} numberOfLines={1}>
-              {isEscola ? item.endereco || item.cidade : item.escola}
-            </Text>
-          </View>
-        </View>
-        {isEscola ? null : (
-          <View style={styles.statusLinha} accessibilityRole="radiogroup">
-            {STATUS_PRESENCA.map((status) => {
-              const info = STATUS_PRESENCA_INFO[status];
-              const ativo = statusAtual === status;
-              return (
-                <TouchableOpacity
-                  key={status}
-                  style={[styles.statusBtn, ativo && { backgroundColor: info.fundo, borderColor: info.cor }]}
-                  onPress={() => !ativo && marcarPresenca(item.id, status)}
-                  disabled={!chamadaAtiva || enviando}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: ativo, disabled: !chamadaAtiva || enviando }}
-                  accessibilityLabel={`${item.nome}: ${info.rotulo}`}
-                >
-                  <Ionicons name={info.icone} size={16} color={ativo ? info.cor : colors.textMuted} />
-                  <Text style={[styles.statusTexto, ativo && { color: info.cor }]}>{info.rotulo}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-      </View>
-    );
-  };
+  const renderParada = ({ item, index }) => (
+    <ParadaRotaCard
+      parada={item}
+      index={index}
+      statusAtual={presencas[item.id]}
+      desabilitado={!chamadaAtiva || enviando}
+      modoDirecao={modoDirecao}
+      ehProxima={proximaParada?.key === item.key}
+      onMarcarPresenca={marcarPresenca}
+      onNavegar={escolherAppNavegacao}
+      onAvisarChegando={avisarChegando}
+    />
+  );
+
+  const etapaLabel =
+    proximaParada?.etapa === 'escola'
+      ? 'Próxima escola'
+      : proximaParada?.etapa === 'entrega'
+        ? 'Próxima entrega'
+        : 'Próxima parada';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <View style={styles.mapWrap}>
-        {MAPA_DISPONIVEL ? (
-          <MapView
-            ref={mapRef}
-            style={StyleSheet.absoluteFill}
-            initialRegion={pontosMapa[0] ? { ...SAO_PAULO, ...pontosMapa[0].coordenada } : SAO_PAULO}
-            onMapReady={() => enquadrarMapa()}
-            toolbarEnabled={false}
-            showsUserLocation={localizacaoPermitida}
-            showsMyLocationButton={localizacaoPermitida}
+    <SafeAreaView style={[styles.safe, modoDirecao && styles.safeDark]} edges={['top', 'bottom']}>
+      {modoDirecao ? (
+        <View style={styles.drivingTopBar}>
+          <TouchableOpacity
+            style={styles.drivingBackBtn}
+            onPress={() => router.back()}
+            accessibilityLabel="Voltar"
           >
-            {linhaRota.length > 1 ? (
-              <Polyline
-                coordinates={linhaRota}
-                strokeColor={colors.primary}
-                strokeWidth={4}
-                lineDashPattern={caminho ? undefined : [8, 6]}
-              />
-            ) : null}
-            {pontosMapa.map((p) => {
-              const isEscola = p.tipo === 'escola';
-              return (
-                <Marker key={p.key} coordinate={p.coordenada} title={p.nome} description={p.endereco}>
-                  <View style={[styles.pin, isEscola ? styles.pinEscola : styles.pinAluno]}>
-                    <Text style={styles.pinText}>{paradas.indexOf(p) + 1}</Text>
-                  </View>
-                </Marker>
-              );
-            })}
-          </MapView>
-        ) : (
-          <View style={styles.mapaIndisponivel}>
-            <Ionicons name="map-outline" size={28} color={colors.textSecondary} />
-            <Text style={styles.mapaIndisponivelTexto}>Mapa indisponível neste build (sem chave do Google Maps).</Text>
+            <Ionicons name="arrow-back" size={22} color={colors.drivingText} />
+          </TouchableOpacity>
+          <View style={styles.drivingTopInfo}>
+            <Text style={styles.drivingTopTitle} numberOfLines={1}>
+              {itinerario.name}
+            </Text>
+            <Text style={styles.drivingTopMeta}>
+              Na van: {contagem.aBordo}/{totalAlunos} • Entregues: {contagem.entregues}
+            </Text>
           </View>
-        )}
+          <TouchableOpacity
+            style={styles.drivingMicBtn}
+            onPress={() =>
+              router.push({ pathname: '/(app)/assistente', params: { acionarVoz: String(Date.now()) } })
+            }
+            accessibilityRole="button"
+            accessibilityLabel="Falar com o Assistente IA"
+          >
+            <Ionicons name="mic" size={22} color={colors.drivingBg} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.drivingToggleBtnAtivo}
+            onPress={() => setModoDirecao(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Sair do Modo Direção"
+          >
+            <Ionicons name="sunny-outline" size={18} color={colors.drivingBg} />
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.mapWrap}>
+          {MAPA_DISPONIVEL ? (
+            <MapView
+              ref={mapRef}
+              style={StyleSheet.absoluteFill}
+              initialRegion={pontosMapa[0] ? { ...SAO_PAULO, ...pontosMapa[0].coordenada } : SAO_PAULO}
+              onMapReady={() => enquadrarMapa()}
+              toolbarEnabled={false}
+              showsUserLocation={localizacaoPermitida}
+              showsMyLocationButton={localizacaoPermitida}
+            >
+              {linhaRota.length > 1 ? (
+                <Polyline
+                  coordinates={linhaRota}
+                  strokeColor={colors.primary}
+                  strokeWidth={4}
+                  lineDashPattern={caminho ? undefined : [8, 6]}
+                />
+              ) : null}
+              {pontosMapa.map((p) => {
+                const isEscola = p.tipo === 'escola';
+                return (
+                  <Marker key={p.key} coordinate={p.coordenada} title={p.nome} description={p.endereco}>
+                    <View style={[styles.pin, isEscola ? styles.pinEscola : styles.pinAluno]}>
+                      <Text style={styles.pinText}>{paradas.indexOf(p) + 1}</Text>
+                    </View>
+                  </Marker>
+                );
+              })}
+            </MapView>
+          ) : (
+            <View style={styles.mapaIndisponivel}>
+              <Ionicons name="map-outline" size={28} color={colors.textSecondary} />
+              <Text style={styles.mapaIndisponivelTexto}>
+                Mapa indisponível neste build (sem chave do Google Maps).
+              </Text>
+            </View>
+          )}
 
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} accessibilityLabel="Voltar">
-          <Ionicons name="arrow-back" size={20} color={colors.text} />
-        </TouchableOpacity>
-      </View>
+          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} accessibilityLabel="Voltar">
+            <Ionicons name="arrow-back" size={20} color={colors.text} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.modoDirecaoBtn}
+            onPress={() => setModoDirecao(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Ativar Modo Direção"
+          >
+            <Ionicons name="car-sport" size={16} color={colors.white} />
+            <Text style={styles.modoDirecaoBtnTexto}>Modo Direção</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <FlatList
         data={paradas}
@@ -304,47 +423,145 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={
           <View style={styles.listHeader}>
-            <Text style={styles.title}>{itinerario.name}</Text>
-            <Text style={styles.subtitle}>
-              {horaCurta(itinerario.startTime) || '--:--'} - {horaCurta(itinerario.endTime) || '--:--'} •{' '}
-              {TIPO_VIAGEM_LABELS[itinerario.routeType] ?? itinerario.routeType}
-            </Text>
+            {!modoDirecao ? (
+              <>
+                <Text style={styles.title}>{itinerario.name}</Text>
+                <Text style={styles.subtitle}>
+                  {horaCurta(itinerario.startTime) || '--:--'} - {horaCurta(itinerario.endTime) || '--:--'} •{' '}
+                  {TIPO_VIAGEM_LABELS[itinerario.routeType] ?? itinerario.routeType}
+                </Text>
 
-            <View style={styles.resumo}>
-              <View style={styles.resumoItem}>
-                <Ionicons name="car-outline" size={18} color={colors.textSecondary} />
-                <Text style={styles.resumoValue}>
-                  {resumo ? `${(resumo.distanciaTotal / 1000).toFixed(2)} km` : '—'}
+                <View style={styles.resumo}>
+                  <View style={styles.resumoItem}>
+                    <Ionicons name="car-outline" size={18} color={colors.textSecondary} />
+                    <Text style={styles.resumoValue}>
+                      {resumo ? `${(resumo.distanciaTotal / 1000).toFixed(2)} km` : '—'}
+                    </Text>
+                    <Text style={styles.resumoLabel}>Distância</Text>
+                  </View>
+                  <View style={styles.resumoDivider} />
+                  <View style={styles.resumoItem}>
+                    <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
+                    <Text style={styles.resumoValue}>
+                      {resumo ? `${Math.round(resumo.tempoTotal / 60)} min` : '—'}
+                    </Text>
+                    <Text style={styles.resumoLabel}>Duração</Text>
+                  </View>
+                  <View style={styles.resumoDivider} />
+                  <View style={styles.resumoItem}>
+                    <Ionicons name="people-outline" size={18} color={colors.textSecondary} />
+                    <Text style={styles.resumoValue}>
+                      {contagem.aBordo}/{totalAlunos}
+                    </Text>
+                    <Text style={styles.resumoLabel}>Na van</Text>
+                  </View>
+                </View>
+              </>
+            ) : null}
+
+            {proximaParada ? (
+              <View style={[styles.proximaCard, modoDirecao && styles.proximaCardDark]}>
+                <View style={styles.proximaHeader}>
+                  <Ionicons
+                    name={proximaParada.tipo === 'escola' ? 'school' : 'navigate-circle'}
+                    size={modoDirecao ? 22 : 18}
+                    color={modoDirecao ? colors.drivingPrimary : colors.primary}
+                  />
+                  <Text style={[styles.proximaLabel, modoDirecao && styles.proximaLabelDark]}>
+                    {etapaLabel}
+                  </Text>
+                </View>
+                <Text
+                  style={[styles.proximaNome, modoDirecao && styles.proximaNomeDark]}
+                  numberOfLines={1}
+                >
+                  {proximaParada.nome}
                 </Text>
-                <Text style={styles.resumoLabel}>Distância</Text>
+                {proximaParada.endereco || proximaParada.escola ? (
+                  <Text
+                    style={[styles.proximaEnd, modoDirecao && styles.proximaEndDark]}
+                    numberOfLines={1}
+                  >
+                    {proximaParada.endereco || proximaParada.escola}
+                  </Text>
+                ) : null}
+
+                <View style={styles.proximaAcoes}>
+                  <TouchableOpacity
+                    style={[styles.acaoRapidaBtn, modoDirecao && styles.acaoRapidaBtnDark]}
+                    onPress={() => abrirNoWaze(proximaParada)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Abrir ${proximaParada.nome} no Waze`}
+                  >
+                    <Ionicons
+                      name="navigate-outline"
+                      size={modoDirecao ? 18 : 15}
+                      color={modoDirecao ? colors.drivingInfo : colors.info}
+                    />
+                    <Text
+                      style={[
+                        styles.acaoRapidaTexto,
+                        { color: modoDirecao ? colors.drivingInfo : colors.info },
+                        modoDirecao && styles.acaoRapidaTextoDark,
+                      ]}
+                    >
+                      Waze
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.acaoRapidaBtn, modoDirecao && styles.acaoRapidaBtnDark]}
+                    onPress={() => abrirNoMaps(proximaParada)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Abrir ${proximaParada.nome} no Google Maps`}
+                  >
+                    <Ionicons
+                      name="map-outline"
+                      size={modoDirecao ? 18 : 15}
+                      color={modoDirecao ? colors.drivingPrimary : colors.primaryDark}
+                    />
+                    <Text
+                      style={[
+                        styles.acaoRapidaTexto,
+                        { color: modoDirecao ? colors.drivingPrimary : colors.primaryDark },
+                        modoDirecao && styles.acaoRapidaTextoDark,
+                      ]}
+                    >
+                      Maps
+                    </Text>
+                  </TouchableOpacity>
+                  {proximaParada.tipo === 'aluno' ? (
+                    <TouchableOpacity
+                      style={[
+                        styles.acaoRapidaBtn,
+                        styles.acaoWhatsappBtn,
+                        modoDirecao && styles.acaoRapidaBtnGrande,
+                      ]}
+                      onPress={() => avisarChegando(proximaParada)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Avisar chegando em 5 minutos para ${proximaParada.nome}`}
+                    >
+                      <Ionicons name="logo-whatsapp" size={modoDirecao ? 18 : 15} color={colors.white} />
+                      <Text style={[styles.acaoWhatsappTexto, modoDirecao && styles.acaoRapidaTextoDark]}>
+                        Chegando 5 min
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
               </View>
-              <View style={styles.resumoDivider} />
-              <View style={styles.resumoItem}>
-                <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
-                <Text style={styles.resumoValue}>
-                  {resumo ? `${Math.round(resumo.tempoTotal / 60)} min` : '—'}
-                </Text>
-                <Text style={styles.resumoLabel}>Duração</Text>
-              </View>
-              <View style={styles.resumoDivider} />
-              <View style={styles.resumoItem}>
-                <Ionicons name="people-outline" size={18} color={colors.textSecondary} />
-                <Text style={styles.resumoValue}>
-                  {contagem.aBordo}/{totalAlunos}
-                </Text>
-                <Text style={styles.resumoLabel}>Na van</Text>
-              </View>
-            </View>
+            ) : null}
 
             <View style={styles.legenda}>
               <View style={styles.legendaItem}>
                 <View style={[styles.legendaDot, { backgroundColor: colors.primary }]} />
-                <Text style={styles.legendaText}>Aluno</Text>
+                <Text style={[styles.legendaText, modoDirecao && styles.legendaTextDark]}>Aluno</Text>
               </View>
               <View style={styles.legendaItem}>
                 <View style={[styles.legendaDot, { backgroundColor: colors.success }]} />
-                <Text style={styles.legendaText}>Escola</Text>
+                <Text style={[styles.legendaText, modoDirecao && styles.legendaTextDark]}>Escola</Text>
               </View>
+              <Text style={[styles.swipeHint, modoDirecao && styles.legendaTextDark]}>
+                Deslize para marcar
+              </Text>
             </View>
           </View>
         }
@@ -353,13 +570,13 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
         }
       />
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, modoDirecao && styles.footerDark]}>
         <Button
           title="Cancelar"
           variant="outline"
           onPress={cancelar}
           disabled={!chamadaAtiva || enviando}
-          style={styles.footerBtn}
+          style={[styles.footerBtn, modoDirecao && styles.footerBtnDarkOutline]}
         />
         <Button
           title="Finalizar Rota"
@@ -384,6 +601,7 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
+  safeDark: { backgroundColor: colors.drivingBg },
   mapWrap: { height: 260, backgroundColor: '#E8F1F8' },
   backBtn: {
     position: 'absolute',
@@ -395,6 +613,56 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modoDirecaoBtn: {
+    position: 'absolute',
+    top: 12,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.drivingBg,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    height: 40,
+  },
+  modoDirecaoBtnTexto: { color: colors.white, fontSize: 12, fontWeight: '700' },
+  drivingTopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: colors.drivingCard,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.drivingBorder,
+  },
+  drivingBackBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.drivingCardAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  drivingTopInfo: { flex: 1 },
+  drivingTopTitle: { fontSize: 17, fontWeight: '700', color: colors.drivingText },
+  drivingTopMeta: { marginTop: 2, fontSize: 13, fontWeight: '600', color: colors.drivingPrimary },
+  drivingMicBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.drivingPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  drivingToggleBtnAtivo: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.drivingText,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -411,7 +679,7 @@ const styles = StyleSheet.create({
   pinEscola: { backgroundColor: colors.success },
   pinText: { color: colors.white, fontWeight: '700', fontSize: 12 },
   list: { paddingHorizontal: 20, paddingBottom: 16 },
-  listHeader: { paddingTop: 16, marginBottom: 8 },
+  listHeader: { paddingTop: 14, marginBottom: 10 },
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   subtitle: { marginTop: 2, fontSize: 13, color: colors.textSecondary },
   resumo: {
@@ -428,43 +696,65 @@ const styles = StyleSheet.create({
   resumoValue: { fontSize: 15, fontWeight: '700', color: colors.text },
   resumoLabel: { fontSize: 11, color: colors.textMuted },
   resumoDivider: { width: 1, height: 36, backgroundColor: colors.borderLight },
-  legenda: { flexDirection: 'row', gap: 16, marginTop: 12 },
-  legendaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendaDot: { width: 10, height: 10, borderRadius: 5 },
-  legendaText: { fontSize: 12, color: colors.textSecondary },
-  parada: {
+  proximaCard: {
+    marginTop: 12,
     backgroundColor: colors.white,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.borderLight,
-    padding: 12,
-    gap: 10,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: colors.primaryBorder,
+    padding: 14,
+    gap: 6,
   },
-  paradaTopo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  paradaEscola: { backgroundColor: '#F4FBF4' },
-  separator: { height: 8 },
-  ordem: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  ordemAluno: { backgroundColor: colors.primary },
-  ordemEscola: { backgroundColor: colors.success },
-  ordemText: { color: colors.white, fontWeight: '700', fontSize: 13 },
-  paradaInfo: { flex: 1 },
-  paradaNome: { fontSize: 14, fontWeight: '700', color: colors.text },
-  paradaNomeEscola: { color: colors.success },
-  paradaMeta: { marginTop: 2, fontSize: 12, color: colors.textMuted },
-  statusLinha: { flexDirection: 'row', gap: 6 },
-  statusBtn: {
-    flex: 1,
+  proximaCardDark: {
+    marginTop: 0,
+    backgroundColor: colors.drivingCard,
+    borderColor: colors.drivingPrimary,
+    borderWidth: 2,
+    padding: 16,
+    gap: 8,
+  },
+  proximaHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  proximaLabel: { fontSize: 12, fontWeight: '700', color: colors.primaryDark, textTransform: 'uppercase' },
+  proximaLabelDark: { fontSize: 13, color: colors.drivingPrimary },
+  proximaNome: { fontSize: 17, fontWeight: '700', color: colors.text },
+  proximaNomeDark: { fontSize: 22, color: colors.drivingText },
+  proximaEnd: { fontSize: 13, color: colors.textSecondary },
+  proximaEndDark: { fontSize: 15, color: colors.drivingTextSecondary },
+  proximaAcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  acaoRapidaBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    minHeight: 36,
-    borderRadius: 10,
+    gap: 5,
+    minHeight: 38,
+    paddingHorizontal: 12,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.backgroundAlt,
   },
-  statusTexto: { fontSize: 12, fontWeight: '700', color: colors.textMuted },
+  acaoRapidaBtnDark: {
+    minHeight: 48,
+    paddingHorizontal: 16,
+    borderColor: colors.drivingBorder,
+    backgroundColor: colors.drivingCardAlt,
+  },
+  acaoRapidaBtnGrande: { minHeight: 48, paddingHorizontal: 16 },
+  acaoRapidaTexto: { fontSize: 13, fontWeight: '700' },
+  acaoRapidaTextoDark: { fontSize: 15 },
+  acaoWhatsappBtn: {
+    flex: 1,
+    backgroundColor: colors.whatsapp,
+    borderColor: colors.whatsapp,
+  },
+  acaoWhatsappTexto: { color: colors.white, fontSize: 13, fontWeight: '700' },
+  legenda: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 },
+  legendaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendaDot: { width: 10, height: 10, borderRadius: 5 },
+  legendaText: { fontSize: 12, color: colors.textSecondary },
+  legendaTextDark: { color: colors.drivingTextSecondary },
+  swipeHint: { marginLeft: 'auto', fontSize: 11, color: colors.textMuted, fontStyle: 'italic' },
+  separator: { height: 8 },
   mapaIndisponivel: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 8 },
   mapaIndisponivelTexto: { color: colors.textSecondary, textAlign: 'center' },
   empty: { textAlign: 'center', color: colors.textMuted, marginTop: 24 },
@@ -478,5 +768,13 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     backgroundColor: colors.background,
   },
+  footerDark: {
+    backgroundColor: colors.drivingCard,
+    borderTopColor: colors.drivingBorder,
+  },
   footerBtn: { flex: 1, borderRadius: 14 },
+  footerBtnDarkOutline: {
+    backgroundColor: colors.drivingCardAlt,
+    borderColor: colors.drivingPrimary,
+  },
 });

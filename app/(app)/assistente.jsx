@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { CartaoDespesa } from '../../components/assistente/CartaoDespesa';
 import { CartaoMensagem } from '../../components/assistente/CartaoMensagem';
 import { CartaoPostos } from '../../components/assistente/CartaoPostos';
 import { colors } from '../../constants/colors';
@@ -31,8 +32,16 @@ import {
   pedirPermissaoLocalizacao,
   statusPermissaoLocalizacao,
 } from '../../services/localizacao';
-import { interpretarConfirmacao, montarLinkWhatsApp } from '../../utils/mensagens';
+import { formatCurrency } from '../../utils/formatters';
+import {
+  interpretarConfirmacao,
+  interpretarConfirmacaoDespesa,
+  montarLinkWhatsApp,
+} from '../../utils/mensagens';
 import { infoPresenca } from '../../utils/presenca';
+
+const PROMPT_BRIEFING_DIA =
+  'Me dê o briefing do dia com minha rota, mensalidades vencendo hoje ou em atraso e o menor preço de gasolina.';
 
 let proximoId = 1;
 const novoId = () => String(proximoId++);
@@ -45,10 +54,15 @@ const rascunhosPendentes = (mensagens) =>
     (m.rascunhos || []).filter((r) => r.status === 'pendente').map((r) => ({ mensagemId: m.id, rascunho: r }))
   );
 
+const despesasPendentes = (mensagens) =>
+  mensagens.flatMap((m) =>
+    (m.despesas || []).filter((d) => d.status === 'pendente').map((d) => ({ mensagemId: m.id, despesa: d }))
+  );
+
 export default function AssistenteScreen() {
-  const { acionarVoz } = useLocalSearchParams();
+  const { acionarVoz, briefing } = useLocalSearchParams();
   const { chamada, marcarPresenca } = useChamada();
-  const { mensalidades, pagamentos } = useFinanceiro();
+  const { mensalidades, pagamentos, criarPagamento } = useFinanceiro();
   const [mensagens, setMensagens] = useState([]);
   const [texto, setTexto] = useState('');
   const [carregando, setCarregando] = useState(false);
@@ -59,6 +73,7 @@ export default function AssistenteScreen() {
   const conversaIdRef = useRef(null);
   const listaRef = useRef(null);
   const ultimoAcionamentoVozRef = useRef(null);
+  const ultimoBriefingRef = useRef(null);
   const mensagensRef = useRef(mensagens);
   mensagensRef.current = mensagens;
   const contextoRef = useRef(null);
@@ -88,6 +103,7 @@ export default function AssistenteScreen() {
 
   const contagem = chamada ? contarPresencas(chamada.presencas) : null;
   const pendentes = rascunhosPendentes(mensagens);
+  const pendentesDespesa = despesasPendentes(mensagens);
   const pendentesIds = new Set(pendentes.map((p) => p.rascunho.id));
   const proximoDaFila = voltouDoWhatsApp ? filaEnvio.find((id) => pendentesIds.has(id)) : null;
   const restantesNaFila = filaEnvio.filter((id) => pendentesIds.has(id)).length;
@@ -107,6 +123,26 @@ export default function AssistenteScreen() {
           : m
       )
     );
+
+  const atualizarDespesa = (mensagemId, despesaId, dados) =>
+    setMensagens((prev) =>
+      prev.map((m) =>
+        m.id === mensagemId
+          ? { ...m, despesas: m.despesas.map((d) => (d.id === despesaId ? { ...d, ...dados } : d)) }
+          : m
+      )
+    );
+
+  const salvarDespesa = async (mensagemId, despesa, { avisarPorVoz = false } = {}) => {
+    atualizarDespesa(mensagemId, despesa.id, { salvando: true });
+    const { valorPagamento, dataPagamento, descricao } = despesa.acao;
+    const ok = await criarPagamento({ valorPagamento, dataPagamento, descricao });
+    atualizarDespesa(mensagemId, despesa.id, { salvando: false, status: ok ? 'salva' : 'pendente' });
+    if (ok && avisarPorVoz) {
+      responderLocal(`Pronto! Salvei a despesa de ${formatCurrency(valorPagamento)} no financeiro.`);
+    }
+    return ok;
+  };
 
   /** Abre o WhatsApp com o texto pronto. O envio de fato é o motorista quem faz, lá dentro. */
   const abrirWhatsApp = async (mensagemId, rascunho) => {
@@ -155,8 +191,24 @@ export default function AssistenteScreen() {
     return ids.size;
   };
 
-  /** "pode mandar" / "cancela" logo depois de um rascunho: resolvido no app, sem ir para a IA. */
+  /** "pode mandar" / "pode salvar" / "cancela" logo depois de um rascunho: resolvido no app, sem ir para a IA. */
   const tratarConfirmacao = (falado) => {
+    const listaDespesas = despesasPendentes(mensagensRef.current);
+    if (listaDespesas.length) {
+      const decisaoDespesa = interpretarConfirmacaoDespesa(falado);
+      if (decisaoDespesa === 'DESCARTAR') {
+        const ultimo = listaDespesas[listaDespesas.length - 1];
+        atualizarDespesa(ultimo.mensagemId, ultimo.despesa.id, { status: 'descartado' });
+        responderLocal('Ok, descartei o lançamento da despesa.');
+        return true;
+      }
+      if (decisaoDespesa === 'SALVAR') {
+        const ultimo = listaDespesas[listaDespesas.length - 1];
+        salvarDespesa(ultimo.mensagemId, ultimo.despesa, { avisarPorVoz: true });
+        return true;
+      }
+    }
+
     const lista = rascunhosPendentes(mensagensRef.current);
     if (!lista.length) return false;
     const decisao = interpretarConfirmacao(falado);
@@ -210,9 +262,20 @@ export default function AssistenteScreen() {
       const rascunhos = resposta.acoes
         .filter((a) => a.tipo === 'ENVIAR_MENSAGEM_RESPONSAVEL')
         .map((acao) => ({ id: novoId(), acao, mensagem: acao.mensagem || '', status: 'pendente' }));
+      const despesas = resposta.acoes
+        .filter((a) => a.tipo === 'REGISTRAR_DESPESA')
+        .map((acao) => ({ id: novoId(), acao, status: 'pendente', salvando: false }));
       const postos = resposta.acoes.filter((a) => a.tipo === 'SUGERIR_POSTOS');
       adicionar(
-        novaMensagem({ autor: 'ia', texto: resposta.resposta, acoes: presencas, rascunhos, postos, itinerarioId })
+        novaMensagem({
+          autor: 'ia',
+          texto: resposta.resposta,
+          acoes: presencas,
+          rascunhos,
+          despesas,
+          postos,
+          itinerarioId,
+        })
       );
       leitura.falar(resposta.resposta);
     } catch (error) {
@@ -240,6 +303,18 @@ export default function AssistenteScreen() {
       voz.iniciar();
     }
   }, [acionarVoz, carregando, leitura, voz]);
+
+  useEffect(() => {
+    if (!briefing || ultimoBriefingRef.current === briefing) return;
+    ultimoBriefingRef.current = briefing;
+    if (!carregando) {
+      Keyboard.dismiss();
+      leitura.parar();
+      enviar(PROMPT_BRIEFING_DIA, 'texto');
+    }
+    // Dispara uma única vez por toque no atalho de Briefing do Dia.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [briefing]);
 
   const alternarMicrofone = () => {
     Keyboard.dismiss();
@@ -278,9 +353,13 @@ export default function AssistenteScreen() {
     ? [
         ...(chamada.alunos[0] ? [`${primeiroNome(chamada.alunos[0].nome)} entrou na van`] : []),
         'Tô parado no trânsito',
-        'Onde tem gasolina mais barata?',
+        'Abasteci 180 reais de gasolina hoje',
       ]
-    : ['Como está meu financeiro este mês?', 'Onde tem gasolina mais barata?', 'Quem ainda não pagou?'];
+    : [
+        'Me dê o briefing do dia',
+        'Abasteci 180 reais de gasolina hoje no Posto Ipiranga',
+        'Onde tem gasolina mais barata?',
+      ];
 
   const temTexto = texto.trim().length > 0;
   const ocupado = carregando && !voz.ouvindo;
@@ -347,7 +426,7 @@ export default function AssistenteScreen() {
 
   const renderMensagem = ({ item }) => {
     const doMotorista = item.autor === 'motorista';
-    const temCartoes = item.rascunhos?.length || item.postos?.length;
+    const temCartoes = item.rascunhos?.length || item.despesas?.length || item.postos?.length;
 
     return (
       <View style={styles.bloco}>
@@ -377,6 +456,26 @@ export default function AssistenteScreen() {
         {temCartoes ? (
           <View style={styles.cartoesRecuo}>
             {item.rascunhos?.length ? renderRascunhos(item) : null}
+            {item.despesas?.length ? (
+              <View style={styles.cartoes}>
+                {item.despesas.map((despesa) => (
+                  <CartaoDespesa
+                    key={despesa.id}
+                    rascunho={despesa}
+                    onSalvar={() => salvarDespesa(item.id, despesa)}
+                    onEditar={(acaoAtualizada) =>
+                      atualizarDespesa(item.id, despesa.id, {
+                        acao: { ...despesa.acao, ...acaoAtualizada },
+                      })
+                    }
+                    onDescartar={() => atualizarDespesa(item.id, despesa.id, { status: 'descartado' })}
+                  />
+                ))}
+                <Text style={styles.avisoEnvio}>
+                  Nada é salvo automaticamente: diga "pode salvar" ou toque em Salvar para registrar no financeiro.
+                </Text>
+              </View>
+            ) : null}
             {item.postos?.map((acao, indice) => <CartaoPostos key={indice} acao={acao} />)}
           </View>
         ) : null}
@@ -395,6 +494,16 @@ export default function AssistenteScreen() {
             title="Fale com a IA"
             right={
               <View style={styles.topoAcoes}>
+                <TouchableOpacity
+                  style={styles.briefingBtn}
+                  onPress={() => enviar(PROMPT_BRIEFING_DIA, 'texto')}
+                  disabled={carregando}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ouvir briefing do dia"
+                >
+                  <Ionicons name="sunny-outline" size={16} color={colors.primary} />
+                  <Text style={styles.novaConversaTexto}>Briefing</Text>
+                </TouchableOpacity>
                 {leitura.disponivel ? (
                   <TouchableOpacity
                     style={styles.botaoTopo}
@@ -535,7 +644,12 @@ export default function AssistenteScreen() {
           <View style={styles.ouvindo}>
             <View style={styles.ouvindoPonto} />
             <Text style={styles.ouvindoTexto} numberOfLines={3}>
-              {voz.textoParcial || (pendentes.length ? 'Ouvindo… diga "pode mandar" ou "cancela"' : 'Ouvindo… pode falar')}
+              {voz.textoParcial ||
+                (pendentesDespesa.length
+                  ? 'Ouvindo… diga "pode salvar" ou "cancela"'
+                  : pendentes.length
+                    ? 'Ouvindo… diga "pode mandar" ou "cancela"'
+                    : 'Ouvindo… pode falar')}
             </Text>
           </View>
         ) : null}
@@ -593,6 +707,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    backgroundColor: colors.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  briefingBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     borderWidth: 1,
     borderColor: colors.primaryBorder,
     backgroundColor: colors.primarySoft,

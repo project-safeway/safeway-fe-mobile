@@ -125,6 +125,28 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() =>
+            router.push({ pathname: '/(app)/assistente', params: { briefing: String(Date.now()) } })
+          }
+          accessibilityRole="button"
+          accessibilityLabel="Ouvir briefing matinal por voz"
+        >
+          <Card style={styles.briefingCard}>
+            <View style={styles.briefingIcon}>
+              <Ionicons name="sunny" size={22} color={colors.white} />
+            </View>
+            <View style={styles.cardText}>
+              <Text style={styles.briefingTitle}>Briefing do dia por voz</Text>
+              <Text style={styles.briefingDesc}>
+                Ouça rota, mensalidades de hoje e menor preço de combustível
+              </Text>
+            </View>
+            <Ionicons name="volume-high-outline" size={20} color={colors.primaryDark} />
+          </Card>
+        </TouchableOpacity>
+
         {alertasFinanceiros?.totalAlertas > 0 ? (
           <TouchableOpacity
             activeOpacity={0.85}
@@ -237,6 +259,24 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarImg: { width: '100%', height: '100%' },
+  briefingCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 14,
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryBorder,
+  },
+  briefingIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  briefingTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
+  briefingDesc: { marginTop: 2, fontSize: 12, color: colors.textSecondary },
   alertaCard: {
     marginBottom: 20,
     gap: 10,

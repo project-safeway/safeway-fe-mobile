@@ -66,6 +66,9 @@ async function carregarIaMock({ token = 'jwt-teste', respostas = {} } = {}) {
   const mensagens = await avaliar('mensagens', ['utils', 'mensagens.js'], () => {
     throw new Error('Import inesperado em mensagens.js');
   });
+  const rotaAtiva = await avaliar('rotaAtiva', ['utils', 'rotaAtiva.js'], () => {
+    throw new Error('Import inesperado em rotaAtiva.js');
+  });
   const mockData = await avaliar('mock', ['data', 'mock.js'], () => {
     throw new Error('Import inesperado em mock.js');
   });
@@ -87,6 +90,7 @@ async function carregarIaMock({ token = 'jwt-teste', respostas = {} } = {}) {
     if (n === '../utils/financeiro') return financeiro;
     if (n === '../utils/formatters') return formatters;
     if (n === '../utils/mensagens') return mensagens;
+    if (n === '../utils/rotaAtiva') return rotaAtiva;
     if (n === '../data/mock') return mockData;
     if (n === './alunos') return alunos;
     if (n === './api') return api;

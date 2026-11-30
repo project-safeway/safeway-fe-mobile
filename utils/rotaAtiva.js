@@ -111,3 +111,13 @@ export function alunosAindaNaVan(chamada) {
   const presencas = chamada?.presencas || {};
   return alunos.filter((aluno) => presencas[aluno.id] === 'PRESENTE');
 }
+
+/**
+ * Próximo status ao deslizar o card de parada para a direita:
+ * AUSENTE (ou não marcado) → PRESENTE; PRESENTE → ENTREGUE; ENTREGUE permanece ENTREGUE.
+ * @param {'PRESENTE'|'AUSENTE'|'ENTREGUE'|undefined} statusAtual
+ * @returns {'PRESENTE'|'ENTREGUE'}
+ */
+export function proximoStatusSwipeDireita(statusAtual) {
+  return statusAtual === 'PRESENTE' || statusAtual === 'ENTREGUE' ? 'ENTREGUE' : 'PRESENTE';
+}
