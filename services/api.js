@@ -138,7 +138,7 @@ async function requisicao(servico, caminho, { method = 'GET', body, query, auten
 }
 
 const cliente = (servico) => ({
-  get: (caminho, query) => requisicao(servico, caminho, { query }),
+  get: (caminho, query, opcoes) => requisicao(servico, caminho, { query, ...opcoes }),
   getBinario: (caminho) => requisicao(servico, caminho, { binario: true }),
   post: (caminho, body, opcoes) => requisicao(servico, caminho, { method: 'POST', body, ...opcoes }),
   put: (caminho, body) => requisicao(servico, caminho, { method: 'PUT', body }),

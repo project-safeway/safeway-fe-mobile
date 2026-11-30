@@ -14,7 +14,8 @@ import { ParadaRotaCard } from '../../../../components/ParadaRotaCard';
 import { colors } from '../../../../constants/colors';
 import { useCarregar } from '../../../../hooks/useCarregar';
 import { buscarAluno } from '../../../../services/alunos';
-import { buscarItinerario, buscarParadas } from '../../../../services/itinerarios';
+import { buscarItinerario, buscarParadas, otimizarRota } from '../../../../services/itinerarios';
+import { listarFaltasDaRota } from '../../../../services/responsavel';
 import { buscarUsuario } from '../../../../services/usuario';
 import { buildTrajeto } from '../../../../utils/trajeto';
 import { formatEndereco, horaCurta } from '../../../../utils/formatters';
@@ -29,6 +30,8 @@ import {
   montarLinkWazeNavegacao,
   proximaParadaDaRota,
 } from '../../../../utils/navegacao';
+import { aplicarOrdemOtimizada, montarRequisicaoOtimizacao } from '../../../../utils/otimizacaoRota';
+import { filtrarParadasSemFaltantes } from '../../../../utils/responsavel';
 import { alunosAindaNaVan } from '../../../../utils/rotaAtiva';
 
 // Sem GOOGLE_MAPS_API_KEY no build, o mapa nativo do Android quebra ao inserir os marcadores.
@@ -46,8 +49,12 @@ function coordenada(endereco) {
 export default function RotaScreen() {
   const { id } = useLocalSearchParams();
   const { dados, erro, recarregar } = useCarregar(async () => {
-    const [itinerario, paradas] = await Promise.all([buscarItinerario(id), buscarParadas(id)]);
-    return { itinerario, paradas };
+    const [itinerario, paradas, faltasHoje] = await Promise.all([
+      buscarItinerario(id),
+      buscarParadas(id),
+      listarFaltasDaRota(id).catch(() => []),
+    ]);
+    return { itinerario, paradas, faltasHoje: Array.isArray(faltasHoje) ? faltasHoje : [] };
   }, [id]);
 
   if (!dados) {
@@ -61,16 +68,25 @@ export default function RotaScreen() {
     );
   }
 
-  return <RotaEmAndamento itinerario={dados.itinerario} paradasApi={dados.paradas} />;
+  return (
+    <RotaEmAndamento
+      itinerario={dados.itinerario}
+      paradasApi={dados.paradas}
+      faltasHoje={dados.faltasHoje}
+    />
+  );
 }
 
-function RotaEmAndamento({ itinerario, paradasApi }) {
+function RotaEmAndamento({ itinerario, paradasApi, faltasHoje = [] }) {
   const mapRef = useRef(null);
   const [localizacaoPermitida, setLocalizacaoPermitida] = useState(false);
   const [caminho, setCaminho] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [checklistVisivel, setChecklistVisivel] = useState(false);
   const [modoDirecao, setModoDirecao] = useState(false);
+  const [pulandoFaltantes, setPulandoFaltantes] = useState(false);
+  const [paradasReotimizadas, setParadasReotimizadas] = useState(null);
+  const [reotimizando, setReotimizando] = useState(false);
   const [nomeMotorista, setNomeMotorista] = useState(null);
   const { contatoResponsavel } = useFinanceiro();
 
@@ -88,7 +104,7 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
 
   // O recarregamento no foco devolve arrays novos; a chave evita refazer o caminho no Google sem mudança real.
   const chaveParadas = JSON.stringify(paradasApi);
-  const paradas = useMemo(
+  const paradasBase = useMemo(
     () =>
       buildTrajeto(JSON.parse(chaveParadas)).map((parada) => ({
         ...parada,
@@ -97,7 +113,41 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
       })),
     [chaveParadas]
   );
+  const paradas = useMemo(() => {
+    if (paradasReotimizadas) return paradasReotimizadas;
+    if (pulandoFaltantes && faltasHoje.length) {
+      return filtrarParadasSemFaltantes(paradasBase, faltasHoje);
+    }
+    return paradasBase;
+  }, [paradasBase, paradasReotimizadas, pulandoFaltantes, faltasHoje]);
   const pontosMapa = useMemo(() => paradas.filter((p) => p.coordenada), [paradas]);
+
+  const alternarPularFaltantes = async () => {
+    if (pulandoFaltantes) {
+      setPulandoFaltantes(false);
+      setParadasReotimizadas(null);
+      return;
+    }
+    const filtradas = filtrarParadasSemFaltantes(paradasBase, faltasHoje);
+    setPulandoFaltantes(true);
+    setReotimizando(true);
+    try {
+      const { payload } = montarRequisicaoOtimizacao(filtradas, {
+        tipoViagem: itinerario.routeType,
+      });
+      if (payload) {
+        const resposta = await otimizarRota(payload);
+        setParadasReotimizadas(aplicarOrdemOtimizada(filtradas, resposta));
+      } else {
+        setParadasReotimizadas(filtradas);
+      }
+    } catch {
+      // Mesmo se o otimizador externo estiver indisponível, mantemos os faltantes fora da rota de hoje.
+      setParadasReotimizadas(filtradas);
+    } finally {
+      setReotimizando(false);
+    }
+  };
 
   const resumo = caminho
     ? { distanciaTotal: caminho.distanciaMetros, tempoTotal: caminho.duracaoSegundos }
@@ -152,7 +202,7 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
 
   const alunosTrajeto = useMemo(
     () =>
-      paradas
+      paradasBase
         .filter((p) => p.tipo === 'aluno')
         .map((p) => ({
           id: p.id,
@@ -161,7 +211,7 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
           bairro: p.address?.neighborhood ?? null,
           rua: p.address?.street ?? null,
         })),
-    [paradas]
+    [paradasBase]
   );
 
   const abrirChamada = useCallback(() => {
@@ -447,6 +497,44 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
                 </Text>
               </TouchableOpacity>
             ) : null}
+            {faltasHoje.length > 0 ? (
+              <View style={styles.faltasBanner}>
+                <View style={styles.faltasBannerTopo}>
+                  <Ionicons name="information-circle" size={18} color={colors.info} />
+                  <View style={styles.faltasBannerInfo}>
+                    <Text style={styles.faltasBannerTitulo}>
+                      {faltasHoje.length === 1
+                        ? '1 falta avisada pelo responsável'
+                        : `${faltasHoje.length} faltas avisadas pelos responsáveis`}
+                    </Text>
+                    <Text style={styles.faltasBannerLista} numberOfLines={2}>
+                      {faltasHoje
+                        .map((f) => (f.reason ? `${f.studentName} (${f.reason})` : f.studentName))
+                        .join(', ')}
+                    </Text>
+                  </View>
+                </View>
+                <TouchableOpacity
+                  style={styles.reotimizarBtn}
+                  onPress={alternarPularFaltantes}
+                  disabled={reotimizando}
+                  accessibilityRole="button"
+                >
+                  <Ionicons
+                    name={pulandoFaltantes ? 'refresh-outline' : 'sparkles-outline'}
+                    size={15}
+                    color={colors.white}
+                  />
+                  <Text style={styles.reotimizarTexto}>
+                    {reotimizando
+                      ? 'Reotimizando rota…'
+                      : pulandoFaltantes
+                        ? 'Faltantes pulados • Mostrar todos'
+                        : 'Pular faltantes e reotimizar rota'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
             {!modoDirecao ? (
               <>
                 <Text style={styles.title}>{itinerario.name}</Text>
@@ -715,6 +803,28 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   offlineBannerTexto: { flex: 1, fontSize: 12, fontWeight: '700', color: colors.warningText },
+  faltasBanner: {
+    backgroundColor: colors.infoBg,
+    borderRadius: 14,
+    padding: 12,
+    gap: 8,
+    marginBottom: 10,
+  },
+  faltasBannerTopo: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  faltasBannerInfo: { flex: 1 },
+  faltasBannerTitulo: { fontSize: 13, fontWeight: '700', color: colors.info },
+  faltasBannerLista: { marginTop: 2, fontSize: 12, color: colors.textSecondary },
+  reotimizarBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.info,
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  reotimizarTexto: { color: colors.white, fontSize: 12, fontWeight: '700' },
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   subtitle: { marginTop: 2, fontSize: 13, color: colors.textSecondary },
   resumo: {
