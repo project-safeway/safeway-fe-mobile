@@ -139,7 +139,15 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
     };
   }, [pontosMapa]);
 
-  const { chamada, iniciarChamada, marcarPresenca, finalizarChamada, cancelarChamada } = useChamada();
+  const {
+    chamada,
+    pendentesOffline,
+    sincronizarFilaOffline,
+    iniciarChamada,
+    marcarPresenca,
+    finalizarChamada,
+    cancelarChamada,
+  } = useChamada();
   const encerradaRef = useRef(false);
 
   const alunosTrajeto = useMemo(
@@ -423,6 +431,22 @@ function RotaEmAndamento({ itinerario, paradasApi }) {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={
           <View style={styles.listHeader}>
+            {pendentesOffline > 0 ? (
+              <TouchableOpacity
+                style={styles.offlineBanner}
+                onPress={sincronizarFilaOffline}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Sincronizar presenças salvas offline"
+              >
+                <Ionicons name="cloud-offline-outline" size={16} color={colors.warningText} />
+                <Text style={styles.offlineBannerTexto}>
+                  {pendentesOffline === 1
+                    ? '1 presença salva offline • Toque para sincronizar'
+                    : `${pendentesOffline} presenças salvas offline • Toque para sincronizar`}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
             {!modoDirecao ? (
               <>
                 <Text style={styles.title}>{itinerario.name}</Text>
@@ -680,6 +704,17 @@ const styles = StyleSheet.create({
   pinText: { color: colors.white, fontWeight: '700', fontSize: 12 },
   list: { paddingHorizontal: 20, paddingBottom: 16 },
   listHeader: { paddingTop: 14, marginBottom: 10 },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.warningBg,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 10,
+  },
+  offlineBannerTexto: { flex: 1, fontSize: 12, fontWeight: '700', color: colors.warningText },
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   subtitle: { marginTop: 2, fontSize: 13, color: colors.textSecondary },
   resumo: {

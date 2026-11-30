@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Alert, View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,6 +12,7 @@ import { StatusBadge } from '../../../components/financeiro/StatusBadge';
 import { acoesMensalidade } from '../../../components/financeiro/confirmacoes';
 import { colors } from '../../../constants/colors';
 import { useFinanceiro } from '../../../contexts/FinanceiroContext';
+import { exportarArquivoTexto } from '../../../services/exportacao';
 import { listarMensalidades, listarPagamentos } from '../../../services/financeiro';
 import { formatCurrency, isoToBR } from '../../../utils/formatters';
 import {
@@ -24,6 +25,7 @@ import {
   serieMensal,
   tituloMensalidade,
 } from '../../../utils/financeiro';
+import { gerarCsvFinanceiro, gerarResumoTextoFinanceiro } from '../../../utils/relatorios';
 
 const PRIORIDADE_STATUS = { ATRASADO: 0, PENDENTE: 1, PAGO: 2 };
 const ITENS_RESUMO = 3;
@@ -121,6 +123,43 @@ export default function FinanceiroScreen() {
   const mesDetalhe = serie.find((s) => s.key === mesSelecionado);
   const saldoPositivo = resumo.saldo >= 0;
 
+  const exportarFinanceiroMes = () => {
+    const periodoLabel = mesPorExtenso();
+    const mensalidadesPeriodo = mensalidades.filter((m) => dentroDoPeriodo(m.dataVencimento, periodo));
+    const pagamentosPeriodo = pagamentos.filter((p) => dentroDoPeriodo(p.dataPagamento, periodo));
+    const sufixo = periodo.dataInicio.slice(0, 7);
+
+    Alert.alert('Exportar relatório mensal', `Escolha o formato para ${periodoLabel}:`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'CSV (Planilha/MEI)',
+        onPress: () =>
+          exportarArquivoTexto({
+            nomeArquivo: `safeway-financeiro-${sufixo}.csv`,
+            titulo: `Fluxo de Caixa — ${periodoLabel}`,
+            conteudo: gerarCsvFinanceiro({
+              mensalidades: mensalidadesPeriodo,
+              pagamentos: pagamentosPeriodo,
+              periodoLabel,
+            }),
+          }).catch((e) => Alert.alert('Não foi possível exportar', e.message)),
+      },
+      {
+        text: 'Resumo (Texto)',
+        onPress: () =>
+          exportarArquivoTexto({
+            nomeArquivo: `safeway-financeiro-${sufixo}.txt`,
+            titulo: `Resumo Financeiro — ${periodoLabel}`,
+            conteudo: gerarResumoTextoFinanceiro({
+              mensalidades: mensalidadesPeriodo,
+              pagamentos: pagamentosPeriodo,
+              periodoLabel,
+            }),
+          }).catch((e) => Alert.alert('Não foi possível exportar', e.message)),
+      },
+    ]);
+  };
+
   if (!carregado) {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
@@ -173,6 +212,27 @@ export default function FinanceiroScreen() {
               {saldoPositivo ? 'Positivo' : 'Negativo'}
             </Text>
           </Card>
+        </View>
+
+        <View style={styles.atalhosRow}>
+          <TouchableOpacity
+            style={styles.atalhoBtn}
+            onPress={() => router.push('/(app)/financeiro/lucratividade')}
+            accessibilityRole="button"
+            accessibilityLabel="Ver lucratividade por rota"
+          >
+            <Ionicons name="analytics-outline" size={16} color={colors.primaryDark} />
+            <Text style={styles.atalhoTexto}>Lucratividade por rota</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.atalhoBtn}
+            onPress={exportarFinanceiroMes}
+            accessibilityRole="button"
+            accessibilityLabel="Exportar relatório mensal"
+          >
+            <Ionicons name="share-outline" size={16} color={colors.primaryDark} />
+            <Text style={styles.atalhoTexto}>Exportar CSV</Text>
+          </TouchableOpacity>
         </View>
 
         <Card style={styles.chartCard}>
@@ -308,6 +368,21 @@ const styles = StyleSheet.create({
   kpiLabel: { fontSize: 10, fontWeight: '600', color: colors.textSecondary, marginBottom: 4 },
   kpiValue: { fontSize: 16, fontWeight: '700' },
   kpiHint: { marginTop: 2, fontSize: 10, color: colors.textMuted },
+  atalhosRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  atalhoBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+  },
+  atalhoTexto: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

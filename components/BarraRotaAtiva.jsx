@@ -14,6 +14,7 @@ import {
 const SYNC_INFO = {
   sincronizado: { icone: 'cloud-done-outline', cor: colors.success, rotulo: 'Sincronizado' },
   sincronizando: { icone: 'sync-outline', cor: colors.warningText, rotulo: 'Sincronizando' },
+  offline: { icone: 'cloud-offline-outline', cor: colors.warningText, rotulo: 'Offline' },
   erro: { icone: 'cloud-offline-outline', cor: colors.error, rotulo: 'Falha de rede' },
 };
 
@@ -23,7 +24,7 @@ const SYNC_INFO = {
  * @param {{ bottomOffset: number }} props
  */
 export function BarraRotaAtiva({ bottomOffset }) {
-  const { chamada, statusSincronizacao } = useChamada();
+  const { chamada, statusSincronizacao, pendentesOffline, sincronizarFilaOffline } = useChamada();
   const pathname = usePathname();
   const [tecladoAberto, setTecladoAberto] = useState(false);
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
@@ -81,9 +82,19 @@ export function BarraRotaAtiva({ bottomOffset }) {
             <Text style={styles.rotaNome} numberOfLines={1}>
               {chamada.nomeItinerario}
             </Text>
-            <View style={styles.syncBadge} accessibilityLabel={sync.rotulo}>
+            <TouchableOpacity
+              style={[styles.syncBadge, pendentesOffline > 0 && styles.syncBadgeOffline]}
+              onPress={pendentesOffline > 0 ? sincronizarFilaOffline : undefined}
+              disabled={pendentesOffline === 0}
+              accessibilityLabel={
+                pendentesOffline > 0
+                  ? `${pendentesOffline} presenças aguardando sincronização. Toque para tentar agora.`
+                  : sync.rotulo
+              }
+            >
               <Ionicons name={sync.icone} size={13} color={sync.cor} />
-            </View>
+              {pendentesOffline > 0 ? <Text style={styles.syncCount}>{pendentesOffline}</Text> : null}
+            </TouchableOpacity>
           </View>
 
           <Text style={styles.proximo} numberOfLines={1}>
@@ -162,12 +173,23 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   syncBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.backgroundAlt,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 3,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 5,
+    backgroundColor: colors.backgroundAlt,
+  },
+  syncBadgeOffline: {
+    backgroundColor: colors.warningBg,
+  },
+  syncCount: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.warningText,
   },
   proximo: {
     fontSize: 14,

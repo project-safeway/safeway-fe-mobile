@@ -7,8 +7,10 @@ import { Card } from '../../components/Card';
 import { colors } from '../../constants/colors';
 import { useCarregar } from '../../hooks/useCarregar';
 import { listarMensalidades } from '../../services/financeiro';
+import { listarLembretes } from '../../services/lembretes';
 import { buscarUsuario, carregarFotoUsuario, descartarFotoTemporaria } from '../../services/usuario';
 import { resumirAlertasFinanceiros } from '../../utils/financeiro';
+import { resumirLembretesUrgentes } from '../../utils/lembretes';
 import { formatCurrency } from '../../utils/formatters';
 
 const modules = [
@@ -46,6 +48,7 @@ export default function HomeScreen() {
   const { dados: usuario } = useCarregar(buscarUsuario);
   const [fotoUri, setFotoUri] = useState(null);
   const [alertasFinanceiros, setAlertasFinanceiros] = useState(null);
+  const [alertasVeiculo, setAlertasVeiculo] = useState(null);
   const primeiroNome = usuario?.name?.split(' ')[0];
 
   useFocusEffect(
@@ -57,6 +60,13 @@ export default function HomeScreen() {
         })
         .catch((erro) => {
           console.warn('[home] alertas financeiros indisponíveis:', erro.message);
+        });
+      listarLembretes()
+        .then((lista) => {
+          if (ativo) setAlertasVeiculo(resumirLembretesUrgentes(lista));
+        })
+        .catch((erro) => {
+          console.warn('[home] lembretes do veículo indisponíveis:', erro.message);
         });
       return () => {
         ativo = false;
@@ -203,6 +213,37 @@ export default function HomeScreen() {
                   </TouchableOpacity>
                 </View>
               ) : null}
+            </Card>
+          </TouchableOpacity>
+        ) : null}
+
+        {alertasVeiculo?.totalUrgentes > 0 ? (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => router.push('/(app)/lembretes')}
+            accessibilityRole="button"
+            accessibilityLabel={`Manutenção e documentos: ${alertasVeiculo.resumo}`}
+          >
+            <Card
+              style={[
+                styles.alertaCard,
+                alertasVeiculo.vencidos > 0 ? styles.alertaCardErro : styles.alertaCardAviso,
+              ]}
+            >
+              <View style={styles.alertaTopo}>
+                <View style={[styles.alertaIcone, styles.alertaIconeAviso]}>
+                  <Ionicons
+                    name="build-outline"
+                    size={20}
+                    color={alertasVeiculo.vencidos > 0 ? colors.error : colors.warningText}
+                  />
+                </View>
+                <View style={styles.alertaTextoWrap}>
+                  <Text style={styles.alertaTitulo}>Manutenção e documentos</Text>
+                  <Text style={styles.alertaResumo}>{alertasVeiculo.resumo}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+              </View>
             </Card>
           </TouchableOpacity>
         ) : null}

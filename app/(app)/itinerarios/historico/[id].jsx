@@ -12,11 +12,13 @@ import { RodapePaginacao } from '../../../../components/RodapePaginacao';
 import { colors } from '../../../../constants/colors';
 import { buscarItinerario } from '../../../../services/itinerarios';
 import { listarChamadasPaginadas } from '../../../../services/chamadas';
+import { exportarArquivoTexto } from '../../../../services/exportacao';
 import { listarAlunos } from '../../../../services/alunos';
 import { maskDate } from '../../../../utils/formatters';
 import { STATUS_CHAMADA_LABELS, TIPO_VIAGEM_LABELS } from '../../../../utils/constants';
 import { mesclarSemDuplicatas } from '../../../../utils/paginacao';
 import { infoPresenca, statusPresencaDaApi } from '../../../../utils/presenca';
+import { gerarCsvFrequencia, gerarResumoTextoFrequencia } from '../../../../utils/relatorios';
 import { useKeyboardBottomInset } from '../../../../hooks/useKeyboardBottomInset';
 
 const FILTROS_INICIAIS = {
@@ -181,9 +183,53 @@ export default function HistoricoScreen() {
   const totalEntregues = filtrados.filter((d) => d.statusPresenca === 'ENTREGUE').length;
   const totalAusentes = filtrados.filter((d) => d.statusPresenca === 'AUSENTE').length;
 
+  const exportarFrequencia = () => {
+    if (!filtrados.length) {
+      Alert.alert('Sem registros', 'Não há registros de frequência para exportar com os filtros atuais.');
+      return;
+    }
+    const nomeRota = itinerario?.name || 'itinerario';
+    const slug = nomeRota.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32) || 'rota';
+    Alert.alert('Exportar frequência', 'Escolha o formato do relatório:', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'CSV (Planilha)',
+        onPress: () =>
+          exportarArquivoTexto({
+            nomeArquivo: `safeway-frequencia-${slug}.csv`,
+            titulo: `Frequência — ${nomeRota}`,
+            conteudo: gerarCsvFrequencia({ registros: filtrados, nomeItinerario: nomeRota }),
+          }).catch((e) => Alert.alert('Não foi possível exportar', e.message)),
+      },
+      {
+        text: 'Resumo (Texto)',
+        onPress: () =>
+          exportarArquivoTexto({
+            nomeArquivo: `safeway-frequencia-${slug}.txt`,
+            titulo: `Resumo de Frequência — ${nomeRota}`,
+            conteudo: gerarResumoTextoFrequencia({ registros: filtrados, nomeItinerario: nomeRota }),
+          }).catch((e) => Alert.alert('Não foi possível exportar', e.message)),
+      },
+    ]);
+  };
+
   const header = (
     <>
-      <BackHeader title="Histórico" subtitle="Visualize o histórico de presença por itinerário" />
+      <BackHeader
+        title="Histórico"
+        subtitle="Visualize o histórico de presença por itinerário"
+        right={
+          <TouchableOpacity
+            style={styles.exportarBtn}
+            onPress={exportarFrequencia}
+            accessibilityRole="button"
+            accessibilityLabel="Exportar relatório de frequência"
+          >
+            <Ionicons name="share-outline" size={16} color={colors.primary} />
+            <Text style={styles.exportarTexto}>Exportar</Text>
+          </TouchableOpacity>
+        }
+      />
       {itinerario ? (
         <Text style={styles.itinerarioInfo}>
           {itinerario.name} • {TIPO_VIAGEM_LABELS[itinerario.routeType] ?? itinerario.routeType}
@@ -356,6 +402,18 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { paddingHorizontal: 20 },
+  exportarBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    backgroundColor: colors.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    height: 36,
+  },
+  exportarTexto: { fontSize: 12, fontWeight: '700', color: colors.primary },
   itinerarioInfo: { fontSize: 13, color: colors.textMuted, marginTop: -8, marginBottom: 14 },
   stats: { flexDirection: 'row', gap: 8 },
   statCard: { flex: 1, paddingHorizontal: 10, paddingVertical: 12 },

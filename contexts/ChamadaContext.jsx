@@ -1,6 +1,13 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, AppState } from 'react-native';
 import * as apiChamadas from '../services/chamadas';
+import { carregarFilaOffline, salvarFilaOffline } from '../services/filaOfflineStorage';
+import {
+  drenarFilaOffline,
+  ehErroDeRede,
+  mesclarPendencia,
+  removerPendenciasDaChamada,
+} from '../utils/filaOfflinePresencas';
 
 const ChamadaContext = createContext(null);
 
@@ -31,8 +38,11 @@ export function contarPresencas(presencas = {}) {
 export function ChamadaProvider({ children }) {
   const [chamada, setChamadaState] = useState(null);
   const [pendentesSincronizacao, setPendentesSincronizacao] = useState(0);
+  const [filaOffline, setFilaOfflineState] = useState([]);
   const [erroSincronizacao, setErroSincronizacao] = useState(false);
   const chamadaRef = useRef(null);
+  const filaOfflineRef = useRef([]);
+  const sincronizandoOfflineRef = useRef(false);
   const filaRef = useRef(Promise.resolve());
   const abrindoRef = useRef(null);
 
@@ -40,6 +50,13 @@ export function ChamadaProvider({ children }) {
     const proxima = typeof atualizar === 'function' ? atualizar(chamadaRef.current) : atualizar;
     chamadaRef.current = proxima;
     setChamadaState(proxima);
+  }, []);
+
+  const setFilaOffline = useCallback((atualizar) => {
+    const proxima = typeof atualizar === 'function' ? atualizar(filaOfflineRef.current) : atualizar;
+    filaOfflineRef.current = proxima;
+    setFilaOfflineState(proxima);
+    salvarFilaOffline(proxima);
   }, []);
 
   /** As presenças precisam chegar na ordem dos toques, então os envios saem um de cada vez. */
@@ -62,6 +79,51 @@ export function ChamadaProvider({ children }) {
     return execucao;
   }, []);
 
+  /** Tenta enviar ao servidor todas as presenças guardadas na fila offline local. */
+  const sincronizarFilaOffline = useCallback(async () => {
+    if (sincronizandoOfflineRef.current || !filaOfflineRef.current.length) return;
+    sincronizandoOfflineRef.current = true;
+    setPendentesSincronizacao((n) => n + 1);
+    try {
+      const { restante, erroRede } = await drenarFilaOffline(
+        filaOfflineRef.current,
+        (chamadaId, presencas) => apiChamadas.registrarPresencas(chamadaId, presencas)
+      );
+      setFilaOffline(restante);
+      setErroSincronizacao(erroRede);
+    } finally {
+      sincronizandoOfflineRef.current = false;
+      setPendentesSincronizacao((n) => Math.max(0, n - 1));
+    }
+  }, [setFilaOffline]);
+
+  useEffect(() => {
+    let ativo = true;
+    carregarFilaOffline().then((salva) => {
+      if (!ativo || !salva.length) return;
+      filaOfflineRef.current = salva;
+      setFilaOfflineState(salva);
+      sincronizarFilaOffline();
+    });
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active' && filaOfflineRef.current.length) {
+        sincronizarFilaOffline();
+      }
+    });
+    return () => {
+      ativo = false;
+      sub.remove();
+    };
+  }, [sincronizarFilaOffline]);
+
+  useEffect(() => {
+    if (!filaOffline.length) return undefined;
+    const timer = setInterval(() => {
+      sincronizarFilaOffline();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [filaOffline.length, sincronizarFilaOffline]);
+
   /**
    * Abre (ou retoma) a chamada do itinerário: POST /routes/{id}/attendances.
    * @param {{ id: string, name: string }} itinerario RouteResponse
@@ -79,6 +141,13 @@ export function ChamadaProvider({ children }) {
             (aberta.presences || []).map((p) => [p.studentId, DA_API[p.presence]])
           );
           const marcados = Object.fromEntries((aberta.presences || []).map((p) => [p.studentId, true]));
+          // Sobrepõe eventuais marcações offline ainda pendentes desta chamada.
+          for (const pendencia of filaOfflineRef.current) {
+            if (pendencia.chamadaId === aberta.id && DA_API[pendencia.statusApi]) {
+              registradas[pendencia.alunoId] = DA_API[pendencia.statusApi];
+              marcados[pendencia.alunoId] = true;
+            }
+          }
           setErroSincronizacao(false);
           setChamada({
             id: aberta.id,
@@ -89,6 +158,7 @@ export function ChamadaProvider({ children }) {
             presencas: Object.fromEntries(alunos.map((a) => [a.id, registradas[a.id] ?? 'AUSENTE'])),
             marcados,
           });
+          if (filaOfflineRef.current.length) sincronizarFilaOffline();
         })
         .finally(() => {
           if (abrindoRef.current?.promessa === promessa) abrindoRef.current = null;
@@ -96,13 +166,13 @@ export function ChamadaProvider({ children }) {
       abrindoRef.current = { itinerarioId: itinerario.id, promessa };
       return promessa;
     },
-    [setChamada]
+    [setChamada, sincronizarFilaOffline]
   );
 
   /**
    * Atualiza a tela na hora e grava com PUT /attendances/{id}/presences.
    * `sincronizar: false` quando a gravação já foi feita (ação da IA): só reflete na tela.
-   * Se a gravação falhar, volta ao status anterior e avisa.
+   * Em falha de rede, mantém a marcação otimista e persiste na fila offline para sincronização automática.
    * @param {string} alunoId
    * @param {StatusPresenca} status
    */
@@ -127,49 +197,74 @@ export function ChamadaProvider({ children }) {
 
       alterar(status, true);
       if (!sincronizar) return Promise.resolve();
-      return enfileirar(() => apiChamadas.registrarPresencas(atual.id, { [alunoId]: PARA_API[status] })).catch(
-        (erro) => {
+      const statusApi = PARA_API[status];
+      return enfileirar(() => apiChamadas.registrarPresencas(atual.id, { [alunoId]: statusApi }))
+        .then(() => {
+          if (filaOfflineRef.current.some((p) => p.chamadaId === atual.id && p.alunoId === alunoId)) {
+            setFilaOffline((prev) =>
+              prev.filter((p) => !(p.chamadaId === atual.id && p.alunoId === alunoId))
+            );
+          }
+          if (filaOfflineRef.current.length) sincronizarFilaOffline();
+        })
+        .catch((erro) => {
+          if (ehErroDeRede(erro)) {
+            setFilaOffline((prev) => mesclarPendencia(prev, { chamadaId: atual.id, alunoId, statusApi }));
+            return;
+          }
           alterar(anterior, estavaMarcado);
           Alert.alert('Presença não registrada', erro.message);
-        }
-      );
+        });
     },
-    [enfileirar, setChamada]
+    [enfileirar, setChamada, setFilaOffline, sincronizarFilaOffline]
   );
 
-  /** Lança como ABSENT quem não foi marcado e depois POST /attendances/{id}/finish. */
+  /** Sincroniza pendências offline, lança como ABSENT quem não foi marcado e chama POST /attendances/{id}/finish. */
   const finalizarChamada = useCallback(async () => {
     const atual = chamadaRef.current;
     if (!atual) return;
+    await sincronizarFilaOffline();
     await enfileirar(async () => {
-      const ausencias = Object.fromEntries(
-        Object.entries(atual.presencas)
-          .filter(([, status]) => status === 'AUSENTE')
-          .map(([alunoId]) => [alunoId, 'ABSENT'])
+      const presencasFinais = Object.fromEntries(
+        Object.entries(atual.presencas).map(([alunoId, status]) => [alunoId, PARA_API[status] || 'ABSENT'])
       );
-      if (Object.keys(ausencias).length) await apiChamadas.registrarPresencas(atual.id, ausencias);
+      if (Object.keys(presencasFinais).length) {
+        await apiChamadas.registrarPresencas(atual.id, presencasFinais);
+      }
       await apiChamadas.finalizarChamada(atual.id);
     });
+    setFilaOffline((prev) => removerPendenciasDaChamada(prev, atual.id));
     setErroSincronizacao(false);
     setChamada(null);
-  }, [enfileirar, setChamada]);
+  }, [enfileirar, setChamada, setFilaOffline, sincronizarFilaOffline]);
 
   /** POST /attendances/{id}/cancel */
   const cancelarChamada = useCallback(async () => {
     const atual = chamadaRef.current;
     if (!atual) return;
     await enfileirar(() => apiChamadas.cancelarChamada(atual.id));
+    setFilaOffline((prev) => removerPendenciasDaChamada(prev, atual.id));
     setErroSincronizacao(false);
     setChamada(null);
-  }, [enfileirar, setChamada]);
+  }, [enfileirar, setChamada, setFilaOffline]);
 
-  const statusSincronizacao = pendentesSincronizacao > 0 ? 'sincronizando' : erroSincronizacao ? 'erro' : 'sincronizado';
+  const pendentesOffline = filaOffline.length;
+  const statusSincronizacao =
+    pendentesSincronizacao > 0
+      ? 'sincronizando'
+      : pendentesOffline > 0
+        ? 'offline'
+        : erroSincronizacao
+          ? 'erro'
+          : 'sincronizado';
 
   const value = useMemo(
     () => ({
       chamada,
       statusSincronizacao,
       pendentesSincronizacao,
+      pendentesOffline,
+      sincronizarFilaOffline,
       iniciarChamada,
       marcarPresenca,
       finalizarChamada,
@@ -179,6 +274,8 @@ export function ChamadaProvider({ children }) {
       chamada,
       statusSincronizacao,
       pendentesSincronizacao,
+      pendentesOffline,
+      sincronizarFilaOffline,
       iniciarChamada,
       marcarPresenca,
       finalizarChamada,

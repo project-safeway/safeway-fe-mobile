@@ -368,6 +368,25 @@ export default function PerfilScreen() {
 
       <Button title="Salvar alterações" onPress={save} loading={loading} style={styles.save} />
 
+      <TouchableOpacity
+        style={styles.lembretesCard}
+        activeOpacity={0.85}
+        onPress={() => router.push('/(app)/lembretes')}
+        accessibilityRole="button"
+        accessibilityLabel="Abrir lembretes de manutenção e documentos do veículo"
+      >
+        <View style={styles.lembretesIcon}>
+          <Ionicons name="build-outline" size={20} color={colors.primary} />
+        </View>
+        <View style={styles.lembretesInfo}>
+          <Text style={styles.lembretesTitle}>Manutenção e Documentos</Text>
+          <Text style={styles.lembretesDesc}>
+            Troca de óleo, vistoria escolar DETRAN, licenciamento e CNH
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </TouchableOpacity>
+
       <TouchableOpacity style={styles.logout} onPress={logout}>
         <Text style={styles.logoutText}>Sair da conta</Text>
       </TouchableOpacity>
@@ -404,6 +423,28 @@ const styles = StyleSheet.create({
   },
   avatarHint: { marginTop: 10, fontSize: 13, color: colors.textMuted },
   save: { marginTop: 8, borderRadius: 14 },
+  lembretesCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 16,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    backgroundColor: colors.white,
+  },
+  lembretesIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lembretesInfo: { flex: 1 },
+  lembretesTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
+  lembretesDesc: { marginTop: 2, fontSize: 12, color: colors.textMuted },
   logout: { marginTop: 20, alignItems: 'center', paddingVertical: 12 },
   logoutText: { color: colors.error, fontWeight: '600' },
 });
