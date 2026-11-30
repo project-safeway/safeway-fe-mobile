@@ -220,7 +220,7 @@ export default function HomeScreen() {
         {alertasVeiculo?.totalUrgentes > 0 ? (
           <TouchableOpacity
             activeOpacity={0.85}
-            onPress={() => router.push('/(app)/lembretes')}
+            onPress={() => router.push('/(app)/perfil/lembretes')}
             accessibilityRole="button"
             accessibilityLabel={`Manutenção e documentos: ${alertasVeiculo.resumo}`}
           >

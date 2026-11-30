@@ -10,19 +10,19 @@ import {
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { Input } from '../../components/Input';
-import { Button } from '../../components/Button';
-import { KeyboardScreen } from '../../components/KeyboardScreen';
-import { EstadoCarregamento } from '../../components/EstadoCarregamento';
-import { colors } from '../../constants/colors';
+import { Input } from '../../../components/Input';
+import { Button } from '../../../components/Button';
+import { KeyboardScreen } from '../../../components/KeyboardScreen';
+import { EstadoCarregamento } from '../../../components/EstadoCarregamento';
+import { colors } from '../../../constants/colors';
 import {
   isValidEmail,
   isValidPhone,
   isRequired,
   isValidPlaca,
   isInRange,
-} from '../../utils/validators';
-import { maskPhone, maskPlaca } from '../../utils/formatters';
+} from '../../../utils/validators';
+import { maskPhone, maskPlaca } from '../../../utils/formatters';
 import {
   atualizarUsuario,
   buscarUsuario,
@@ -30,8 +30,8 @@ import {
   removerFotoUsuario,
   carregarFotoUsuario,
   descartarFotoTemporaria,
-} from '../../services/usuario';
-import { sair } from '../../services/auth';
+} from '../../../services/usuario';
+import { sair } from '../../../services/auth';
 
 export default function PerfilScreen() {
   const [usuario, setUsuario] = useState(null);
@@ -371,7 +371,7 @@ export default function PerfilScreen() {
       <TouchableOpacity
         style={styles.lembretesCard}
         activeOpacity={0.85}
-        onPress={() => router.push('/(app)/lembretes')}
+        onPress={() => router.push('/(app)/perfil/lembretes')}
         accessibilityRole="button"
         accessibilityLabel="Abrir lembretes de manutenção e documentos do veículo"
       >

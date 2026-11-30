@@ -62,8 +62,7 @@ app/                         Rotas (Expo Router: cada arquivo é uma tela)
     itinerarios/             index, cadastrar, editar/[id], historico/[id], rota/[id] (mapa + chamada + modo direção)
     assistente.jsx           Chat com IA (voz + texto, rascunhos de WhatsApp/despesa, briefing, postos, leitura em voz alta)
     financeiro/              index (dashboard), mensalidades, mensalidade, despesas, despesa, lucratividade
-    lembretes.jsx            Lembretes de manutenção e documentos do veículo
-    perfil.jsx
+    perfil/                  index (dados/foto/Pix), lembretes (manutenção e documentos do veículo)
   (responsavel)/             Área logada do responsável (`GUARDIAN`)
     _layout.jsx              Tabs (Hoje, Frequência, Mensalidades, Perfil)
     index.jsx, frequencia.jsx, mensalidades.jsx, perfil.jsx

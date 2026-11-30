@@ -59,7 +59,6 @@ export default function AppLayout() {
                 }}
               />
             ))}
-            <Tabs.Screen name="lembretes" options={{ href: null }} />
           </Tabs>
           <BarraRotaAtiva bottomOffset={tabBarHeight} />
         </View>

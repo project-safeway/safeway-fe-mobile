@@ -15,28 +15,28 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { BackHeader } from '../../components/BackHeader';
-import { Button } from '../../components/Button';
-import { Card } from '../../components/Card';
-import { EstadoCarregamento } from '../../components/EstadoCarregamento';
-import { Input } from '../../components/Input';
-import { Select } from '../../components/Select';
-import { colors } from '../../constants/colors';
+import { BackHeader } from '../../../components/BackHeader';
+import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
+import { EstadoCarregamento } from '../../../components/EstadoCarregamento';
+import { Input } from '../../../components/Input';
+import { Select } from '../../../components/Select';
+import { colors } from '../../../constants/colors';
 import {
   atualizarLembrete,
   concluirLembrete,
   criarLembrete,
   excluirLembrete,
   listarLembretes,
-} from '../../services/lembretes';
-import { isoToBR, maskDate } from '../../utils/formatters';
+} from '../../../services/lembretes';
+import { isoToBR, maskDate } from '../../../utils/formatters';
 import {
   CATEGORIAS_LEMBRETE,
   OPCOES_CATEGORIA_LEMBRETE,
   classificarUrgenciaLembrete,
   montarPayloadLembrete,
   validarLembreteForm,
-} from '../../utils/lembretes';
+} from '../../../utils/lembretes';
 
 const FORM_INICIAL = {
   category: 'OIL_CHANGE',
