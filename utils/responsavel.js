@@ -68,3 +68,54 @@ export function filtrarParadasSemFaltantes(paradas = [], faltas = []) {
   if (!ausentesIds.size) return [...paradas];
   return (paradas || []).filter((p) => !(p.tipo === 'aluno' && ausentesIds.has(String(p.id))));
 }
+
+/** Monta o deep link `safeway://convite?token=...` para abertura direta do convite no app. */
+export function montarLinkConvite(token) {
+  const limpo = extrairTokenConvite(token);
+  if (!limpo) return null;
+  return `safeway://convite?token=${encodeURIComponent(limpo)}`;
+}
+
+/**
+ * Extrai e normaliza o token de convite recebido por parâmetro de rota (`useLocalSearchParams`),
+ * colado como link completo (`safeway://convite?token=...`) ou digitado diretamente.
+ */
+export function extrairTokenConvite(valor) {
+  const bruto = Array.isArray(valor) ? valor[0] : valor;
+  if (typeof bruto !== 'string') return '';
+  const texto = bruto.trim();
+  if (!texto) return '';
+
+  const matchQuery = texto.match(/[?&]token=([^&#\s]+)/i);
+  if (matchQuery) {
+    const capturado = matchQuery[1];
+    try {
+      return decodeURIComponent(capturado).trim();
+    } catch {
+      return capturado.trim();
+    }
+  }
+
+  return texto;
+}
+
+/**
+ * Monta a mensagem de compartilhamento do convite com deep link direto e código manual de fallback.
+ * @param {{ nomeAluno?: string | null, token: string }} params
+ */
+export function montarMensagemConvite({ nomeAluno, token }) {
+  const codigo = extrairTokenConvite(token);
+  const link = montarLinkConvite(codigo);
+  const alunoTexto = String(nomeAluno || '').trim();
+  const abertura = alunoTexto
+    ? `Olá! Para acompanhar a van escolar de ${alunoTexto}, avisar faltas e ver mensalidades no app SafeWay:`
+    : 'Olá! Para acompanhar a van escolar, avisar faltas e ver mensalidades no app SafeWay:';
+
+  if (!codigo || !link) return abertura;
+
+  return (
+    `${abertura}\n\n` +
+    `Toque no link para abrir o convite direto no app:\n${link}\n\n` +
+    `Se preferir, na tela de login toque em "Sou responsável (tenho convite)" e use o código:\n${codigo}`
+  );
+}

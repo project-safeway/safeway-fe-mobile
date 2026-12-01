@@ -17,6 +17,7 @@ import {
 import { criarConviteResponsavel } from '../../../services/responsavel';
 import { formatCurrency, formatDate, formatEndereco, formatPhone } from '../../../utils/formatters';
 import { montarPayloadsDefinirPrincipal, responsavelPrincipal } from '../../../utils/alunoForm';
+import { montarMensagemConvite } from '../../../utils/responsavel';
 
 function InfoItem({ label, value }) {
   return (
@@ -88,9 +89,10 @@ export default function AlunoDetalheScreen() {
         studentId: aluno.id,
         guardianId: principalAtual?.id,
       });
-      const mensagem =
-        `Olá! Para acompanhar a van escolar de ${aluno.name}, avisar faltas e ver mensalidades no app SafeWay, ` +
-        `toque em "Sou responsável (tenho convite)" na tela de login e use o código:\n\n${convite.token}`;
+      const mensagem = montarMensagemConvite({
+        nomeAluno: aluno.name,
+        token: convite.token,
+      });
       await Share.share({ title: `Convite SafeWay — ${aluno.name}`, message: mensagem });
     } catch (e) {
       Alert.alert('Não foi possível gerar o convite', e.message);

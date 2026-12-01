@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { BackHeader } from '../components/BackHeader';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -9,10 +9,14 @@ import { KeyboardScreen } from '../components/KeyboardScreen';
 import { colors } from '../constants/colors';
 import { aceitarConvitePublico, consultarConvitePublico } from '../services/responsavel';
 import { maskPhone } from '../utils/formatters';
+import { extrairTokenConvite } from '../utils/responsavel';
 import { isRequired, isValidEmail, isValidPhone } from '../utils/validators';
 
 export default function ConviteResponsavelScreen() {
-  const [token, setToken] = useState('');
+  const { token: tokenParam } = useLocalSearchParams();
+  const tokenDoLink = extrairTokenConvite(tokenParam);
+
+  const [token, setToken] = useState(tokenDoLink);
   const [convite, setConvite] = useState(null);
   const [consultando, setConsultando] = useState(false);
 
@@ -23,12 +27,48 @@ export default function ConviteResponsavelScreen() {
   const [erros, setErros] = useState({});
   const [enviando, setEnviando] = useState(false);
 
+  useEffect(() => {
+    if (!tokenDoLink) return undefined;
+
+    let ativo = true;
+    setToken(tokenDoLink);
+    setConvite(null);
+    setErros({});
+    setConsultando(true);
+
+    consultarConvitePublico(tokenDoLink)
+      .then((dados) => {
+        if (ativo) setConvite(dados);
+      })
+      .catch((e) => {
+        if (!ativo) return;
+        setErros({ token: e.message });
+        Alert.alert('Convite inválido', e.message);
+      })
+      .finally(() => {
+        if (ativo) setConsultando(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [tokenDoLink]);
+
+  const voltar = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/login');
+    }
+  };
+
   const buscarConvite = async () => {
-    const limpo = token.trim();
+    const limpo = extrairTokenConvite(token);
     if (!limpo) {
       setErros({ token: 'Informe o código do convite recebido do motorista' });
       return;
     }
+    if (limpo !== token) setToken(limpo);
     setErros({});
     setConsultando(true);
     try {
@@ -52,7 +92,7 @@ export default function ConviteResponsavelScreen() {
 
     setEnviando(true);
     try {
-      const resposta = await aceitarConvitePublico(token.trim(), {
+      const resposta = await aceitarConvitePublico(extrairTokenConvite(token), {
         name: nome.trim(),
         email: email.trim(),
         password: senha,
@@ -78,13 +118,14 @@ export default function ConviteResponsavelScreen() {
       <BackHeader
         title="Acesso do Responsável"
         subtitle="Use o código de convite enviado pelo motorista da van"
+        onBack={voltar}
       />
 
       {!convite ? (
         <Card>
           <Input
             label="Código do convite *"
-            placeholder="Cole aqui o código recebido"
+            placeholder="Cole aqui o código ou link recebido"
             value={token}
             onChangeText={setToken}
             leftIcon="ticket-outline"

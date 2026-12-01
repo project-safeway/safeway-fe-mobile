@@ -131,3 +131,27 @@ test('services/responsavel chama endpoints corretos da core-api e financial-api'
   assert.equal(chamadas[5].url, 'http://localhost:8080/guardian-invitations/public/tok-123');
   assert.equal(chamadas[5].headers.Authorization, undefined);
 });
+
+test('deep link de convite monta URL, extrai token de vários formatos e inclui fallback na mensagem', async () => {
+  const { utils } = await carregarResponsavel();
+
+  assert.equal(utils.montarLinkConvite('abc-123'), 'safeway://convite?token=abc-123');
+  assert.equal(utils.montarLinkConvite('  tok+1/2  '), 'safeway://convite?token=tok%2B1%2F2');
+  assert.equal(utils.montarLinkConvite('   '), null);
+
+  assert.equal(utils.extrairTokenConvite('abc-123'), 'abc-123');
+  assert.equal(utils.extrairTokenConvite(['abc-123', 'outro']), 'abc-123');
+  assert.equal(utils.extrairTokenConvite('safeway://convite?token=abc-123'), 'abc-123');
+  assert.equal(utils.extrairTokenConvite('safeway://convite?foo=1&token=tok%2B1%2F2#secao'), 'tok+1/2');
+  assert.equal(utils.extrairTokenConvite('   '), '');
+  assert.equal(utils.extrairTokenConvite(undefined), '');
+
+  const msgAluno = utils.montarMensagemConvite({ nomeAluno: 'Enzo Silva', token: 'tok-999' });
+  assert.match(msgAluno, /Enzo Silva/);
+  assert.match(msgAluno, /safeway:\/\/convite\?token=tok-999/);
+  assert.match(msgAluno, /\ntok-999$/);
+
+  const msgGenerica = utils.montarMensagemConvite({ token: 'gen-001' });
+  assert.match(msgGenerica, /acompanhar a van escolar,/);
+  assert.match(msgGenerica, /safeway:\/\/convite\?token=gen-001/);
+});
