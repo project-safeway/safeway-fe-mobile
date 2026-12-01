@@ -18,13 +18,21 @@ import { colors } from '../../../constants/colors';
 import { useCarregar } from '../../../hooks/useCarregar';
 import { excluirEscola, listarEscolas } from '../../../services/escolas';
 import { excluirAluno, listarAlunos } from '../../../services/alunos';
+import { listarConvitesPendentes } from '../../../services/responsavel';
 
 async function buscarEscolasComAlunos() {
-  const [escolas, alunos] = await Promise.all([listarEscolas(), listarAlunos()]);
-  return escolas.map((escola) => ({
-    escola,
-    alunos: alunos.filter((aluno) => aluno.school?.id === escola.id),
-  }));
+  const [escolas, alunos, pendentes] = await Promise.all([
+    listarEscolas(),
+    listarAlunos(),
+    listarConvitesPendentes().catch(() => []),
+  ]);
+  return {
+    grupos: escolas.map((escola) => ({
+      escola,
+      alunos: alunos.filter((aluno) => aluno.school?.id === escola.id),
+    })),
+    pendentesCount: Array.isArray(pendentes) ? pendentes.length : 0,
+  };
 }
 
 export default function ListaAlunosScreen() {
@@ -53,7 +61,9 @@ export default function ListaAlunosScreen() {
         onPress: async () => {
           try {
             await excluirEscola(escolaId);
-            setDados((prev) => prev.filter((i) => i.escola.id !== escolaId));
+            setDados((prev) =>
+              prev ? { ...prev, grupos: prev.grupos.filter((i) => i.escola.id !== escolaId) } : prev
+            );
           } catch (e) {
             Alert.alert('Não foi possível excluir', e.message);
           }
@@ -72,10 +82,15 @@ export default function ListaAlunosScreen() {
           try {
             await excluirAluno(alunoId);
             setDados((prev) =>
-              prev.map((item) => ({
-                ...item,
-                alunos: item.alunos.filter((a) => a.id !== alunoId),
-              }))
+              prev
+                ? {
+                    ...prev,
+                    grupos: prev.grupos.map((item) => ({
+                      ...item,
+                      alunos: item.alunos.filter((a) => a.id !== alunoId),
+                    })),
+                  }
+                : prev
             );
           } catch (e) {
             Alert.alert('Não foi possível excluir', e.message);
@@ -85,10 +100,13 @@ export default function ListaAlunosScreen() {
     ]);
   };
 
+  const grupos = dados?.grupos ?? [];
+  const pendentesCount = dados?.pendentesCount ?? 0;
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <FlatList
-        data={dados ?? []}
+        data={grupos}
         ListEmptyComponent={
           dados ? (
             <Text style={styles.empty}>Nenhuma escola cadastrada. Comece cadastrando uma escola.</Text>
@@ -131,6 +149,32 @@ export default function ListaAlunosScreen() {
                 <Text style={styles.btnPrimaryText}>+ Cadastrar Aluno</Text>
               </TouchableOpacity>
             </View>
+
+            <TouchableOpacity
+              style={styles.convitesBanner}
+              onPress={() => router.push('/(app)/alunos/convites')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir convites e aprovações de responsáveis"
+            >
+              <View style={styles.convitesIcon}>
+                <Ionicons name="mail-open-outline" size={18} color={colors.primaryDark} />
+              </View>
+              <View style={styles.convitesInfo}>
+                <Text style={styles.convitesTitle}>Convites e aprovações</Text>
+                <Text style={styles.convitesSub}>
+                  {pendentesCount > 0
+                    ? `${pendentesCount} ${pendentesCount === 1 ? 'responsável aguardando' : 'responsáveis aguardando'} aprovação`
+                    : 'Gerar link para grupo e aprovar responsáveis'}
+                </Text>
+              </View>
+              {pendentesCount > 0 ? (
+                <View style={styles.convitesBadge}>
+                  <Text style={styles.convitesBadgeText}>{pendentesCount}</Text>
+                </View>
+              ) : null}
+              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
           </>
         }
         renderItem={({ item }) => {
@@ -265,6 +309,39 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   btnPrimaryText: { fontWeight: '700', color: colors.white, fontSize: 13 },
+  convitesBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    marginBottom: 16,
+  },
+  convitesIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  convitesInfo: { flex: 1 },
+  convitesTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
+  convitesSub: { marginTop: 1, fontSize: 12, color: colors.textSecondary },
+  convitesBadge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 6,
+    backgroundColor: colors.primaryDark,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  convitesBadgeText: { fontSize: 11, fontWeight: '700', color: colors.white },
   schoolCard: { padding: 0, overflow: 'hidden' },
   schoolHead: {
     flexDirection: 'row',

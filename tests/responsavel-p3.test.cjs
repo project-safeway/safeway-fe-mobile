@@ -155,3 +155,105 @@ test('deep link de convite monta URL, extrai token de vários formatos e inclui 
   assert.match(msgGenerica, /acompanhar a van escolar,/);
   assert.match(msgGenerica, /safeway:\/\/convite\?token=gen-001/);
 });
+
+test('convite GENERIC exige endereco no aceite e endpoints de aprovacao respeitam contrato da core-api', async () => {
+  const { utils, service, chamadas } = await carregarResponsavel();
+
+  // STUDENT_SPECIFIC não exige endereço
+  const errosEspecifico = utils.validarAceiteConvite({
+    tipoConvite: 'STUDENT_SPECIFIC',
+    nome: 'Maria Silva',
+    email: 'maria@exemplo.com',
+    telefone: '(11) 98765-4321',
+    senha: 'segura123',
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(errosEspecifico)), {});
+
+  const payloadEspecifico = utils.montarPayloadAceiteConvite({
+    tipoConvite: 'STUDENT_SPECIFIC',
+    nome: 'Maria Silva',
+    email: 'maria@exemplo.com',
+    telefone: '(11) 98765-4321',
+    senha: 'segura123',
+  });
+  assert.equal(payloadEspecifico.address, undefined);
+
+  // GENERIC exige endereço completo
+  const errosGenericoSemEndereco = utils.validarAceiteConvite({
+    tipoConvite: 'GENERIC',
+    nome: 'Maria Silva',
+    email: 'maria@exemplo.com',
+    telefone: '(11) 98765-4321',
+    senha: 'segura123',
+    endereco: utils.criarEnderecoConviteVazio(),
+  });
+  assert.ok(errosGenericoSemEndereco.cep);
+  assert.ok(errosGenericoSemEndereco.logradouro);
+  assert.ok(errosGenericoSemEndereco.numero);
+  assert.ok(errosGenericoSemEndereco.bairro);
+  assert.ok(errosGenericoSemEndereco.cidade);
+  assert.ok(errosGenericoSemEndereco.uf);
+
+  const payloadGenerico = utils.montarPayloadAceiteConvite({
+    tipoConvite: 'GENERIC',
+    nome: 'Maria Silva',
+    email: 'maria@exemplo.com',
+    telefone: '(11) 98765-4321',
+    senha: 'segura123',
+    endereco: {
+      cep: '01310-100',
+      logradouro: 'Av. Paulista',
+      numero: '1000',
+      complemento: 'Apto 12',
+      bairro: 'Bela Vista',
+      cidade: 'São Paulo',
+      uf: 'sp',
+    },
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(payloadGenerico.address)), {
+    street: 'Av. Paulista',
+    number: '1000',
+    additionalDetails: 'Apto 12',
+    neighborhood: 'Bela Vista',
+    city: 'São Paulo',
+    federalUnit: 'SP',
+    zipCode: '01310100',
+    type: 'Residential',
+    principal: true,
+  });
+
+  // Validação e deduplicação da aprovação
+  const vazio = utils.montarPayloadAprovacaoConvite({ studentIds: [] });
+  assert.ok(vazio.erro);
+  assert.equal(vazio.payload, null);
+
+  const aprovado = utils.montarPayloadAprovacaoConvite({
+    studentIds: ['s1', 's1', 's2'],
+    preRegistrationGuardianId: 'g-pre-1',
+  });
+  assert.equal(aprovado.erro, null);
+  assert.deepEqual(JSON.parse(JSON.stringify(aprovado.payload)), {
+    studentIds: ['s1', 's2'],
+    preRegistrationGuardianId: 'g-pre-1',
+  });
+
+  // Endpoints de convite genérico e aprovação
+  await service.criarConviteGenerico();
+  await service.listarConvitesPendentes();
+  await service.aprovarConvitePendente('inv-1', aprovado.payload);
+  await service.cancelarConvite('inv-2');
+
+  assert.equal(chamadas[0].method, 'POST');
+  assert.equal(chamadas[0].url, 'http://localhost:8080/guardian-invitations');
+  assert.deepEqual(chamadas[0].body, { type: 'GENERIC' });
+  assert.equal(chamadas[1].method, 'GET');
+  assert.equal(chamadas[1].url, 'http://localhost:8080/guardian-invitations/pending');
+  assert.equal(chamadas[2].method, 'POST');
+  assert.equal(chamadas[2].url, 'http://localhost:8080/guardian-invitations/inv-1/approve');
+  assert.deepEqual(chamadas[2].body, {
+    studentIds: ['s1', 's2'],
+    preRegistrationGuardianId: 'g-pre-1',
+  });
+  assert.equal(chamadas[3].method, 'DELETE');
+  assert.equal(chamadas[3].url, 'http://localhost:8080/guardian-invitations/inv-2');
+});

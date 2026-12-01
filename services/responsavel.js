@@ -66,3 +66,34 @@ export function criarConviteResponsavel({ studentId, guardianId }) {
     ...(guardianId ? { guardianId } : {}),
   });
 }
+
+/**
+ * POST /guardian-invitations — gera convite GENERIC para envio em grupo (perfil DRIVER).
+ * @param {{ targetEmail?: string, targetPhoneNumber?: string }} [params]
+ */
+export function criarConviteGenerico({ targetEmail, targetPhoneNumber } = {}) {
+  return apiCore.post('/guardian-invitations', {
+    type: 'GENERIC',
+    ...(targetEmail ? { targetEmail } : {}),
+    ...(targetPhoneNumber ? { targetPhoneNumber } : {}),
+  });
+}
+
+/** GET /guardian-invitations/pending — lista cadastros de responsáveis aguardando aprovação do motorista. */
+export function listarConvitesPendentes() {
+  return apiCore.get('/guardian-invitations/pending');
+}
+
+/**
+ * POST /guardian-invitations/{invitationId}/approve — aprova vínculo do responsável pendente aos alunos escolhidos.
+ * @param {string} invitationId
+ * @param {{ studentIds: string[], preRegistrationGuardianId?: string | null }} body
+ */
+export function aprovarConvitePendente(invitationId, body) {
+  return apiCore.post(`/guardian-invitations/${encodeURIComponent(invitationId)}/approve`, body);
+}
+
+/** DELETE /guardian-invitations/{invitationId} — cancela um convite ainda não aceito. */
+export function cancelarConvite(invitationId) {
+  return apiCore.delete(`/guardian-invitations/${encodeURIComponent(invitationId)}`);
+}

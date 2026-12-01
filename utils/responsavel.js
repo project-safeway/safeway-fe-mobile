@@ -119,3 +119,90 @@ export function montarMensagemConvite({ nomeAluno, token }) {
     `Se preferir, na tela de login toque em "Sou responsável (tenho convite)" e use o código:\n${codigo}`
   );
 }
+
+/** Cria o estado vazio do endereço exigido no aceite de convite genérico (`GENERIC`). */
+export function criarEnderecoConviteVazio() {
+  return {
+    cep: '',
+    logradouro: '',
+    numero: '',
+    complemento: '',
+    bairro: '',
+    cidade: '',
+    uf: '',
+  };
+}
+
+/**
+ * Valida o formulário de aceite de convite (`STUDENT_SPECIFIC` ou `GENERIC`).
+ * Convites `GENERIC` exigem endereço completo conforme `GuardianInvitationService.accept`.
+ */
+export function validarAceiteConvite({ tipoConvite, nome, email, telefone, senha, endereco } = {}) {
+  const erros = {};
+  const nomeLimpo = String(nome || '').trim();
+  const emailLimpo = String(email || '').trim();
+  const telDigitos = String(telefone || '').replace(/\D/g, '');
+
+  if (!nomeLimpo) erros.nome = 'Nome obrigatório';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpo)) erros.email = 'E-mail inválido';
+  if (telDigitos.length < 10 || telDigitos.length > 11) erros.telefone = 'Telefone inválido';
+  if (!senha || String(senha).length < 8) erros.senha = 'A senha deve ter no mínimo 8 caracteres';
+
+  if (tipoConvite === 'GENERIC') {
+    const end = endereco || {};
+    if (String(end.cep || '').replace(/\D/g, '').length !== 8) erros.cep = 'CEP inválido';
+    if (!String(end.logradouro || '').trim()) erros.logradouro = 'Logradouro obrigatório';
+    if (!String(end.numero || '').trim()) erros.numero = 'Número obrigatório';
+    if (!String(end.bairro || '').trim()) erros.bairro = 'Bairro obrigatório';
+    if (!String(end.cidade || '').trim()) erros.cidade = 'Cidade obrigatória';
+    if (String(end.uf || '').trim().length !== 2) erros.uf = 'UF obrigatória';
+  }
+
+  return erros;
+}
+
+/**
+ * Monta o payload de `GuardianInvitationAcceptRequest` compatível com a core-api.
+ */
+export function montarPayloadAceiteConvite({ tipoConvite, nome, email, telefone, senha, endereco } = {}) {
+  const payload = {
+    name: String(nome || '').trim(),
+    email: String(email || '').trim(),
+    password: senha,
+    primaryPhoneNumber: String(telefone || '').replace(/\D/g, ''),
+  };
+
+  if (tipoConvite === 'GENERIC' && endereco) {
+    payload.address = {
+      street: String(endereco.logradouro || '').trim(),
+      number: String(endereco.numero || '').trim(),
+      additionalDetails: String(endereco.complemento || '').trim() || null,
+      neighborhood: String(endereco.bairro || '').trim(),
+      city: String(endereco.cidade || '').trim(),
+      federalUnit: String(endereco.uf || '').trim().toUpperCase().slice(0, 2),
+      zipCode: String(endereco.cep || '').replace(/\D/g, ''),
+      type: 'Residential',
+      principal: true,
+    };
+  }
+
+  return payload;
+}
+
+/**
+ * Monta e valida o payload de `GuardianInvitationApprovalRequest` para `POST /guardian-invitations/{id}/approve`.
+ * @param {{ studentIds?: string[], preRegistrationGuardianId?: string | null }} params
+ */
+export function montarPayloadAprovacaoConvite({ studentIds = [], preRegistrationGuardianId = null } = {}) {
+  const unicos = Array.from(new Set((studentIds || []).filter(Boolean)));
+  if (!unicos.length) {
+    return { erro: 'Selecione ao menos um aluno para vincular ao responsável.', payload: null };
+  }
+  return {
+    erro: null,
+    payload: {
+      studentIds: unicos,
+      ...(preRegistrationGuardianId ? { preRegistrationGuardianId } : {}),
+    },
+  };
+}

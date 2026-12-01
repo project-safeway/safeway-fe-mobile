@@ -8,9 +8,22 @@ import { Input } from '../components/Input';
 import { KeyboardScreen } from '../components/KeyboardScreen';
 import { colors } from '../constants/colors';
 import { aceitarConvitePublico, consultarConvitePublico } from '../services/responsavel';
-import { maskPhone } from '../utils/formatters';
-import { extrairTokenConvite } from '../utils/responsavel';
-import { isRequired, isValidEmail, isValidPhone } from '../utils/validators';
+import { maskCEP, maskPhone } from '../utils/formatters';
+import {
+  criarEnderecoConviteVazio,
+  extrairTokenConvite,
+  montarPayloadAceiteConvite,
+  validarAceiteConvite,
+} from '../utils/responsavel';
+
+function mensagemStatusIndisponivel(status) {
+  if (status === 'EXPIRED') return 'Este convite expirou. Peça um novo código ao motorista.';
+  if (status === 'CANCELLED') return 'Este convite foi cancelado pelo motorista.';
+  if (status === 'COMPLETED' || status === 'AWAITING_APPROVAL') {
+    return 'Este convite já foi utilizado.';
+  }
+  return null;
+}
 
 export default function ConviteResponsavelScreen() {
   const { token: tokenParam } = useLocalSearchParams();
@@ -24,8 +37,12 @@ export default function ConviteResponsavelScreen() {
   const [email, setEmail] = useState('');
   const [telefone, setTelefone] = useState('');
   const [senha, setSenha] = useState('');
+  const [endereco, setEndereco] = useState(criarEnderecoConviteVazio);
   const [erros, setErros] = useState({});
   const [enviando, setEnviando] = useState(false);
+
+  const setCampoEndereco = (campo, valor) =>
+    setEndereco((prev) => ({ ...prev, [campo]: valor }));
 
   useEffect(() => {
     if (!tokenDoLink) return undefined;
@@ -38,7 +55,14 @@ export default function ConviteResponsavelScreen() {
 
     consultarConvitePublico(tokenDoLink)
       .then((dados) => {
-        if (ativo) setConvite(dados);
+        if (!ativo) return;
+        const indisponivel = mensagemStatusIndisponivel(dados?.status);
+        if (indisponivel) {
+          setErros({ token: indisponivel });
+          Alert.alert('Convite indisponível', indisponivel);
+          return;
+        }
+        setConvite(dados);
       })
       .catch((e) => {
         if (!ativo) return;
@@ -73,6 +97,12 @@ export default function ConviteResponsavelScreen() {
     setConsultando(true);
     try {
       const dados = await consultarConvitePublico(limpo);
+      const indisponivel = mensagemStatusIndisponivel(dados?.status);
+      if (indisponivel) {
+        setErros({ token: indisponivel });
+        Alert.alert('Convite indisponível', indisponivel);
+        return;
+      }
       setConvite(dados);
     } catch (e) {
       Alert.alert('Convite inválido', e.message);
@@ -81,24 +111,32 @@ export default function ConviteResponsavelScreen() {
     }
   };
 
+  const ehGenerico = convite?.type === 'GENERIC';
+
   const concluirCadastro = async () => {
-    const next = {};
-    if (!isRequired(nome)) next.nome = 'Nome obrigatório';
-    if (!isValidEmail(email)) next.email = 'E-mail inválido';
-    if (!isValidPhone(telefone)) next.telefone = 'Telefone inválido';
-    if (!senha || senha.length < 8) next.senha = 'A senha deve ter no mínimo 8 caracteres';
+    const next = validarAceiteConvite({
+      tipoConvite: convite?.type,
+      nome,
+      email,
+      telefone,
+      senha,
+      endereco,
+    });
     setErros(next);
     if (Object.keys(next).length) return;
 
     setEnviando(true);
     try {
-      const resposta = await aceitarConvitePublico(extrairTokenConvite(token), {
-        name: nome.trim(),
-        email: email.trim(),
-        password: senha,
-        primaryPhoneNumber: telefone.replace(/\D/g, ''),
+      const payload = montarPayloadAceiteConvite({
+        tipoConvite: convite?.type,
+        nome,
+        email,
+        telefone,
+        senha,
+        endereco,
       });
-      const aguardando = resposta?.status === 'AWAITING_APPROVAL';
+      const resposta = await aceitarConvitePublico(extrairTokenConvite(token), payload);
+      const aguardando = resposta?.status === 'AWAITING_APPROVAL' || resposta?.awaitingApproval;
       Alert.alert(
         aguardando ? 'Cadastro enviado!' : 'Conta ativada!',
         aguardando
@@ -142,7 +180,11 @@ export default function ConviteResponsavelScreen() {
             <Text style={styles.infoTitle}>{convite.driverName || 'Transporte Escolar SafeWay'}</Text>
             {convite.studentName ? (
               <Text style={styles.infoMeta}>Aluno vinculado: {convite.studentName}</Text>
-            ) : null}
+            ) : (
+              <Text style={styles.infoMeta}>
+                Convite aberto — após o cadastro, o motorista aprovará o vínculo com seu(s) filho(s).
+              </Text>
+            )}
           </Card>
 
           <Input
@@ -180,11 +222,79 @@ export default function ConviteResponsavelScreen() {
             error={erros.senha}
           />
 
+          {ehGenerico ? (
+            <Card style={styles.enderecoCard}>
+              <Text style={styles.sectionTitle}>Endereço de embarque/desembarque</Text>
+              <Input
+                label="CEP *"
+                placeholder="00000-000"
+                value={endereco.cep}
+                onChangeText={(v) => setCampoEndereco('cep', maskCEP(v))}
+                keyboardType="number-pad"
+                error={erros.cep}
+              />
+              <Input
+                label="Logradouro *"
+                placeholder="Rua, Avenida..."
+                value={endereco.logradouro}
+                onChangeText={(v) => setCampoEndereco('logradouro', v)}
+                error={erros.logradouro}
+              />
+              <View style={styles.row}>
+                <View style={styles.colSmall}>
+                  <Input
+                    label="Número *"
+                    value={endereco.numero}
+                    onChangeText={(v) => setCampoEndereco('numero', v)}
+                    error={erros.numero}
+                  />
+                </View>
+                <View style={styles.colLarge}>
+                  <Input
+                    label="Complemento"
+                    placeholder="Apto, bloco..."
+                    value={endereco.complemento}
+                    onChangeText={(v) => setCampoEndereco('complemento', v)}
+                  />
+                </View>
+              </View>
+              <Input
+                label="Bairro *"
+                value={endereco.bairro}
+                onChangeText={(v) => setCampoEndereco('bairro', v)}
+                error={erros.bairro}
+              />
+              <View style={styles.row}>
+                <View style={styles.colLarge}>
+                  <Input
+                    label="Cidade *"
+                    value={endereco.cidade}
+                    onChangeText={(v) => setCampoEndereco('cidade', v)}
+                    error={erros.cidade}
+                  />
+                </View>
+                <View style={styles.colSmall}>
+                  <Input
+                    label="UF *"
+                    placeholder="SP"
+                    value={endereco.uf}
+                    onChangeText={(v) => setCampoEndereco('uf', v.toUpperCase().slice(0, 2))}
+                    autoCapitalize="characters"
+                    error={erros.uf}
+                  />
+                </View>
+              </View>
+            </Card>
+          ) : null}
+
           <View style={styles.actions}>
             <Button
               title="Trocar código"
               variant="outline"
-              onPress={() => setConvite(null)}
+              onPress={() => {
+                setConvite(null);
+                setErros({});
+              }}
               disabled={enviando}
               style={styles.btn}
             />
@@ -206,6 +316,11 @@ const styles = StyleSheet.create({
   infoLabel: { fontSize: 11, fontWeight: '700', color: colors.successAlt, textTransform: 'uppercase' },
   infoTitle: { marginTop: 2, fontSize: 16, fontWeight: '700', color: colors.text },
   infoMeta: { marginTop: 2, fontSize: 13, color: colors.textSecondary },
+  enderecoCard: { marginTop: 4, marginBottom: 12 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.text, marginBottom: 10 },
+  row: { flexDirection: 'row', gap: 10 },
+  colSmall: { flex: 1 },
+  colLarge: { flex: 2 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
   btn: { flex: 1, borderRadius: 14 },
 });
