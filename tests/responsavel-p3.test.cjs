@@ -272,3 +272,21 @@ test('listarMensalidadesFilhosPaginadas envia ano, page e size e opcoesAnosMensa
   await service.listarMensalidadesFilhosPaginadas({ alunoId: 'a1', page: 0, size: 20 });
   assert.equal(chamadas[1].url, 'http://localhost:8081/api/v1/guardian/mensalidades?page=0&size=20&alunoId=a1');
 });
+
+test('formatarDistanciaCurta e formatarEtaVan exibem distancia e tempo estimado ao vivo', async () => {
+  const { utils } = await carregarResponsavel();
+
+  assert.equal(utils.formatarDistanciaCurta(420), '420 m');
+  assert.equal(utils.formatarDistanciaCurta(1460), '1,5 km');
+  assert.equal(utils.formatarDistanciaCurta(null), null);
+
+  assert.equal(
+    utils.formatarEtaVan({ vanEtaMinutes: 4, vanDistanceMeters: 1200, todayStatus: 'WAITING' }),
+    'Van a caminho • ~4 min (1,2 km)'
+  );
+  assert.equal(
+    utils.formatarEtaVan({ vanEtaMinutes: 6, vanDistanceMeters: 850, todayStatus: 'PRESENT' }),
+    'Em trajeto • ~6 min (850 m)'
+  );
+  assert.equal(utils.formatarEtaVan({ todayStatus: 'WAITING' }), 'Van a caminho ao vivo');
+});

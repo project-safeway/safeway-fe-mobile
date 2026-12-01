@@ -234,3 +234,32 @@ export function opcoesAnosMensalidade(anoBase = new Date().getFullYear(), quanti
   const total = Math.max(1, Number(quantidade) || 1);
   return Array.from({ length: total }, (_, idx) => anoBase - idx);
 }
+
+/** Formata distância em metros para exibição curta ("450 m" ou "1,4 km"). */
+export function formatarDistanciaCurta(metros) {
+  if (metros === null || metros === undefined || metros === '') return null;
+  const valor = Number(metros);
+  if (!Number.isFinite(valor) || valor < 0) return null;
+  if (valor < 1000) return `${Math.round(valor)} m`;
+  return `${(valor / 1000).toFixed(1).replace('.', ',')} km`;
+}
+
+/**
+ * Monta o texto amigável do ETA ao vivo da van no portal do responsável.
+ * @param {{ vanEtaMinutes?: number | null, vanDistanceMeters?: number | null, todayStatus?: string | null }} dados
+ */
+export function formatarEtaVan({ vanEtaMinutes, vanDistanceMeters, todayStatus } = {}) {
+  const prefixo = todayStatus === 'PRESENT' ? 'Em trajeto' : 'Van a caminho';
+  const distancia = formatarDistanciaCurta(vanDistanceMeters);
+  const temEta = Number.isFinite(Number(vanEtaMinutes)) && Number(vanEtaMinutes) > 0;
+  if (temEta && distancia) {
+    return `${prefixo} • ~${Math.round(Number(vanEtaMinutes))} min (${distancia})`;
+  }
+  if (temEta) {
+    return `${prefixo} • ~${Math.round(Number(vanEtaMinutes))} min`;
+  }
+  if (distancia) {
+    return `${prefixo} • ${distancia}`;
+  }
+  return `${prefixo} ao vivo`;
+}

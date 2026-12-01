@@ -15,6 +15,7 @@ import { colors } from '../../../../constants/colors';
 import { useCarregar } from '../../../../hooks/useCarregar';
 import { buscarAluno } from '../../../../services/alunos';
 import { buscarItinerario, buscarParadas, otimizarRota } from '../../../../services/itinerarios';
+import { enviarLocalizacaoChamada } from '../../../../services/chamadas';
 import { listarFaltasDaRota } from '../../../../services/responsavel';
 import { buscarUsuario } from '../../../../services/usuario';
 import { buildTrajeto } from '../../../../utils/trajeto';
@@ -230,6 +231,62 @@ function RotaEmAndamento({ itinerario, paradasApi, faltasHoje = [] }) {
 
   const chamadaAtiva = chamada?.itinerarioId === itinerario.id ? chamada : null;
   const presencas = chamadaAtiva?.presencas ?? {};
+
+  useEffect(() => {
+    const attendanceId = chamadaAtiva?.id;
+    if (!attendanceId || !localizacaoPermitida) return undefined;
+
+    let ativo = true;
+    let assinatura = null;
+    let ultimoEnvioMs = 0;
+
+    const publicar = (coords) => {
+      if (!ativo || !coords) return;
+      const agora = Date.now();
+      if (agora - ultimoEnvioMs < 8000) return;
+      ultimoEnvioMs = agora;
+      const speedKmh =
+        typeof coords.speed === 'number' && Number.isFinite(coords.speed) && coords.speed >= 0
+          ? Number((coords.speed * 3.6).toFixed(1))
+          : null;
+      enviarLocalizacaoChamada(attendanceId, {
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        speedKmh,
+      }).catch(() => {});
+    };
+
+    (async () => {
+      try {
+        const atual =
+          (await Location.getLastKnownPositionAsync()) ??
+          (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        if (atual?.coords) publicar(atual.coords);
+      } catch {
+        // segue aguardando eventos do watchPositionAsync
+      }
+      if (!ativo) return;
+      try {
+        assinatura = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.Balanced,
+            timeInterval: 10000,
+            distanceInterval: 25,
+          },
+          (posicao) => {
+            if (posicao?.coords) publicar(posicao.coords);
+          }
+        );
+      } catch (e) {
+        console.warn('[rota] envio de posição ao vivo indisponível:', e.message);
+      }
+    })();
+
+    return () => {
+      ativo = false;
+      assinatura?.remove?.();
+    };
+  }, [chamadaAtiva?.id, localizacaoPermitida]);
   const totalAlunos = paradas.filter((p) => p.tipo === 'aluno').length;
   const contagem = contarPresencas(presencas);
   const pendentesEntrega = useMemo(() => alunosAindaNaVan(chamadaAtiva), [chamadaAtiva]);

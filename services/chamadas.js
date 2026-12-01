@@ -58,6 +58,19 @@ export function registrarPresencas(attendanceId, presencas) {
   return apiCore.put(`/attendances/${attendanceId}/presences`, presencas);
 }
 
+/**
+ * POST /attendances/{id}/location — publica a última posição da van no Redis (TTL curto, sem histórico).
+ * @param {string} attendanceId
+ * @param {{ latitude: number, longitude: number, speedKmh?: number | null }} coords
+ */
+export function enviarLocalizacaoChamada(attendanceId, { latitude, longitude, speedKmh } = {}) {
+  return apiCore.post(`/attendances/${attendanceId}/location`, {
+    latitude,
+    longitude,
+    ...(Number.isFinite(speedKmh) && speedKmh >= 0 ? { speedKmh } : {}),
+  });
+}
+
 /** POST /attendances/{id}/finish */
 export function finalizarChamada(attendanceId) {
   return apiCore.post(`/attendances/${attendanceId}/finish`);

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -31,7 +31,7 @@ import {
 import { hojeISO } from '../../utils/financeiro';
 import { brToISO, isoToBR, maskDate } from '../../utils/formatters';
 import { montarLinkWhatsApp } from '../../utils/mensagens';
-import { infoStatusViagemHoje } from '../../utils/responsavel';
+import { formatarEtaVan, infoStatusViagemHoje } from '../../utils/responsavel';
 
 function amanhaISO() {
   const d = new Date();
@@ -72,11 +72,29 @@ export default function ResponsavelHojeScreen() {
     }
   }, []);
 
+  const [focado, setFocado] = useState(false);
+
   useFocusEffect(
     useCallback(() => {
+      setFocado(true);
       carregar();
+      return () => setFocado(false);
     }, [carregar])
   );
+
+  const temRotaAtiva = Boolean(
+    (filhos || []).some(
+      (f) => f.todayAttendanceStatus === 'IN_PROGRESS' || Boolean(f.vanUpdatedAt)
+    )
+  );
+
+  useEffect(() => {
+    if (!focado || !temRotaAtiva) return undefined;
+    const timer = setInterval(() => {
+      carregar({ silencioso: true });
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [focado, temRotaAtiva, carregar]);
 
   const abrirModalFalta = (filho) => {
     setAlvoFalta(filho);
@@ -221,6 +239,26 @@ export default function ResponsavelHojeScreen() {
                     </Text>
                   </View>
                 </View>
+
+                {filho.vanUpdatedAt &&
+                filho.todayStatus !== 'DELIVERED' &&
+                filho.todayStatus !== 'ABSENT' ? (
+                  <View style={styles.etaBox}>
+                    <View style={styles.etaBadge}>
+                      <Text style={styles.etaBadgeText}>AO VIVO</Text>
+                    </View>
+                    <View style={styles.flex}>
+                      <Text style={styles.etaTexto}>{formatarEtaVan(filho)}</Text>
+                      <Text style={styles.etaMeta}>
+                        Sinal da van às{' '}
+                        {new Date(filho.vanUpdatedAt).toLocaleTimeString('pt-BR', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
 
                 {filho.driverName ? (
                   <View style={styles.motoristaRow}>
@@ -374,6 +412,24 @@ const styles = StyleSheet.create({
   },
   statusRotulo: { fontSize: 15, fontWeight: '700' },
   statusDesc: { marginTop: 2, fontSize: 12, color: colors.textSecondary },
+  etaBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.infoBg,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  etaBadge: {
+    backgroundColor: colors.info,
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  etaBadgeText: { fontSize: 10, fontWeight: '700', color: colors.white, letterSpacing: 0.4 },
+  etaTexto: { fontSize: 13, fontWeight: '700', color: colors.info },
+  etaMeta: { marginTop: 1, fontSize: 11, color: colors.textSecondary },
   motoristaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   motoristaTexto: { flex: 1, fontSize: 12, color: colors.textSecondary },
   forte: { fontWeight: '700', color: colors.text },
