@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MapView, { Marker, Polyline } from 'react-native-maps';
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, router } from 'expo-router';
@@ -10,6 +9,7 @@ import { Button } from '../../../../components/Button';
 import { BackHeader } from '../../../../components/BackHeader';
 import { ChecklistFinalizacaoModal } from '../../../../components/ChecklistFinalizacaoModal';
 import { EstadoCarregamento } from '../../../../components/EstadoCarregamento';
+import MapView, { Marker, Polyline } from '../../../../components/MapaNativo';
 import { ParadaRotaCard } from '../../../../components/ParadaRotaCard';
 import { colors } from '../../../../constants/colors';
 import { useCarregar } from '../../../../hooks/useCarregar';
@@ -35,8 +35,8 @@ import { aplicarOrdemOtimizada, montarRequisicaoOtimizacao } from '../../../../u
 import { filtrarParadasSemFaltantes } from '../../../../utils/responsavel';
 import { alunosAindaNaVan } from '../../../../utils/rotaAtiva';
 
-// Sem GOOGLE_MAPS_API_KEY no build, o mapa nativo do Android quebra ao inserir os marcadores.
-const MAPA_DISPONIVEL = Boolean(Constants.expoConfig?.extra?.googleMaps?.apiKey);
+// Sem GOOGLE_MAPS_API_KEY (ou no web), usa o fallback sem mapa nativo.
+const MAPA_DISPONIVEL = Boolean(MapView) && Boolean(Constants.expoConfig?.extra?.googleMaps?.apiKey);
 
 const SAO_PAULO = { latitude: -23.5613, longitude: -46.6565, latitudeDelta: 0.06, longitudeDelta: 0.06 };
 

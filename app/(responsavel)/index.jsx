@@ -20,6 +20,7 @@ import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EstadoCarregamento } from '../../components/EstadoCarregamento';
 import { Input } from '../../components/Input';
+import { MapaVanAoVivo } from '../../components/MapaVanAoVivo';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/colors';
 import {
@@ -243,20 +244,31 @@ export default function ResponsavelHojeScreen() {
                 {filho.vanUpdatedAt &&
                 filho.todayStatus !== 'DELIVERED' &&
                 filho.todayStatus !== 'ABSENT' ? (
-                  <View style={styles.etaBox}>
-                    <View style={styles.etaBadge}>
-                      <Text style={styles.etaBadgeText}>AO VIVO</Text>
+                  <View style={styles.etaWrap}>
+                    <View style={styles.etaBox}>
+                      <View style={styles.etaBadge}>
+                        <Text style={styles.etaBadgeText}>AO VIVO</Text>
+                      </View>
+                      <View style={styles.flex}>
+                        <Text style={styles.etaTexto}>{formatarEtaVan(filho)}</Text>
+                        <Text style={styles.etaMeta}>
+                          Sinal da van às{' '}
+                          {new Date(filho.vanUpdatedAt).toLocaleTimeString('pt-BR', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </Text>
+                      </View>
                     </View>
-                    <View style={styles.flex}>
-                      <Text style={styles.etaTexto}>{formatarEtaVan(filho)}</Text>
-                      <Text style={styles.etaMeta}>
-                        Sinal da van às{' '}
-                        {new Date(filho.vanUpdatedAt).toLocaleTimeString('pt-BR', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </Text>
-                    </View>
+                    {Number.isFinite(Number(filho.vanLatitude)) &&
+                    Number.isFinite(Number(filho.vanLongitude)) ? (
+                      <MapaVanAoVivo
+                        latitude={Number(filho.vanLatitude)}
+                        longitude={Number(filho.vanLongitude)}
+                        titulo={`Van de ${filho.studentName}`}
+                        subtitulo={formatarEtaVan(filho)}
+                      />
+                    ) : null}
                   </View>
                 ) : null}
 
@@ -412,6 +424,7 @@ const styles = StyleSheet.create({
   },
   statusRotulo: { fontSize: 15, fontWeight: '700' },
   statusDesc: { marginTop: 2, fontSize: 12, color: colors.textSecondary },
+  etaWrap: { gap: 8 },
   etaBox: {
     flexDirection: 'row',
     alignItems: 'center',
