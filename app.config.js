@@ -1,3 +1,5 @@
+const EAS_PROJECT_ID = '2b22f798-bcaf-477f-8f48-c6b74a3a9f76';
+
 const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
 const googleAndroidCertSha1 = process.env.GOOGLE_ANDROID_CERT_SHA1?.replace(/:/g, '').trim();
 const iaApiUrl = process.env.IA_API_URL?.trim().replace(/\/+$/, '');
@@ -13,6 +15,12 @@ module.exports = {
     slug: 'safeway-fe-mobile',
     owner: 'safewaysptech',
     version: '1.0.0',
+    runtimeVersion: {
+      policy: 'appVersion',
+    },
+    updates: {
+      url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+    },
     orientation: 'portrait',
     icon: './assets/icon.png',
     scheme: 'safeway',
@@ -94,7 +102,7 @@ module.exports = {
         ...(financialApiUrl ? { financialUrl: financialApiUrl } : {}),
       },
       eas: {
-        projectId: '2b22f798-bcaf-477f-8f48-c6b74a3a9f76',
+        projectId: EAS_PROJECT_ID,
       },
     },
   },
