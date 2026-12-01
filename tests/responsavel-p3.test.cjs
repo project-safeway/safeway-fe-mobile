@@ -257,3 +257,18 @@ test('convite GENERIC exige endereco no aceite e endpoints de aprovacao respeita
   assert.equal(chamadas[3].method, 'DELETE');
   assert.equal(chamadas[3].url, 'http://localhost:8080/guardian-invitations/inv-2');
 });
+
+test('listarMensalidadesFilhosPaginadas envia ano, page e size e opcoesAnosMensalidade gera anos decrescentes', async () => {
+  const { utils, service, chamadas } = await carregarResponsavel();
+
+  assert.deepEqual(JSON.parse(JSON.stringify(utils.opcoesAnosMensalidade(2026, 4))), [2026, 2025, 2024, 2023]);
+  assert.deepEqual(JSON.parse(JSON.stringify(utils.opcoesAnosMensalidade(2026, 1))), [2026]);
+
+  const pag1 = await service.listarMensalidadesFilhosPaginadas({ ano: 2025, page: 1, size: 15 });
+  assert.equal(chamadas[0].url, 'http://localhost:8081/api/v1/guardian/mensalidades?page=1&size=15&ano=2025');
+  assert.deepEqual(JSON.parse(JSON.stringify(pag1.itens)), []);
+  assert.equal(pag1.temMais, false);
+
+  await service.listarMensalidadesFilhosPaginadas({ alunoId: 'a1', page: 0, size: 20 });
+  assert.equal(chamadas[1].url, 'http://localhost:8081/api/v1/guardian/mensalidades?page=0&size=20&alunoId=a1');
+});

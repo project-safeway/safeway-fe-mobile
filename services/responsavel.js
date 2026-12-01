@@ -36,6 +36,22 @@ export function listarMensalidadesFilhos(alunoId) {
   return apiFinanceiro.get('/api/v1/guardian/mensalidades', alunoId ? { alunoId } : undefined);
 }
 
+/**
+ * GET /api/v1/guardian/mensalidades (paginado + filtro opcional por ano e aluno).
+ * Compatível com resposta `Page` ou array simples de versões anteriores da API.
+ * @param {{ alunoId?: string, ano?: number | null, page?: number, size?: number }} [filtros]
+ */
+export async function listarMensalidadesFilhosPaginadas({ alunoId, ano, page = 0, size = 20 } = {}) {
+  const params = {
+    page,
+    size,
+    ...(alunoId ? { alunoId } : {}),
+    ...(ano ? { ano } : {}),
+  };
+  const resposta = await apiFinanceiro.get('/api/v1/guardian/mensalidades', params);
+  return extrairPagina(resposta, page);
+}
+
 /** GET /guardian-invitations/public/{token} — consulta pública de convite do motorista. */
 export function consultarConvitePublico(token) {
   return apiCore.get(`/guardian-invitations/public/${encodeURIComponent(token.trim())}`, undefined, {

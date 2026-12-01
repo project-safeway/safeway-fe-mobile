@@ -1,38 +1,90 @@
-import { useCallback, useState } from 'react';
-import { Alert, FlatList, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Alert, FlatList, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../components/Card';
 import { EstadoCarregamento } from '../../components/EstadoCarregamento';
+import { RodapePaginacao } from '../../components/RodapePaginacao';
+import { FiltroChip } from '../../components/financeiro/FiltroChip';
 import { ModalPixCobranca } from '../../components/financeiro/ModalPixCobranca';
 import { StatusBadge } from '../../components/financeiro/StatusBadge';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/colors';
-import { listarMensalidadesFilhos } from '../../services/responsavel';
+import { listarMensalidadesFilhosPaginadas } from '../../services/responsavel';
 import { gerarPixMensalidade } from '../../utils/cobranca';
 import { formatCurrency, isoToBR } from '../../utils/formatters';
+import { mesclarSemDuplicatas } from '../../utils/paginacao';
+import { opcoesAnosMensalidade } from '../../utils/responsavel';
+
+const TAMANHO_PAGINA = 20;
 
 export default function ResponsavelMensalidadesScreen() {
+  const anosDisponiveis = useMemo(() => opcoesAnosMensalidade(), []);
+  const [anoSelecionado, setAnoSelecionado] = useState(null);
   const [mensalidades, setMensalidades] = useState(null);
+  const [pagina, setPagina] = useState(0);
+  const [temMais, setTemMais] = useState(false);
+  const [totalItens, setTotalItens] = useState(0);
+  const [carregandoMais, setCarregandoMais] = useState(false);
   const [erro, setErro] = useState(null);
   const [pixModal, setPixModal] = useState(null);
+  const requisicaoIdRef = useRef(0);
 
   const recarregar = useCallback(async () => {
+    const reqId = requisicaoIdRef.current + 1;
+    requisicaoIdRef.current = reqId;
     setErro(null);
+    setMensalidades(null);
+    setCarregandoMais(false);
     try {
-      const lista = await listarMensalidadesFilhos();
-      setMensalidades(Array.isArray(lista) ? lista : []);
+      const res = await listarMensalidadesFilhosPaginadas({
+        ano: anoSelecionado,
+        page: 0,
+        size: TAMANHO_PAGINA,
+      });
+      if (requisicaoIdRef.current !== reqId) return;
+      setMensalidades(res.itens);
+      setPagina(res.pagina);
+      setTemMais(res.temMais);
+      setTotalItens(res.totalItens);
     } catch (e) {
+      if (requisicaoIdRef.current !== reqId) return;
       setErro(e);
     }
-  }, []);
+  }, [anoSelecionado]);
+
+  const carregarMais = useCallback(async () => {
+    if (carregandoMais || !temMais || !mensalidades) return;
+    const reqId = requisicaoIdRef.current;
+    setCarregandoMais(true);
+    try {
+      const res = await listarMensalidadesFilhosPaginadas({
+        ano: anoSelecionado,
+        page: pagina + 1,
+        size: TAMANHO_PAGINA,
+      });
+      if (requisicaoIdRef.current !== reqId) return;
+      setMensalidades((prev) => mesclarSemDuplicatas(prev || [], res.itens));
+      setPagina(res.pagina);
+      setTemMais(res.temMais);
+      setTotalItens(res.totalItens);
+    } catch (e) {
+      Alert.alert('Não foi possível carregar mais mensalidades', e.message);
+    } finally {
+      if (requisicaoIdRef.current === reqId) setCarregandoMais(false);
+    }
+  }, [anoSelecionado, carregandoMais, temMais, mensalidades, pagina]);
 
   useFocusEffect(
     useCallback(() => {
       recarregar();
     }, [recarregar])
   );
+
+  const selecionarAno = (ano) => {
+    setAnoSelecionado((atual) => (atual === ano ? null : ano));
+  };
 
   const montarBrCodeItem = (item) =>
     gerarPixMensalidade({
@@ -66,17 +118,57 @@ export default function ResponsavelMensalidadesScreen() {
     });
   };
 
+  const totalExibido = totalItens || (mensalidades ? mensalidades.length : 0);
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <FlatList
         data={mensalidades || []}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.content}
+        onEndReached={carregarMais}
+        onEndReachedThreshold={0.4}
         ListHeaderComponent={
-          <ScreenHeader
-            eyebrow="Financeiro"
-            title="Mensalidades"
-            subtitle="Acompanhe vencimentos, comprovantes e pague via Pix"
+          <>
+            <ScreenHeader
+              eyebrow="Financeiro"
+              title="Mensalidades"
+              subtitle="Acompanhe vencimentos, comprovantes e pague via Pix"
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filtrosAno}
+            >
+              <FiltroChip
+                label="Todos os anos"
+                active={anoSelecionado === null}
+                onPress={() => setAnoSelecionado(null)}
+              />
+              {anosDisponiveis.map((ano) => (
+                <FiltroChip
+                  key={ano}
+                  label={String(ano)}
+                  active={anoSelecionado === ano}
+                  onPress={() => selecionarAno(ano)}
+                />
+              ))}
+            </ScrollView>
+            {mensalidades ? (
+              <Text style={styles.contagem}>
+                {totalExibido} {totalExibido === 1 ? 'mensalidade' : 'mensalidades'}
+                {anoSelecionado ? ` em ${anoSelecionado}` : ''}
+              </Text>
+            ) : null}
+          </>
+        }
+        ListFooterComponent={
+          <RodapePaginacao
+            carregando={carregandoMais}
+            temMais={temMais}
+            carregados={mensalidades?.length || 0}
+            total={totalItens}
+            onCarregarMais={carregarMais}
           />
         }
         ListEmptyComponent={
@@ -87,7 +179,9 @@ export default function ResponsavelMensalidadesScreen() {
               <Ionicons name="wallet-outline" size={38} color={colors.border} />
               <Text style={styles.emptyTitle}>Nenhuma mensalidade encontrada</Text>
               <Text style={styles.emptyText}>
-                As mensalidades e comprovantes dos seus filhos aparecerão aqui.
+                {anoSelecionado
+                  ? `Não há mensalidades registradas em ${anoSelecionado}.`
+                  : 'As mensalidades e comprovantes dos seus filhos aparecerão aqui.'}
               </Text>
             </Card>
           )
@@ -172,6 +266,8 @@ export default function ResponsavelMensalidadesScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 },
+  filtrosAno: { gap: 8, paddingBottom: 12 },
+  contagem: { fontSize: 12, color: colors.textMuted, marginBottom: 8 },
   card: { gap: 6 },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   aluno: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },

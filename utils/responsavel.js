@@ -206,3 +206,14 @@ export function montarPayloadAprovacaoConvite({ studentIds = [], preRegistration
     },
   };
 }
+
+/**
+ * Gera a lista decrescente de anos para os chips de filtro de mensalidades do responsável.
+ * @param {number} [anoBase]
+ * @param {number} [quantidade]
+ * @returns {number[]}
+ */
+export function opcoesAnosMensalidade(anoBase = new Date().getFullYear(), quantidade = 4) {
+  const total = Math.max(1, Number(quantidade) || 1);
+  return Array.from({ length: total }, (_, idx) => anoBase - idx);
+}
