@@ -5,15 +5,18 @@ import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../components/Card';
 import { EstadoCarregamento } from '../../components/EstadoCarregamento';
+import { ModalPixCobranca } from '../../components/financeiro/ModalPixCobranca';
 import { StatusBadge } from '../../components/financeiro/StatusBadge';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/colors';
 import { listarMensalidadesFilhos } from '../../services/responsavel';
+import { gerarPixMensalidade } from '../../utils/cobranca';
 import { formatCurrency, isoToBR } from '../../utils/formatters';
 
 export default function ResponsavelMensalidadesScreen() {
   const [mensalidades, setMensalidades] = useState(null);
   const [erro, setErro] = useState(null);
+  const [pixModal, setPixModal] = useState(null);
 
   const recarregar = useCallback(async () => {
     setErro(null);
@@ -31,16 +34,36 @@ export default function ResponsavelMensalidadesScreen() {
     }, [recarregar])
   );
 
-  const compartilharPix = async (item) => {
-    if (!item.motoristaChavePix) return;
+  const montarBrCodeItem = (item) =>
+    gerarPixMensalidade({
+      mensalidadeId: item.id,
+      nomeAluno: item.nomeAluno,
+      valorMensalidade: item.valorMensalidade,
+      dataVencimento: item.dataVencimento,
+      chavePix: item.motoristaChavePix,
+      nomeMotorista: item.motoristaNome,
+    });
+
+  const compartilharPixCopiaECola = async (item) => {
+    const brCode = montarBrCodeItem(item);
+    const payload = brCode || item.motoristaChavePix;
+    if (!payload) return;
     try {
       await Share.share({
-        title: `Chave Pix — ${item.motoristaNome || 'Transporte Escolar'}`,
-        message: item.motoristaChavePix,
+        title: `Pix Copia e Cola — ${item.nomeAluno || 'Mensalidade SafeWay'}`,
+        message: payload,
       });
     } catch {
-      Alert.alert('Chave Pix', item.motoristaChavePix);
+      Alert.alert(brCode ? 'Pix Copia e Cola' : 'Chave Pix', payload);
     }
+  };
+
+  const abrirQrPix = (item) => {
+    const brCode = montarBrCodeItem(item);
+    setPixModal({
+      item,
+      brCode,
+    });
   };
 
   return (
@@ -53,7 +76,7 @@ export default function ResponsavelMensalidadesScreen() {
           <ScreenHeader
             eyebrow="Financeiro"
             title="Mensalidades"
-            subtitle="Acompanhe vencimentos, comprovantes e chave Pix do motorista"
+            subtitle="Acompanhe vencimentos, comprovantes e pague via Pix"
           />
         }
         ListEmptyComponent={
@@ -97,28 +120,50 @@ export default function ResponsavelMensalidadesScreen() {
 
               {emAberto && item.motoristaChavePix ? (
                 <View style={styles.pixBox}>
-                  <View style={styles.flex}>
+                  <View style={styles.pixInfo}>
                     <Text style={styles.pixLabel}>
-                      Chave Pix ({item.motoristaNome || 'Motorista'})
+                      Pix ({item.motoristaNome || 'Motorista'})
                     </Text>
                     <Text style={styles.pixChave} selectable>
                       {item.motoristaChavePix}
                     </Text>
                   </View>
-                  <TouchableOpacity
-                    style={styles.pixBtn}
-                    onPress={() => compartilharPix(item)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Compartilhar ou copiar chave Pix"
-                  >
-                    <Ionicons name="copy-outline" size={15} color={colors.primaryDark} />
-                    <Text style={styles.pixBtnTexto}>Pix</Text>
-                  </TouchableOpacity>
+                  <View style={styles.pixAcoes}>
+                    <TouchableOpacity
+                      style={styles.pixBtn}
+                      onPress={() => compartilharPixCopiaECola(item)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Copiar Pix Copia e Cola de ${item.nomeAluno}`}
+                    >
+                      <Ionicons name="copy-outline" size={14} color={colors.primaryDark} />
+                      <Text style={styles.pixBtnTexto}>Copia e Cola</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.pixQrBtn}
+                      onPress={() => abrirQrPix(item)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Exibir QR Code Pix de ${item.nomeAluno}`}
+                    >
+                      <Ionicons name="qr-code-outline" size={14} color={colors.white} />
+                      <Text style={styles.pixQrBtnTexto}>QR Code</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               ) : null}
             </Card>
           );
         }}
+      />
+
+      <ModalPixCobranca
+        visible={Boolean(pixModal)}
+        onClose={() => setPixModal(null)}
+        brCode={pixModal?.brCode ?? null}
+        chavePix={pixModal?.item?.motoristaChavePix ?? null}
+        valor={pixModal?.item?.valorMensalidade ?? null}
+        nomeAluno={pixModal?.item?.nomeAluno ?? null}
+        nomeRecebedor={pixModal?.item?.motoristaNome ?? null}
+        dataVencimento={pixModal?.item?.dataVencimento ?? null}
       />
     </SafeAreaView>
   );
@@ -127,7 +172,6 @@ export default function ResponsavelMensalidadesScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 },
-  flex: { flex: 1 },
   card: { gap: 6 },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   aluno: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
@@ -145,9 +189,7 @@ const styles = StyleSheet.create({
   },
   reciboTexto: { fontSize: 12, fontWeight: '600', color: colors.successAlt },
   pixBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    gap: 10,
     marginTop: 4,
     backgroundColor: colors.primarySoft,
     borderWidth: 1,
@@ -156,18 +198,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  pixInfo: { gap: 2 },
   pixLabel: { fontSize: 11, fontWeight: '700', color: colors.textSecondary },
-  pixChave: { marginTop: 2, fontSize: 13, fontWeight: '700', color: colors.text },
+  pixChave: { fontSize: 13, fontWeight: '700', color: colors.text },
+  pixAcoes: { flexDirection: 'row', gap: 8 },
   pixBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'center',
+    gap: 5,
     backgroundColor: colors.white,
-    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    borderRadius: 10,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 8,
   },
   pixBtnTexto: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
+  pixQrBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: colors.primaryDark,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  pixQrBtnTexto: { fontSize: 12, fontWeight: '700', color: colors.white },
   emptyCard: { alignItems: 'center', paddingVertical: 28, gap: 6 },
   emptyTitle: { fontWeight: '700', color: colors.text },
   emptyText: { textAlign: 'center', color: colors.textMuted, fontSize: 13 },

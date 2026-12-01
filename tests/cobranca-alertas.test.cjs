@@ -26,10 +26,17 @@ async function carregarModulos() {
   });
   await mensagens.evaluate();
 
+  const pixBrCode = new vm.SourceTextModule(ler('utils', 'pixBrCode.js'), { context });
+  await pixBrCode.link(() => {
+    throw new Error('Import inesperado em pixBrCode.js');
+  });
+  await pixBrCode.evaluate();
+
   const cobranca = new vm.SourceTextModule(ler('utils', 'cobranca.js'), { context });
   await cobranca.link((nome) => {
     if (nome === './formatters') return formatters;
     if (nome === './mensagens') return mensagens;
+    if (nome === './pixBrCode') return pixBrCode;
     throw new Error(`Import inesperado em cobranca.js: ${nome}`);
   });
   await cobranca.evaluate();

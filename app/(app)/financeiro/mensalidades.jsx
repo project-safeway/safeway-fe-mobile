@@ -23,6 +23,7 @@ import { Input } from '../../../components/Input';
 import { RodapePaginacao } from '../../../components/RodapePaginacao';
 import { FiltrosCard } from '../../../components/financeiro/FiltrosCard';
 import { FiltroChip } from '../../../components/financeiro/FiltroChip';
+import { ModalPixCobranca } from '../../../components/financeiro/ModalPixCobranca';
 import { StatusBadge } from '../../../components/financeiro/StatusBadge';
 import {
   confirmarCancelamentoMensalidade,
@@ -32,7 +33,7 @@ import { colors } from '../../../constants/colors';
 import { useFinanceiro } from '../../../contexts/FinanceiroContext';
 import { useKeyboardBottomInset } from '../../../hooks/useKeyboardBottomInset';
 import { buscarUsuario } from '../../../services/usuario';
-import { montarLinkCobrancaWhatsApp } from '../../../utils/cobranca';
+import { gerarPixMensalidade, montarLinkCobrancaWhatsApp } from '../../../utils/cobranca';
 import { brToISO, formatCurrency, isoToBR, maskDate, maskMoney } from '../../../utils/formatters';
 import { STATUS_MENSALIDADE, dentroDoPeriodo, periodoAtalho } from '../../../utils/financeiro';
 import { validarDesconto } from '../../../utils/mensalidadeForm';
@@ -88,6 +89,7 @@ export default function MensalidadesScreen() {
   );
   const ultimoTsParamsRef = useRef(params.ts ?? null);
   const [motorista, setMotorista] = useState(null);
+  const [pixAlvo, setPixAlvo] = useState(null);
   const [descontoAlvo, setDescontoAlvo] = useState(null);
   const [valorDescontoTexto, setValorDescontoTexto] = useState('');
   const [erroDesconto, setErroDesconto] = useState(null);
@@ -125,6 +127,7 @@ export default function MensalidadesScreen() {
 
   const abrirWhatsAppCobranca = async (mensalidade, contato, incluirPix) => {
     const link = montarLinkCobrancaWhatsApp({
+      mensalidadeId: mensalidade.id,
       telefone: contato.telefone,
       nomeAluno: mensalidade.nomeAluno,
       nomeResponsavel: contato.nome,
@@ -173,6 +176,35 @@ export default function MensalidadesScreen() {
     }
 
     abrirWhatsAppCobranca(mensalidade, contato, true);
+  };
+
+  const abrirModalPix = (mensalidade) => {
+    const chave = motorista?.pixKey?.trim();
+    if (!chave) {
+      Alert.alert(
+        'Chave Pix não cadastrada',
+        'Cadastre sua chave Pix no perfil para gerar o QR Code e o Pix Copia e Cola.',
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Cadastrar Pix', onPress: () => router.push('/(app)/perfil') },
+        ]
+      );
+      return;
+    }
+    const brCode = gerarPixMensalidade({
+      mensalidadeId: mensalidade.id,
+      nomeAluno: mensalidade.nomeAluno,
+      valorMensalidade: mensalidade.valorMensalidade,
+      dataVencimento: mensalidade.dataVencimento,
+      chavePix: chave,
+      nomeMotorista: motorista?.name,
+    });
+    setPixAlvo({
+      mensalidade,
+      brCode,
+      chavePix: chave,
+      nomeRecebedor: motorista?.name,
+    });
   };
 
   const abrirModalDesconto = (mensalidade) => {
@@ -395,6 +427,15 @@ export default function MensalidadesScreen() {
                         <Text style={styles.cobrarText}>Cobrar</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
+                        style={styles.pixQrBtn}
+                        onPress={() => abrirModalPix(item)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Exibir QR Code Pix de ${item.nomeAluno}`}
+                      >
+                        <Ionicons name="qr-code-outline" size={15} color={colors.info} />
+                        <Text style={styles.pixQrText}>QR Pix</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
                         style={styles.descontoBtn}
                         onPress={() => abrirModalDesconto(item)}
                         accessibilityLabel={`Aplicar desconto para ${item.nomeAluno}`}
@@ -481,6 +522,17 @@ export default function MensalidadesScreen() {
           </KeyboardAvoidingView>
         </Pressable>
       </Modal>
+
+      <ModalPixCobranca
+        visible={Boolean(pixAlvo)}
+        onClose={() => setPixAlvo(null)}
+        brCode={pixAlvo?.brCode ?? null}
+        chavePix={pixAlvo?.chavePix ?? null}
+        valor={pixAlvo?.mensalidade?.valorMensalidade ?? null}
+        nomeAluno={pixAlvo?.mensalidade?.nomeAluno ?? null}
+        nomeRecebedor={pixAlvo?.nomeRecebedor ?? null}
+        dataVencimento={pixAlvo?.mensalidade?.dataVencimento ?? null}
+      />
     </SafeAreaView>
   );
 }
@@ -524,6 +576,18 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   cobrarText: { color: colors.white, fontSize: 12, fontWeight: '700' },
+  pixQrBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: colors.infoBg,
+    backgroundColor: colors.infoBg,
+    borderRadius: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+  },
+  pixQrText: { color: colors.info, fontSize: 12, fontWeight: '700' },
   descontoBtn: {
     flexDirection: 'row',
     alignItems: 'center',
