@@ -1,4 +1,5 @@
-import { apiCore, definirToken } from './api';
+import { apiCore, definirToken, obterToken } from './api';
+import { obterUltimoPushToken, removerPushToken } from './pushToken';
 
 /**
  * POST /auth/login
@@ -33,5 +34,8 @@ export function redefinirSenha(body) {
 }
 
 export function sair() {
+  if (obterToken() && obterUltimoPushToken()) {
+    removerPushToken().catch(() => {});
+  }
   definirToken(null);
 }

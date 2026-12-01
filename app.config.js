@@ -68,6 +68,13 @@ module.exports = {
             'O SafeWay transforma sua fala em texto para o assistente entender o pedido.',
         },
       ],
+      [
+        'expo-notifications',
+        {
+          icon: './assets/icon.png',
+          color: '#F6923E',
+        },
+      ],
       ...(googleMapsApiKey
         ? [['react-native-maps', { androidGoogleMapsApiKey: googleMapsApiKey }]]
         : []),

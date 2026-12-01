@@ -6,6 +6,7 @@ import { BarraRotaAtiva } from '../../components/BarraRotaAtiva';
 import { colors } from '../../constants/colors';
 import { ChamadaProvider } from '../../contexts/ChamadaContext';
 import { FinanceiroProvider } from '../../contexts/FinanceiroContext';
+import { useNotificacoesPush } from '../../hooks/useNotificacoesPush';
 
 const tabs = [
   { name: 'index', title: 'Início', icon: 'home-outline', iconFocused: 'home' },
@@ -17,6 +18,7 @@ const tabs = [
 ];
 
 export default function AppLayout() {
+  useNotificacoesPush();
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 8);
   const tabBarHeight = 56 + bottomPad;

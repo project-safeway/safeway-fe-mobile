@@ -143,7 +143,7 @@ const cliente = (servico) => ({
   post: (caminho, body, opcoes) => requisicao(servico, caminho, { method: 'POST', body, ...opcoes }),
   put: (caminho, body) => requisicao(servico, caminho, { method: 'PUT', body }),
   patch: (caminho, body, query) => requisicao(servico, caminho, { method: 'PATCH', body, query }),
-  delete: (caminho) => requisicao(servico, caminho, { method: 'DELETE' }),
+  delete: (caminho, query) => requisicao(servico, caminho, { method: 'DELETE', query }),
 });
 
 /** API core (Java/Spring): usuários, alunos, escolas, itinerários e chamadas. */

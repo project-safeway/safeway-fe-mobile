@@ -45,9 +45,17 @@ async function carregarAuth(respostas = []) {
   });
   await api.evaluate();
 
+  const pushToken = new vm.SourceTextModule(ler('pushToken.js'), { context });
+  await pushToken.link((nome) => {
+    if (nome === './api') return api;
+    throw new Error(`Import inesperado em pushToken.js: ${nome}`);
+  });
+  await pushToken.evaluate();
+
   const auth = new vm.SourceTextModule(ler('auth.js'), { context });
   await auth.link((nome) => {
     if (nome === './api') return api;
+    if (nome === './pushToken') return pushToken;
     throw new Error(`Import inesperado em auth.js: ${nome}`);
   });
   await auth.evaluate();
