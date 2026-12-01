@@ -40,8 +40,8 @@ export function rotaInicialPorPerfil(role) {
   return String(role || '').toUpperCase() === 'GUARDIAN' ? '/(responsavel)' : '/(app)';
 }
 
-/** Extrai a claim `role` do payload de um JWT sem depender de bibliotecas externas. */
-export function extrairRoleDoJwt(token) {
+/** Decodifica o payload JSON de um JWT sem dependências externas. */
+function decodificarPayloadJwt(token) {
   if (!token || typeof token !== 'string') return null;
   const partes = token.split('.');
   if (partes.length < 2) return null;
@@ -52,11 +52,28 @@ export function extrairRoleDoJwt(token) {
       typeof atob === 'function'
         ? atob(base64 + pad)
         : Buffer.from(base64 + pad, 'base64').toString('utf8');
-    const payload = JSON.parse(json);
-    return payload?.role ? String(payload.role).toUpperCase() : null;
+    return JSON.parse(json);
   } catch {
     return null;
   }
+}
+
+/** Extrai a claim `role` do payload de um JWT sem depender de bibliotecas externas. */
+export function extrairRoleDoJwt(token) {
+  const payload = decodificarPayloadJwt(token);
+  return payload?.role ? String(payload.role).toUpperCase() : null;
+}
+
+/**
+ * Verifica se o JWT expirou ou expirará dentro da margem informada (em segundos).
+ * @param {string|null|undefined} token
+ * @param {number} [margemSegundos=60]
+ * @param {number} [agoraMs]
+ */
+export function tokenJwtExpirado(token, margemSegundos = 60, agoraMs = Date.now()) {
+  const payload = decodificarPayloadJwt(token);
+  if (!payload || typeof payload.exp !== 'number') return true;
+  return payload.exp * 1000 <= agoraMs + margemSegundos * 1000;
 }
 
 /**

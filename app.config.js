@@ -75,6 +75,7 @@ module.exports = {
           color: '#F6923E',
         },
       ],
+      'expo-secure-store',
       ...(googleMapsApiKey
         ? [['react-native-maps', { androidGoogleMapsApiKey: googleMapsApiKey }]]
         : []),

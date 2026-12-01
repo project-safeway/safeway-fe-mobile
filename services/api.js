@@ -5,11 +5,16 @@ const PORTA_CORE = 8080;
 const PORTA_FINANCEIRO = 8081;
 const TEMPO_LIMITE_MS = 15000;
 
-// Só em memória: fechar o app encerra a sessão.
 let token = null;
+let renovadorSessao = null;
 
 export function definirToken(novoToken) {
   token = novoToken;
+}
+
+/** Registra o callback de renovação automática (injetado por `services/auth.js`). */
+export function definirRenovadorSessao(fn) {
+  renovadorSessao = typeof fn === 'function' ? fn : null;
 }
 
 /** JWT do login, repassado à API da IA (ela valida com a mesma chave pública do core). */
@@ -70,7 +75,11 @@ function mensagemDeErro(status, detalhe) {
   return detalhe || `A API respondeu com erro ${status}.`;
 }
 
-async function requisicao(servico, caminho, { method = 'GET', body, query, autenticado = true, binario = false } = {}) {
+async function requisicao(
+  servico,
+  caminho,
+  { method = 'GET', body, query, autenticado = true, binario = false, _tentouRenovar = false } = {}
+) {
   const baseUrl = resolverBaseUrl(servico);
   if (!baseUrl) {
     throw new ErroApi(
@@ -115,6 +124,19 @@ async function requisicao(servico, caminho, { method = 'GET', body, query, auten
 
   if (!response.ok) {
     console.warn(`[api] ${method} ${caminho} → ${response.status}`, texto.slice(0, 300));
+    if (response.status === 401 && autenticado && !_tentouRenovar && renovadorSessao) {
+      const renovou = await renovadorSessao().catch(() => false);
+      if (renovou) {
+        return requisicao(servico, caminho, {
+          method,
+          body,
+          query,
+          autenticado,
+          binario,
+          _tentouRenovar: true,
+        });
+      }
+    }
     if (response.status === 401 && autenticado && servico === 'financial') {
       throw new ErroApi(
         'A API financeira recusou o login. Ela precisa usar o mesmo par de chaves RSA da API core.',
