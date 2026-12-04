@@ -25,13 +25,19 @@ export default function ResponsavelLayout() {
         tabBarStyle: {
           backgroundColor: colors.white,
           borderTopColor: colors.border,
-          height: 56 + bottomPad,
+          borderTopWidth: 1,
+          height: 60 + bottomPad,
           paddingTop: 6,
           paddingBottom: bottomPad,
+          shadowColor: colors.shadow,
+          shadowOffset: { width: 0, height: -4 },
+          shadowOpacity: 0.06,
+          shadowRadius: 12,
+          elevation: 8,
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '600',
+          fontWeight: '700',
         },
       }}
     >

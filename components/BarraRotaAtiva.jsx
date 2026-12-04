@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { PontoPulsante } from './Animacoes';
 import { colors } from '../constants/colors';
 import { useChamada } from '../contexts/ChamadaContext';
 import {
@@ -65,7 +66,7 @@ export function BarraRotaAtiva({ bottomOffset }) {
   };
 
   return (
-    <View style={[styles.wrap, { bottom: bottomOffset + 8 }]} pointerEvents="box-none">
+    <View style={[styles.wrap, { bottom: bottomOffset + 22 }]} pointerEvents="box-none">
       <View style={styles.barra}>
         <TouchableOpacity
           style={styles.conteudo}
@@ -76,7 +77,7 @@ export function BarraRotaAtiva({ bottomOffset }) {
         >
           <View style={styles.topo}>
             <View style={styles.liveBadge}>
-              <View style={styles.liveDot} />
+              <PontoPulsante cor={colors.success} tamanho={6} />
               <Text style={styles.liveTempo}>{tempo}</Text>
             </View>
             <Text style={styles.rotaNome} numberOfLines={1}>

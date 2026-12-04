@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Input } from '../../../components/Input';
 import { Button } from '../../../components/Button';
+import { BackHeader } from '../../../components/BackHeader';
 import { KeyboardScreen } from '../../../components/KeyboardScreen';
 import { EstadoCarregamento } from '../../../components/EstadoCarregamento';
 import { colors } from '../../../constants/colors';
@@ -241,11 +242,18 @@ export default function PerfilScreen() {
     router.replace('/login');
   };
 
+  const voltar = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(app)');
+    }
+  };
+
   if (!usuario) {
     return (
       <KeyboardScreen edges={['top']}>
-        <Text style={styles.eyebrow}>Conta</Text>
-        <Text style={styles.title}>Meu Perfil</Text>
+        <BackHeader title="Meu Perfil" subtitle="Dados do motorista e do veículo" onBack={voltar} />
         <EstadoCarregamento erro={erroCarregamento} onTentarNovamente={carregar} />
         <TouchableOpacity style={styles.logout} onPress={logout}>
           <Text style={styles.logoutText}>Sair da conta</Text>
@@ -256,9 +264,11 @@ export default function PerfilScreen() {
 
   return (
     <KeyboardScreen edges={['top']}>
-      <Text style={styles.eyebrow}>Conta</Text>
-      <Text style={styles.title}>Meu Perfil</Text>
-      <Text style={styles.subtitle}>Edite seus dados e a foto de perfil</Text>
+      <BackHeader
+        title="Meu Perfil"
+        subtitle="Edite seus dados, Pix, veículo e foto de perfil"
+        onBack={voltar}
+      />
 
       <View style={styles.avatarWrap}>
         <TouchableOpacity

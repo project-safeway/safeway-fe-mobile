@@ -57,8 +57,10 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
   return (
     <View style={[styles.cartao, descartado && styles.cartaoDescartado]}>
       <View style={styles.topo}>
-        <Ionicons name="receipt-outline" size={16} color={colors.primaryDark} />
-        <Text style={styles.titulo}>Lançar despesa</Text>
+        <View style={styles.iconBox}>
+          <Ionicons name="receipt-outline" size={15} color={colors.primaryDark} />
+        </View>
+        <Text style={styles.titulo}>Registrar despesa</Text>
         {salva ? (
           <Text style={[styles.selo, styles.seloSalva]}>Salva</Text>
         ) : descartado ? (
@@ -151,7 +153,9 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
                 ) : (
                   <Ionicons name="checkmark-circle" size={15} color={colors.white} />
                 )}
-                <Text style={styles.botaoPrincipalTexto}>{salvando ? 'Salvando…' : 'Salvar'}</Text>
+                <Text style={styles.botaoPrincipalTexto}>
+                  {salvando ? 'Salvando…' : 'Salvar no Financeiro'}
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.botao}
@@ -178,12 +182,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 14,
-    padding: 12,
-    gap: 6,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.primary,
+    borderRadius: 16,
+    padding: 14,
+    gap: 7,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
   cartaoDescartado: { opacity: 0.55 },
-  topo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  topo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  iconBox: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   titulo: { flex: 1, fontSize: 12, fontWeight: '700', color: colors.textSecondary },
   selo: {
     fontSize: 10,
@@ -229,7 +248,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.white,
   },
-  botaoSalvar: { backgroundColor: colors.success, borderColor: colors.success },
+  botaoSalvar: { backgroundColor: colors.primary, borderColor: colors.primary },
   botaoPrincipal: { backgroundColor: colors.primary, borderColor: colors.primary },
   botaoTexto: { fontSize: 13, fontWeight: '700', color: colors.text },
   botaoPrincipalTexto: { fontSize: 13, fontWeight: '700', color: colors.white },

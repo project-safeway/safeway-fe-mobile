@@ -14,8 +14,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { BotaoAnimado, EntradaSuave, PontoPulsante } from '../../components/Animacoes';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EstadoCarregamento } from '../../components/EstadoCarregamento';
@@ -41,9 +42,82 @@ function amanhaISO() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+function iniciais(nome) {
+  const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return '?';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
+}
+
+function StepperViagem({ status, horaAtualizacao }) {
+  if (status === 'ABSENT') return null;
+
+  const etapaAtual = status === 'DELIVERED' ? 3 : status === 'PRESENT' ? 2 : 1;
+  const etapas = [
+    { id: 1, label: 'Em casa', sub: etapaAtual > 1 && horaAtualizacao ? horaAtualizacao : 'Aguardando' },
+    { id: 2, label: 'Na van', sub: etapaAtual === 2 ? 'Em trajeto' : etapaAtual > 2 ? 'Concluído' : 'Próximo' },
+    { id: 3, label: 'Na escola', sub: etapaAtual === 3 ? 'Entregue' : 'Destino' },
+  ];
+
+  return (
+    <View style={styles.stepperWrap}>
+      {etapas.map((etapa, idx) => {
+        const concluida = etapaAtual > etapa.id || (etapaAtual === 3 && etapa.id === 3);
+        const ativa = etapaAtual === etapa.id && !concluida;
+        return (
+          <View key={etapa.id} style={styles.stepItem}>
+            <View style={styles.stepTopRow}>
+              {idx > 0 ? (
+                <View
+                  style={[
+                    styles.stepLine,
+                    etapaAtual >= etapa.id ? styles.stepLineAtiva : styles.stepLineInativa,
+                  ]}
+                />
+              ) : (
+                <View style={styles.stepLineGhost} />
+              )}
+              <View
+                style={[
+                  styles.stepCircle,
+                  concluida && styles.stepCircleConcluida,
+                  ativa && styles.stepCircleAtiva,
+                ]}
+              >
+                {concluida ? (
+                  <Ionicons name="checkmark" size={14} color={colors.white} />
+                ) : ativa ? (
+                  <Ionicons name={etapa.id === 2 ? 'bus' : 'time'} size={14} color={colors.white} />
+                ) : (
+                  <View style={styles.stepDotInativo} />
+                )}
+              </View>
+              {idx < etapas.length - 1 ? (
+                <View
+                  style={[
+                    styles.stepLine,
+                    etapaAtual > etapa.id ? styles.stepLineAtiva : styles.stepLineInativa,
+                  ]}
+                />
+              ) : (
+                <View style={styles.stepLineGhost} />
+              )}
+            </View>
+            <Text style={[styles.stepLabel, (ativa || concluida) && styles.stepLabelForte]}>
+              {etapa.label}
+            </Text>
+            <Text style={styles.stepSub}>{etapa.sub}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function ResponsavelHojeScreen() {
   const insets = useSafeAreaInsets();
   const [filhos, setFilhos] = useState(null);
+  const [filhoSelecionadoId, setFilhoSelecionadoId] = useState(null);
   const [faltasPorAluno, setFaltasPorAluno] = useState({});
   const [erro, setErro] = useState(null);
   const [atualizando, setAtualizando] = useState(false);
@@ -60,6 +134,9 @@ export default function ResponsavelHojeScreen() {
       const lista = await listarMeusFilhos();
       const normalizada = Array.isArray(lista) ? lista : [];
       setFilhos(normalizada);
+      setFilhoSelecionadoId((atual) =>
+        atual && normalizada.some((f) => f.studentId === atual) ? atual : null
+      );
       const listasFaltas = await Promise.all(
         normalizada.map((f) => listarFaltasFilho(f.studentId).catch(() => []))
       );
@@ -173,6 +250,11 @@ export default function ResponsavelHojeScreen() {
     }
   };
 
+  const filhosExibidos =
+    filhos && filhoSelecionadoId
+      ? filhos.filter((f) => f.studentId === filhoSelecionadoId)
+      : filhos || [];
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
@@ -192,21 +274,52 @@ export default function ResponsavelHojeScreen() {
         <ScreenHeader
           eyebrow="Portal do Responsável"
           title="Viagem de Hoje"
-          subtitle="Acompanhe embarque, entrega e avise faltas antecipadas"
+          subtitle="Acompanhe embarque, van ao vivo e avise faltas"
         />
+
+        {filhos && filhos.length > 1 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.switcherRow}
+          >
+            <TouchableOpacity
+              style={[styles.switcherChip, !filhoSelecionadoId && styles.switcherChipAtivo]}
+              onPress={() => setFilhoSelecionadoId(null)}
+            >
+              <Text style={[styles.switcherText, !filhoSelecionadoId && styles.switcherTextAtivo]}>
+                Todos ({filhos.length})
+              </Text>
+            </TouchableOpacity>
+            {filhos.map((f) => {
+              const ativo = filhoSelecionadoId === f.studentId;
+              return (
+                <TouchableOpacity
+                  key={f.studentId}
+                  style={[styles.switcherChip, ativo && styles.switcherChipAtivo]}
+                  onPress={() => setFilhoSelecionadoId(f.studentId)}
+                >
+                  <Text style={[styles.switcherText, ativo && styles.switcherTextAtivo]}>
+                    {String(f.studentName || '').split(' ')[0]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        ) : null}
 
         {!filhos ? (
           <EstadoCarregamento erro={erro} onTentarNovamente={carregar} />
         ) : filhos.length === 0 ? (
           <Card style={styles.emptyCard}>
-            <Ionicons name="people-outline" size={40} color={colors.border} />
+            <Ionicons name="people-outline" size={40} color={colors.primary} />
             <Text style={styles.emptyTitle}>Nenhum aluno vinculado ainda</Text>
             <Text style={styles.emptyText}>
               Se você acabou de aceitar um convite, aguarde o motorista aprovar o vínculo com seu filho.
             </Text>
           </Card>
         ) : (
-          filhos.map((filho) => {
+          filhosExibidos.map((filho) => {
             const statusInfo = infoStatusViagemHoje(filho.todayStatus);
             const faltas = faltasPorAluno[filho.studentId] || [];
             const horaAtualizacao = filho.todayUpdatedAt
@@ -217,74 +330,151 @@ export default function ResponsavelHojeScreen() {
               : null;
 
             return (
-              <Card key={filho.studentId} style={styles.card}>
-                <View style={styles.topo}>
-                  <View style={styles.flex}>
-                    <Text style={styles.alunoNome}>{filho.studentName}</Text>
-                    <Text style={styles.escola}>
-                      {filho.schoolName || 'Escola não informada'}
-                      {filho.classroom ? ` • Sala ${filho.classroom}` : ''}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={[styles.statusBox, { backgroundColor: statusInfo.fundo }]}>
-                  <Ionicons name={statusInfo.icone} size={24} color={statusInfo.cor} />
-                  <View style={styles.flex}>
-                    <Text style={[styles.statusRotulo, { color: statusInfo.cor }]}>
-                      {statusInfo.rotulo}
-                    </Text>
-                    <Text style={styles.statusDesc}>
-                      {filho.todayRouteName ? `${filho.todayRouteName} • ` : ''}
-                      {horaAtualizacao ? `Atualizado às ${horaAtualizacao}` : statusInfo.descricao}
-                    </Text>
-                  </View>
-                </View>
-
-                {filho.vanUpdatedAt &&
-                filho.todayStatus !== 'DELIVERED' &&
-                filho.todayStatus !== 'ABSENT' ? (
-                  <View style={styles.etaWrap}>
-                    <View style={styles.etaBox}>
-                      <View style={styles.etaBadge}>
-                        <Text style={styles.etaBadgeText}>AO VIVO</Text>
-                      </View>
-                      <View style={styles.flex}>
-                        <Text style={styles.etaTexto}>{formatarEtaVan(filho)}</Text>
-                        <Text style={styles.etaMeta}>
-                          Sinal da van às{' '}
-                          {new Date(filho.vanUpdatedAt).toLocaleTimeString('pt-BR', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </Text>
-                      </View>
+              <EntradaSuave key={filho.studentId} delay={0} style={styles.filhoBloco}>
+                <Card style={styles.heroCard}>
+                  <View style={styles.topo}>
+                    <View style={styles.alunoAvatar}>
+                      <Text style={styles.alunoAvatarText}>{iniciais(filho.studentName)}</Text>
                     </View>
-                    {Number.isFinite(Number(filho.vanLatitude)) &&
-                    Number.isFinite(Number(filho.vanLongitude)) ? (
-                      <MapaVanAoVivo
-                        latitude={Number(filho.vanLatitude)}
-                        longitude={Number(filho.vanLongitude)}
-                        titulo={`Van de ${filho.studentName}`}
-                        subtitulo={formatarEtaVan(filho)}
-                      />
-                    ) : null}
+                    <View style={styles.flex}>
+                      <Text style={styles.alunoNome} numberOfLines={1}>
+                        {filho.studentName}
+                      </Text>
+                      <Text style={styles.escola} numberOfLines={1}>
+                        {filho.schoolName || 'Escola não informada'}
+                        {filho.classroom ? ` • Sala ${filho.classroom}` : ''}
+                      </Text>
+                    </View>
+                    <View style={[styles.statusPill, { backgroundColor: statusInfo.fundo }]}>
+                      <Text style={[styles.statusPillText, { color: statusInfo.cor }]}>
+                        {filho.todayStatus === 'PRESENT'
+                          ? 'NA VAN'
+                          : filho.todayStatus === 'DELIVERED'
+                            ? 'ENTREGUE'
+                            : filho.todayStatus === 'ABSENT'
+                              ? 'AUSENTE'
+                              : 'AGUARDANDO'}
+                      </Text>
+                    </View>
                   </View>
-                ) : null}
+
+                  <StepperViagem status={filho.todayStatus} horaAtualizacao={horaAtualizacao} />
+
+                  <View style={[styles.statusBox, { backgroundColor: statusInfo.fundo }]}>
+                    <Ionicons name={statusInfo.icone} size={22} color={statusInfo.cor} />
+                    <View style={styles.flex}>
+                      <Text style={[styles.statusRotulo, { color: statusInfo.cor }]}>
+                        {statusInfo.rotulo}
+                      </Text>
+                      <Text style={styles.statusDesc}>
+                        {filho.todayRouteName ? `${filho.todayRouteName} • ` : ''}
+                        {horaAtualizacao ? `Atualizado às ${horaAtualizacao}` : statusInfo.descricao}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {filho.vanUpdatedAt &&
+                  filho.todayStatus !== 'DELIVERED' &&
+                  filho.todayStatus !== 'ABSENT' ? (
+                    <View style={styles.etaWrap}>
+                      <View style={styles.etaBox}>
+                        <View style={styles.etaBadge}>
+                          <PontoPulsante cor={colors.white} tamanho={6} />
+                          <Text style={styles.etaBadgeText}>AO VIVO</Text>
+                        </View>
+                        <View style={styles.flex}>
+                          <Text style={styles.etaTexto}>{formatarEtaVan(filho)}</Text>
+                          <Text style={styles.etaMeta}>
+                            Sinal da van às{' '}
+                            {new Date(filho.vanUpdatedAt).toLocaleTimeString('pt-BR', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </Text>
+                        </View>
+                      </View>
+                      {Number.isFinite(Number(filho.vanLatitude)) &&
+                      Number.isFinite(Number(filho.vanLongitude)) ? (
+                        <MapaVanAoVivo
+                          latitude={Number(filho.vanLatitude)}
+                          longitude={Number(filho.vanLongitude)}
+                          titulo={`Van de ${filho.studentName}`}
+                          subtitulo={formatarEtaVan(filho)}
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
+                </Card>
 
                 {filho.driverName ? (
-                  <View style={styles.motoristaRow}>
-                    <Ionicons name="car-outline" size={16} color={colors.textSecondary} />
-                    <Text style={styles.motoristaTexto} numberOfLines={2}>
-                      Motorista: <Text style={styles.forte}>{filho.driverName}</Text>
-                      {filho.transportModel ? ` • ${filho.transportModel}` : ''}
-                      {filho.transportLicensePlate ? ` (${filho.transportLicensePlate})` : ''}
-                    </Text>
-                  </View>
+                  <Card style={styles.driverCard}>
+                    <View style={styles.driverAvatarWrap}>
+                      <View style={styles.driverAvatar}>
+                        <Ionicons name="person" size={20} color={colors.white} />
+                      </View>
+                      <View style={styles.verifiedBadge}>
+                        <Ionicons name="checkmark" size={10} color={colors.white} />
+                      </View>
+                    </View>
+                    <View style={styles.flex}>
+                      <Text style={styles.driverNome} numberOfLines={1}>
+                        {filho.driverName}
+                      </Text>
+                      <Text style={styles.driverMeta} numberOfLines={1}>
+                        Motorista{filho.transportModel ? ` • ${filho.transportModel}` : ''}
+                      </Text>
+                      {filho.transportLicensePlate ? (
+                        <View style={styles.placaTag}>
+                          <Text style={styles.placaTagText}>{filho.transportLicensePlate}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    {filho.driverPhone ? (
+                      <BotaoAnimado
+                        contentStyle={styles.whatsBtn}
+                        onPress={() => falarComMotorista(filho)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Falar com motorista ${filho.driverName} no WhatsApp`}
+                      >
+                        <Ionicons name="logo-whatsapp" size={16} color={colors.white} />
+                        <Text style={styles.whatsBtnTexto}>Conversar</Text>
+                      </BotaoAnimado>
+                    ) : null}
+                  </Card>
                 ) : null}
 
+                <View style={styles.quickRow}>
+                  <BotaoAnimado
+                    style={styles.flex}
+                    contentStyle={styles.quickCardPrimary}
+                    onPress={() => abrirModalFalta(filho)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Avisar falta de ${filho.studentName}`}
+                  >
+                    <View style={styles.quickIconWhite}>
+                      <Ionicons name="calendar-outline" size={18} color={colors.primaryDark} />
+                    </View>
+                    <Text style={styles.quickTitle}>Avisar Falta</Text>
+                    <Text style={styles.quickSub}>Ausência antecipada</Text>
+                  </BotaoAnimado>
+
+                  <BotaoAnimado
+                    style={styles.flex}
+                    contentStyle={styles.quickCardWhite}
+                    onPress={() => router.push('/(responsavel)/mensalidades')}
+                    accessibilityRole="button"
+                    accessibilityLabel="Ver mensalidades e Pix"
+                  >
+                    <View style={styles.quickIconSoft}>
+                      <Ionicons name="qr-code-outline" size={18} color={colors.primaryDark} />
+                    </View>
+                    <Text style={styles.quickTitle}>Mensalidades</Text>
+                    <Text style={styles.quickSub}>Boletos e Pix</Text>
+                  </BotaoAnimado>
+                </View>
+
                 {faltas.length > 0 ? (
-                  <View style={styles.faltasBox}>
+                  <Card style={styles.faltasBox}>
                     <Text style={styles.faltasTitulo}>Faltas avisadas</Text>
                     {faltas.map((falta) => (
                       <View key={falta.id} style={styles.faltaItem}>
@@ -300,32 +490,9 @@ export default function ResponsavelHojeScreen() {
                         </TouchableOpacity>
                       </View>
                     ))}
-                  </View>
+                  </Card>
                 ) : null}
-
-                <View style={styles.acoes}>
-                  <TouchableOpacity
-                    style={styles.faltaBtn}
-                    onPress={() => abrirModalFalta(filho)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Avisar falta de ${filho.studentName}`}
-                  >
-                    <Ionicons name="calendar-outline" size={16} color={colors.primaryDark} />
-                    <Text style={styles.faltaBtnTexto}>Avisar falta</Text>
-                  </TouchableOpacity>
-                  {filho.driverPhone ? (
-                    <TouchableOpacity
-                      style={styles.whatsBtn}
-                      onPress={() => falarComMotorista(filho)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Falar com motorista ${filho.driverName} no WhatsApp`}
-                    >
-                      <Ionicons name="logo-whatsapp" size={16} color={colors.white} />
-                      <Text style={styles.whatsBtnTexto}>Motorista</Text>
-                    </TouchableOpacity>
-                  ) : null}
-                </View>
-              </Card>
+              </EntradaSuave>
             );
           })
         )}
@@ -409,12 +576,71 @@ export default function ResponsavelHojeScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
   flex: { flex: 1 },
-  card: { gap: 12 },
-  topo: { flexDirection: 'row', alignItems: 'center' },
-  alunoNome: { fontSize: 18, fontWeight: '700', color: colors.text },
-  escola: { marginTop: 2, fontSize: 13, color: colors.textSecondary },
+  switcherRow: { flexDirection: 'row', gap: 8, paddingBottom: 14 },
+  switcherChip: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  switcherChipAtivo: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  switcherText: { fontSize: 12, fontWeight: '700', color: colors.textSecondary },
+  switcherTextAtivo: { color: colors.white },
+  filhoBloco: { marginBottom: 18 },
+  heroCard: { borderRadius: 22, gap: 14, marginBottom: 12 },
+  topo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  alunoAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.avatarBlueBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  alunoAvatarText: { fontSize: 15, fontWeight: '800', color: colors.avatarBlueText },
+  alunoNome: { fontSize: 17, fontWeight: '800', color: colors.text },
+  escola: { marginTop: 2, fontSize: 12, color: colors.textSecondary },
+  statusPill: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+  statusPillText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.4 },
+  stepperWrap: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 4,
+  },
+  stepItem: { flex: 1, alignItems: 'center' },
+  stepTopRow: { flexDirection: 'row', alignItems: 'center', width: '100%' },
+  stepLine: { flex: 1, height: 2.5 },
+  stepLineAtiva: { backgroundColor: colors.primary },
+  stepLineInativa: { backgroundColor: colors.border },
+  stepLineGhost: { flex: 1 },
+  stepCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.borderLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepCircleConcluida: { backgroundColor: colors.success },
+  stepCircleAtiva: {
+    backgroundColor: colors.primary,
+    shadowColor: colors.primaryDark,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  stepDotInativo: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.tabInactive },
+  stepLabel: { marginTop: 6, fontSize: 12, fontWeight: '600', color: colors.textMuted },
+  stepLabelForte: { fontWeight: '800', color: colors.text },
+  stepSub: { marginTop: 1, fontSize: 10, color: colors.textMuted },
   statusBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -422,77 +648,144 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
   },
-  statusRotulo: { fontSize: 15, fontWeight: '700' },
+  statusRotulo: { fontSize: 14, fontWeight: '800' },
   statusDesc: { marginTop: 2, fontSize: 12, color: colors.textSecondary },
-  etaWrap: { gap: 8 },
+  etaWrap: { gap: 10 },
   etaBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     backgroundColor: colors.infoBg,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   etaBadge: {
-    backgroundColor: colors.info,
-    borderRadius: 8,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  etaBadgeText: { fontSize: 10, fontWeight: '700', color: colors.white, letterSpacing: 0.4 },
-  etaTexto: { fontSize: 13, fontWeight: '700', color: colors.info },
-  etaMeta: { marginTop: 1, fontSize: 11, color: colors.textSecondary },
-  motoristaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  motoristaTexto: { flex: 1, fontSize: 12, color: colors.textSecondary },
-  forte: { fontWeight: '700', color: colors.text },
-  faltasBox: {
-    backgroundColor: colors.backgroundAlt,
-    borderRadius: 12,
-    padding: 10,
-    gap: 6,
-  },
-  faltasTitulo: { fontSize: 11, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase' },
-  faltaItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  faltaData: { fontSize: 13, fontWeight: '700', color: colors.text },
-  faltaMotivo: { fontSize: 12, color: colors.textMuted },
-  cancelarFalta: { fontSize: 12, fontWeight: '700', color: colors.error },
-  acoes: { flexDirection: 'row', gap: 8 },
-  faltaBtn: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 42,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
-    backgroundColor: colors.primarySoft,
+    gap: 5,
+    backgroundColor: colors.info,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
-  faltaBtnTexto: { fontSize: 13, fontWeight: '700', color: colors.primaryDark },
+  etaBadgeText: { fontSize: 10, fontWeight: '800', color: colors.white, letterSpacing: 0.4 },
+  etaTexto: { fontSize: 13, fontWeight: '800', color: colors.info },
+  etaMeta: { marginTop: 1, fontSize: 11, color: colors.textSecondary },
+  driverCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 12,
+  },
+  driverAvatarWrap: { position: 'relative' },
+  driverAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.espressoCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  verifiedBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.success,
+    borderWidth: 2,
+    borderColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  driverNome: { fontSize: 15, fontWeight: '800', color: colors.text },
+  driverMeta: { marginTop: 1, fontSize: 12, color: colors.textSecondary },
+  placaTag: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    backgroundColor: colors.surfaceWarm,
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  placaTagText: { fontSize: 11, fontWeight: '800', color: colors.text, letterSpacing: 0.5 },
   whatsBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 42,
+    minHeight: 40,
     paddingHorizontal: 14,
-    borderRadius: 12,
+    borderRadius: 999,
     backgroundColor: colors.whatsapp,
   },
-  whatsBtnTexto: { fontSize: 13, fontWeight: '700', color: colors.white },
+  whatsBtnTexto: { fontSize: 12, fontWeight: '800', color: colors.white },
+  quickRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  quickCardPrimary: {
+    flex: 1,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    borderRadius: 16,
+    padding: 14,
+    gap: 4,
+  },
+  quickCardWhite: {
+    flex: 1,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    borderRadius: 16,
+    padding: 14,
+    gap: 4,
+  },
+  quickIconWhite: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  quickIconSoft: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  quickTitle: { fontSize: 14, fontWeight: '800', color: colors.text },
+  quickSub: { fontSize: 12, color: colors.textSecondary },
+  faltasBox: { gap: 8 },
+  faltasTitulo: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  faltaItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  faltaData: { fontSize: 13, fontWeight: '800', color: colors.text },
+  faltaMotivo: { fontSize: 12, color: colors.textMuted },
+  cancelarFalta: { fontSize: 12, fontWeight: '800', color: colors.error },
   emptyCard: { alignItems: 'center', paddingVertical: 28, gap: 8 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
+  emptyTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
   emptyText: { textAlign: 'center', fontSize: 13, color: colors.textMuted },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.white,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
     padding: 20,
   },
-  sheetTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
+  sheetTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
   sheetSub: { marginTop: 4, marginBottom: 12, fontSize: 13, color: colors.textSecondary },
   atalhosData: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   chipData: {
@@ -503,7 +796,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
-  chipDataTexto: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
+  chipDataTexto: { fontSize: 12, fontWeight: '800', color: colors.primaryDark },
   sheetActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
   sheetBtn: { flex: 1, borderRadius: 14 },
 });

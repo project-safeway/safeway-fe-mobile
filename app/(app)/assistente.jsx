@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   FlatList,
+  ScrollView,
   TextInput,
   TouchableOpacity,
   KeyboardAvoidingView,
@@ -16,6 +17,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { BotaoAnimado, EntradaSuave, HaloPulso, OndasVoz, PontoPulsante } from '../../components/Animacoes';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { CartaoDespesa } from '../../components/assistente/CartaoDespesa';
 import { CartaoMensagem } from '../../components/assistente/CartaoMensagem';
@@ -429,7 +431,7 @@ export default function AssistenteScreen() {
     const temCartoes = item.rascunhos?.length || item.despesas?.length || item.postos?.length;
 
     return (
-      <View style={styles.bloco}>
+      <EntradaSuave duracao={200} distancia={8} style={styles.bloco}>
         <View style={[styles.linha, doMotorista && styles.linhaMotorista]}>
           {doMotorista ? null : (
             <View style={styles.avatar}>
@@ -479,7 +481,7 @@ export default function AssistenteScreen() {
             {item.postos?.map((acao, indice) => <CartaoPostos key={indice} acao={acao} />)}
           </View>
         ) : null}
-      </View>
+      </EntradaSuave>
     );
   };
 
@@ -491,7 +493,7 @@ export default function AssistenteScreen() {
         <View style={styles.topo}>
           <ScreenHeader
             eyebrow="Assistente SafeWay"
-            title="Fale com a IA"
+            title="Copiloto por Voz"
             right={
               <View style={styles.topoAcoes}>
                 <TouchableOpacity
@@ -536,7 +538,8 @@ export default function AssistenteScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Voltar para rota ${chamada.nomeItinerario}`}
             >
-              <Ionicons name="bus" size={18} color={colors.success} />
+              <PontoPulsante cor={colors.success} tamanho={7} />
+              <Ionicons name="bus" size={17} color={colors.success} />
               <Text style={styles.rotaTexto} numberOfLines={2}>
                 {`${chamada.nomeItinerario} em andamento · ${contagem.aBordo}/${contagem.total} na van` +
                   (contagem.entregues ? ` · ${contagem.entregues} entregues` : '')}
@@ -642,7 +645,7 @@ export default function AssistenteScreen() {
 
         {voz.ouvindo ? (
           <View style={styles.ouvindo}>
-            <View style={styles.ouvindoPonto} />
+            <OndasVoz ativo cor={colors.error} />
             <Text style={styles.ouvindoTexto} numberOfLines={3}>
               {voz.textoParcial ||
                 (pendentesDespesa.length
@@ -655,33 +658,57 @@ export default function AssistenteScreen() {
         ) : null}
         {voz.erro && !voz.ouvindo ? <Text style={styles.erroVoz}>{voz.erro}</Text> : null}
 
+        {mensagens.length > 0 && !voz.ouvindo ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipsComposer}
+            style={styles.chipsComposerScroll}
+            keyboardShouldPersistTaps="handled"
+          >
+            {sugestoes.map((sugestao) => (
+              <TouchableOpacity
+                key={sugestao}
+                style={styles.chipComposer}
+                onPress={() => enviar(sugestao, 'texto')}
+                disabled={ocupado}
+              >
+                <Text style={styles.chipComposerTexto}>{sugestao}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        ) : null}
+
         <View style={styles.composer}>
           <TextInput
             style={styles.input}
             value={texto}
             onChangeText={setTexto}
-            placeholder={voz.ouvindo ? 'Ouvindo…' : 'Digite uma mensagem'}
+            placeholder={voz.ouvindo ? 'Ouvindo…' : 'Digite ou toque para falar…'}
             placeholderTextColor={colors.textMuted}
             multiline
             maxLength={500}
             editable={!voz.ouvindo}
           />
-          <TouchableOpacity
-            style={[
-              styles.botao,
-              voz.ouvindo && styles.botaoOuvindo,
-              ocupado && styles.botaoDesabilitado,
-            ]}
-            onPress={temTexto ? () => enviar(texto, 'texto') : alternarMicrofone}
-            disabled={ocupado}
-            accessibilityLabel={temTexto ? 'Enviar' : voz.ouvindo ? 'Parar de ouvir' : 'Falar'}
-          >
-            <Ionicons
-              name={temTexto ? 'send' : voz.ouvindo ? 'stop' : 'mic'}
-              size={temTexto ? 20 : 24}
-              color={colors.white}
-            />
-          </TouchableOpacity>
+          <HaloPulso ativo={voz.ouvindo} cor={voz.ouvindo ? colors.errorBg : colors.primaryHalo}>
+            <BotaoAnimado
+              escalaAtiva={0.91}
+              contentStyle={[
+                styles.botao,
+                voz.ouvindo && styles.botaoOuvindo,
+                ocupado && styles.botaoDesabilitado,
+              ]}
+              onPress={temTexto ? () => enviar(texto, 'texto') : alternarMicrofone}
+              disabled={ocupado}
+              accessibilityLabel={temTexto ? 'Enviar' : voz.ouvindo ? 'Parar de ouvir' : 'Falar'}
+            >
+              <Ionicons
+                name={temTexto ? 'send' : voz.ouvindo ? 'stop' : 'mic'}
+                size={temTexto ? 20 : 24}
+                color={colors.white}
+              />
+            </BotaoAnimado>
+          </HaloPulso>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -740,7 +767,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   rotaAtiva: { backgroundColor: colors.successSoft, borderColor: colors.successBg },
-  rotaTexto: { flex: 1, fontSize: 13, color: colors.textSecondary },
+  rotaLiveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },
+  rotaTexto: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.textSecondary },
   avisoLocal: {
     flexDirection: 'row',
     gap: 8,
@@ -878,22 +906,39 @@ const styles = StyleSheet.create({
   ouvindoPonto: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.error },
   ouvindoTexto: { flex: 1, fontSize: 14, color: colors.text },
   erroVoz: { marginHorizontal: 20, marginBottom: 8, fontSize: 13, color: colors.error },
+  chipsComposerScroll: { maxHeight: 42 },
+  chipsComposer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingBottom: 8,
+  },
+  chipComposer: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  chipComposerTexto: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
   composer: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 10,
-    paddingBottom: 10,
+    paddingBottom: 14,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    backgroundColor: colors.background,
+    backgroundColor: colors.white,
   },
   input: {
     flex: 1,
     minHeight: 48,
     maxHeight: 120,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 24,
@@ -903,6 +948,14 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
   },
+  botaoHalo: {
+    padding: 4,
+    borderRadius: 30,
+    backgroundColor: colors.primaryHalo,
+  },
+  botaoHaloOuvindo: {
+    backgroundColor: colors.errorBg,
+  },
   botao: {
     width: 48,
     height: 48,
@@ -910,6 +963,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: colors.primaryDark,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
   },
   botaoOuvindo: { backgroundColor: colors.error },
   botaoDesabilitado: { opacity: 0.5 },

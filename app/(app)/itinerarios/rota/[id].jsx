@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { BotaoAnimado, PontoPulsante } from '../../../../components/Animacoes';
 import { Button } from '../../../../components/Button';
 import { BackHeader } from '../../../../components/BackHeader';
 import { ChecklistFinalizacaoModal } from '../../../../components/ChecklistFinalizacaoModal';
@@ -436,6 +437,12 @@ function RotaEmAndamento({ itinerario, paradasApi, faltasHoje = [] }) {
         ? 'Próxima entrega'
         : 'Próxima parada';
 
+  const indiceProxima = proximaParada
+    ? paradas.findIndex((p) => p.key === proximaParada.key)
+    : -1;
+  const statusProxima = proximaParada ? presencas[proximaParada.id] : null;
+  const proximaAcaoPrincipal = statusProxima === 'PRESENTE' ? 'ENTREGUE' : 'PRESENTE';
+
   return (
     <SafeAreaView style={[styles.safe, modoDirecao && styles.safeDark]} edges={['top', 'bottom']}>
       {modoDirecao ? (
@@ -475,59 +482,106 @@ function RotaEmAndamento({ itinerario, paradasApi, faltasHoje = [] }) {
           </TouchableOpacity>
         </View>
       ) : (
-        <View style={styles.mapWrap}>
-          {MAPA_DISPONIVEL ? (
-            <MapView
-              ref={mapRef}
-              style={StyleSheet.absoluteFill}
-              initialRegion={pontosMapa[0] ? { ...SAO_PAULO, ...pontosMapa[0].coordenada } : SAO_PAULO}
-              onMapReady={() => enquadrarMapa()}
-              toolbarEnabled={false}
-              showsUserLocation={localizacaoPermitida}
-              showsMyLocationButton={localizacaoPermitida}
-            >
-              {linhaRota.length > 1 ? (
-                <Polyline
-                  coordinates={linhaRota}
-                  strokeColor={colors.primary}
-                  strokeWidth={4}
-                  lineDashPattern={caminho ? undefined : [8, 6]}
-                />
-              ) : null}
-              {pontosMapa.map((p) => {
-                const isEscola = p.tipo === 'escola';
-                return (
-                  <Marker key={p.key} coordinate={p.coordenada} title={p.nome} description={p.endereco}>
-                    <View style={[styles.pin, isEscola ? styles.pinEscola : styles.pinAluno]}>
-                      <Text style={styles.pinText}>{paradas.indexOf(p) + 1}</Text>
-                    </View>
-                  </Marker>
-                );
-              })}
-            </MapView>
-          ) : (
-            <View style={styles.mapaIndisponivel}>
-              <Ionicons name="map-outline" size={28} color={colors.textSecondary} />
-              <Text style={styles.mapaIndisponivelTexto}>
-                Mapa indisponível neste build (sem chave do Google Maps).
+        <>
+          <View style={styles.topHeader}>
+            <TouchableOpacity style={styles.topBackBtn} onPress={() => router.back()} accessibilityLabel="Voltar">
+              <Ionicons name="arrow-back" size={20} color={colors.text} />
+            </TouchableOpacity>
+            <View style={styles.topHeaderInfo}>
+              <Text style={styles.topHeaderTitle} numberOfLines={1}>
+                {itinerario.name}
               </Text>
+              <View style={styles.liveRow}>
+                <View style={styles.livePill}>
+                  <PontoPulsante cor={colors.success} tamanho={6} />
+                  <Text style={styles.livePillText}>
+                    AO VIVO • {contagem.aBordo}/{totalAlunos} na van
+                  </Text>
+                </View>
+              </View>
             </View>
-          )}
+            <TouchableOpacity
+              style={styles.modoDirecaoPill}
+              onPress={() => setModoDirecao(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Ativar Modo Direção"
+            >
+              <Ionicons name="car-sport" size={15} color={colors.white} />
+              <Text style={styles.modoDirecaoBtnTexto}>Direção</Text>
+            </TouchableOpacity>
+          </View>
 
-          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} accessibilityLabel="Voltar">
-            <Ionicons name="arrow-back" size={20} color={colors.text} />
-          </TouchableOpacity>
+          <View style={styles.mapWrap}>
+            {MAPA_DISPONIVEL ? (
+              <MapView
+                ref={mapRef}
+                style={StyleSheet.absoluteFill}
+                initialRegion={pontosMapa[0] ? { ...SAO_PAULO, ...pontosMapa[0].coordenada } : SAO_PAULO}
+                onMapReady={() => enquadrarMapa()}
+                toolbarEnabled={false}
+                showsUserLocation={localizacaoPermitida}
+                showsMyLocationButton={localizacaoPermitida}
+              >
+                {linhaRota.length > 1 ? (
+                  <Polyline
+                    coordinates={linhaRota}
+                    strokeColor={colors.primary}
+                    strokeWidth={4}
+                    lineDashPattern={caminho ? undefined : [8, 6]}
+                  />
+                ) : null}
+                {pontosMapa.map((p) => {
+                  const isEscola = p.tipo === 'escola';
+                  return (
+                    <Marker key={p.key} coordinate={p.coordenada} title={p.nome} description={p.endereco}>
+                      <View style={[styles.pin, isEscola ? styles.pinEscola : styles.pinAluno]}>
+                        <Text style={styles.pinText}>{paradas.indexOf(p) + 1}</Text>
+                      </View>
+                    </Marker>
+                  );
+                })}
+              </MapView>
+            ) : (
+              <View style={styles.mapaIndisponivel}>
+                <Ionicons name="map-outline" size={28} color={colors.textSecondary} />
+                <Text style={styles.mapaIndisponivelTexto}>
+                  Mapa indisponível neste build (sem chave do Google Maps).
+                </Text>
+              </View>
+            )}
 
-          <TouchableOpacity
-            style={styles.modoDirecaoBtn}
-            onPress={() => setModoDirecao(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Ativar Modo Direção"
-          >
-            <Ionicons name="car-sport" size={16} color={colors.white} />
-            <Text style={styles.modoDirecaoBtnTexto}>Modo Direção</Text>
-          </TouchableOpacity>
-        </View>
+            {resumo ? (
+              <View style={styles.mapFloatLeft}>
+                <Ionicons name="time-outline" size={13} color={colors.text} />
+                <Text style={styles.mapFloatText}>
+                  {Math.round(resumo.tempoTotal / 60)} min • {(resumo.distanciaTotal / 1000).toFixed(1)} km
+                </Text>
+              </View>
+            ) : null}
+
+            {faltasHoje.length > 0 ? (
+              <TouchableOpacity
+                style={styles.mapFloatRight}
+                onPress={alternarPularFaltantes}
+                disabled={reotimizando}
+                accessibilityRole="button"
+              >
+                <Ionicons
+                  name={pulandoFaltantes ? 'refresh-outline' : 'sparkles'}
+                  size={13}
+                  color={colors.primaryDark}
+                />
+                <Text style={styles.mapFloatRightText}>
+                  {reotimizando
+                    ? 'Otimizando…'
+                    : pulandoFaltantes
+                      ? 'Mostrar todos'
+                      : `Pular ${faltasHoje.length} ${faltasHoje.length === 1 ? 'falta' : 'faltas'}`}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </>
       )}
 
       <FlatList
@@ -630,16 +684,36 @@ function RotaEmAndamento({ itinerario, paradasApi, faltasHoje = [] }) {
 
             {proximaParada ? (
               <View style={[styles.proximaCard, modoDirecao && styles.proximaCardDark]}>
-                <View style={styles.proximaHeader}>
-                  <Ionicons
-                    name={proximaParada.tipo === 'escola' ? 'school' : 'navigate-circle'}
-                    size={modoDirecao ? 22 : 18}
-                    color={modoDirecao ? colors.drivingPrimary : colors.primary}
-                  />
-                  <Text style={[styles.proximaLabel, modoDirecao && styles.proximaLabelDark]}>
-                    {etapaLabel}
-                  </Text>
+                <View style={styles.proximaTopBar}>
+                  <View style={[styles.proximaPill, modoDirecao && styles.proximaPillDark]}>
+                    <Ionicons
+                      name={proximaParada.tipo === 'escola' ? 'school' : 'navigate-circle'}
+                      size={13}
+                      color={modoDirecao ? colors.drivingBg : colors.primaryDark}
+                    />
+                    <Text style={[styles.proximaLabel, modoDirecao && styles.proximaLabelDark]}>
+                      {indiceProxima >= 0 ? `PARADA ${indiceProxima + 1} • ` : ''}
+                      {etapaLabel}
+                    </Text>
+                  </View>
+                  {!modoDirecao ? (
+                    <TouchableOpacity
+                      style={styles.vozMiniBtn}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/(app)/assistente',
+                          params: { acionarVoz: String(Date.now()) },
+                        })
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel="Falar presença por voz"
+                    >
+                      <Ionicons name="mic" size={14} color={colors.white} />
+                      <Text style={styles.vozMiniText}>Por voz</Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
+
                 <Text
                   style={[styles.proximaNome, modoDirecao && styles.proximaNomeDark]}
                   numberOfLines={1}
@@ -649,7 +723,7 @@ function RotaEmAndamento({ itinerario, paradasApi, faltasHoje = [] }) {
                 {proximaParada.endereco || proximaParada.escola ? (
                   <Text
                     style={[styles.proximaEnd, modoDirecao && styles.proximaEndDark]}
-                    numberOfLines={1}
+                    numberOfLines={2}
                   >
                     {proximaParada.endereco || proximaParada.escola}
                   </Text>
@@ -711,11 +785,59 @@ function RotaEmAndamento({ itinerario, paradasApi, faltasHoje = [] }) {
                     >
                       <Ionicons name="logo-whatsapp" size={modoDirecao ? 18 : 15} color={colors.white} />
                       <Text style={[styles.acaoWhatsappTexto, modoDirecao && styles.acaoRapidaTextoDark]}>
-                        Chegando 5 min
+                        Chegando
                       </Text>
                     </TouchableOpacity>
                   ) : null}
                 </View>
+
+                {proximaParada.tipo === 'aluno' ? (
+                  <View style={styles.proximaPresencaRow}>
+                    <BotaoAnimado
+                      style={styles.presencaPrincipalWrap}
+                      contentStyle={[
+                        styles.presencaPrincipalBtn,
+                        proximaAcaoPrincipal === 'ENTREGUE' && styles.presencaEntregueBtn,
+                        modoDirecao && styles.presencaPrincipalBtnDark,
+                      ]}
+                      disabled={!chamadaAtiva || enviando}
+                      onPress={() => marcarPresenca(proximaParada.id, proximaAcaoPrincipal)}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        proximaAcaoPrincipal === 'ENTREGUE'
+                          ? `Marcar ${proximaParada.nome} como entregue`
+                          : `Marcar ${proximaParada.nome} como embarcou na van`
+                      }
+                    >
+                      <Ionicons
+                        name={proximaAcaoPrincipal === 'ENTREGUE' ? 'checkmark-done' : 'checkmark-circle'}
+                        size={18}
+                        color={colors.white}
+                      />
+                      <Text style={styles.presencaPrincipalText}>
+                        {proximaAcaoPrincipal === 'ENTREGUE' ? 'Entregue' : 'Embarcou na Van'}
+                      </Text>
+                    </BotaoAnimado>
+
+                    <BotaoAnimado
+                      style={styles.presencaFaltouWrap}
+                      contentStyle={[styles.presencaFaltouBtn, modoDirecao && styles.presencaFaltouBtnDark]}
+                      disabled={!chamadaAtiva || enviando}
+                      onPress={() => marcarPresenca(proximaParada.id, 'AUSENTE')}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Marcar ${proximaParada.nome} como faltou`}
+                    >
+                      <Text
+                        style={[
+                          styles.presencaFaltouText,
+                          modoDirecao && styles.presencaFaltouTextDark,
+                        ]}
+                      >
+                        Faltou
+                      </Text>
+                    </BotaoAnimado>
+                  </View>
+                ) : null}
               </View>
             ) : null}
 
@@ -771,32 +893,91 @@ function RotaEmAndamento({ itinerario, paradasApi, faltasHoje = [] }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   safeDark: { backgroundColor: colors.drivingBg },
-  mapWrap: { height: 260, backgroundColor: '#E8F1F8' },
-  backBtn: {
-    position: 'absolute',
-    top: 12,
-    left: 16,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  topHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     backgroundColor: colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  topBackBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modoDirecaoBtn: {
-    position: 'absolute',
-    top: 12,
-    right: 16,
+  topHeaderInfo: { flex: 1 },
+  topHeaderTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
+  liveRow: { flexDirection: 'row', marginTop: 3 },
+  livePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
+    backgroundColor: colors.successBg,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
+  livePillText: { fontSize: 11, fontWeight: '800', color: colors.successAlt },
+  modoDirecaoPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: colors.drivingBg,
     borderRadius: 999,
-    paddingHorizontal: 14,
-    height: 40,
+    paddingHorizontal: 12,
+    height: 36,
   },
+  mapWrap: {
+    height: 220,
+    backgroundColor: colors.infoBg,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    overflow: 'hidden',
+  },
+  mapFloatLeft: {
+    position: 'absolute',
+    bottom: 12,
+    left: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.white,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  mapFloatText: { fontSize: 11, fontWeight: '800', color: colors.text },
+  mapFloatRight: {
+    position: 'absolute',
+    bottom: 12,
+    right: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+  },
+  mapFloatRightText: { fontSize: 11, fontWeight: '800', color: colors.primaryDark },
   modoDirecaoBtnTexto: { color: colors.white, fontSize: 12, fontWeight: '700' },
   drivingTopBar: {
     flexDirection: 'row',
@@ -901,11 +1082,16 @@ const styles = StyleSheet.create({
   proximaCard: {
     marginTop: 12,
     backgroundColor: colors.white,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: colors.primaryBorder,
-    padding: 14,
-    gap: 6,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: colors.primary,
+    padding: 15,
+    gap: 8,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
   },
   proximaCardDark: {
     marginTop: 0,
@@ -915,14 +1101,70 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 8,
   },
-  proximaHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  proximaLabel: { fontSize: 12, fontWeight: '700', color: colors.primaryDark, textTransform: 'uppercase' },
-  proximaLabelDark: { fontSize: 13, color: colors.drivingPrimary },
-  proximaNome: { fontSize: 17, fontWeight: '700', color: colors.text },
+  proximaTopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  proximaPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  proximaPillDark: { backgroundColor: colors.drivingPrimary },
+  proximaLabel: { fontSize: 11, fontWeight: '800', color: colors.primaryDark, textTransform: 'uppercase' },
+  proximaLabelDark: { fontSize: 12, color: colors.drivingBg },
+  vozMiniBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primary,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  vozMiniText: { fontSize: 11, fontWeight: '800', color: colors.white },
+  proximaNome: { fontSize: 19, fontWeight: '800', color: colors.text },
   proximaNomeDark: { fontSize: 22, color: colors.drivingText },
   proximaEnd: { fontSize: 13, color: colors.textSecondary },
   proximaEndDark: { fontSize: 15, color: colors.drivingTextSecondary },
-  proximaAcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  proximaAcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
+  proximaPresencaRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  presencaPrincipalWrap: { flex: 2 },
+  presencaPrincipalBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 46,
+    borderRadius: 14,
+    backgroundColor: colors.success,
+  },
+  presencaEntregueBtn: { backgroundColor: colors.info },
+  presencaPrincipalBtnDark: { minHeight: 54 },
+  presencaPrincipalText: { fontSize: 14, fontWeight: '800', color: colors.white },
+  presencaFaltouWrap: { flex: 1 },
+  presencaFaltouBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 46,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.errorBg,
+    backgroundColor: colors.errorBg,
+  },
+  presencaFaltouBtnDark: {
+    minHeight: 54,
+    backgroundColor: colors.drivingCardAlt,
+    borderColor: colors.drivingError,
+  },
+  presencaFaltouText: { fontSize: 14, fontWeight: '800', color: colors.error },
+  presencaFaltouTextDark: { color: colors.drivingError },
   acaoRapidaBtn: {
     flexDirection: 'row',
     alignItems: 'center',
