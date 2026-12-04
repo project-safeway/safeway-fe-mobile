@@ -1,0 +1,265 @@
+import { colors } from '../constants/colors';
+
+export const STATUS_VIAGEM_HOJE = {
+  WAITING: {
+    rotulo: 'Aguardando embarque',
+    descricao: 'A van ainda não registrou o embarque de hoje.',
+    cor: colors.warningText,
+    fundo: colors.warningBg,
+    icone: 'time-outline',
+  },
+  PRESENT: {
+    rotulo: 'Embarcou na van',
+    descricao: 'O aluno está a bordo da van escolar agora.',
+    cor: colors.successAlt,
+    fundo: colors.successBg,
+    icone: 'bus-outline',
+  },
+  DELIVERED: {
+    rotulo: 'Entregue com segurança',
+    descricao: 'Desembarque confirmado pelo motorista.',
+    cor: colors.info,
+    fundo: colors.infoBg,
+    icone: 'checkmark-done-circle-outline',
+  },
+  ABSENT: {
+    rotulo: 'Não vai hoje (Ausente)',
+    descricao: 'Falta registrada para o trajeto de hoje.',
+    cor: colors.error,
+    fundo: colors.errorBg,
+    icone: 'close-circle-outline',
+  },
+};
+
+export function infoStatusViagemHoje(status) {
+  return STATUS_VIAGEM_HOJE[status] ?? STATUS_VIAGEM_HOJE.WAITING;
+}
+
+/** Define a rota inicial autenticada conforme o papel do usuário. */
+export function rotaInicialPorPerfil(role) {
+  return String(role || '').toUpperCase() === 'GUARDIAN' ? '/(responsavel)' : '/(app)';
+}
+
+/** Decodifica o payload JSON de um JWT sem dependências externas. */
+function decodificarPayloadJwt(token) {
+  if (!token || typeof token !== 'string') return null;
+  const partes = token.split('.');
+  if (partes.length < 2) return null;
+  try {
+    const base64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+    const pad = base64.length % 4 ? '='.repeat(4 - (base64.length % 4)) : '';
+    const json =
+      typeof atob === 'function'
+        ? atob(base64 + pad)
+        : Buffer.from(base64 + pad, 'base64').toString('utf8');
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+/** Extrai a claim `role` do payload de um JWT sem depender de bibliotecas externas. */
+export function extrairRoleDoJwt(token) {
+  const payload = decodificarPayloadJwt(token);
+  return payload?.role ? String(payload.role).toUpperCase() : null;
+}
+
+/**
+ * Verifica se o JWT expirou ou expirará dentro da margem informada (em segundos).
+ * @param {string|null|undefined} token
+ * @param {number} [margemSegundos=60]
+ * @param {number} [agoraMs]
+ */
+export function tokenJwtExpirado(token, margemSegundos = 60, agoraMs = Date.now()) {
+  const payload = decodificarPayloadJwt(token);
+  if (!payload || typeof payload.exp !== 'number') return true;
+  return payload.exp * 1000 <= agoraMs + margemSegundos * 1000;
+}
+
+/**
+ * Remove paradas de alunos que já avisaram falta para a data, mantendo escolas e demais alunos
+ * para reotimização de rota sem desperdício de trajeto.
+ */
+export function filtrarParadasSemFaltantes(paradas = [], faltas = []) {
+  const ausentesIds = new Set((faltas || []).map((f) => String(f.studentId)));
+  if (!ausentesIds.size) return [...paradas];
+  return (paradas || []).filter((p) => !(p.tipo === 'aluno' && ausentesIds.has(String(p.id))));
+}
+
+/** Monta o deep link `safeway://convite?token=...` para abertura direta do convite no app. */
+export function montarLinkConvite(token) {
+  const limpo = extrairTokenConvite(token);
+  if (!limpo) return null;
+  return `safeway://convite?token=${encodeURIComponent(limpo)}`;
+}
+
+/**
+ * Extrai e normaliza o token de convite recebido por parâmetro de rota (`useLocalSearchParams`),
+ * colado como link completo (`safeway://convite?token=...`) ou digitado diretamente.
+ */
+export function extrairTokenConvite(valor) {
+  const bruto = Array.isArray(valor) ? valor[0] : valor;
+  if (typeof bruto !== 'string') return '';
+  const texto = bruto.trim();
+  if (!texto) return '';
+
+  const matchQuery = texto.match(/[?&]token=([^&#\s]+)/i);
+  if (matchQuery) {
+    const capturado = matchQuery[1];
+    try {
+      return decodeURIComponent(capturado).trim();
+    } catch {
+      return capturado.trim();
+    }
+  }
+
+  return texto;
+}
+
+/**
+ * Monta a mensagem de compartilhamento do convite com deep link direto e código manual de fallback.
+ * @param {{ nomeAluno?: string | null, token: string }} params
+ */
+export function montarMensagemConvite({ nomeAluno, token }) {
+  const codigo = extrairTokenConvite(token);
+  const link = montarLinkConvite(codigo);
+  const alunoTexto = String(nomeAluno || '').trim();
+  const abertura = alunoTexto
+    ? `Olá! Para acompanhar a van escolar de ${alunoTexto}, avisar faltas e ver mensalidades no app SafeWay:`
+    : 'Olá! Para acompanhar a van escolar, avisar faltas e ver mensalidades no app SafeWay:';
+
+  if (!codigo || !link) return abertura;
+
+  return (
+    `${abertura}\n\n` +
+    `Toque no link para abrir o convite direto no app:\n${link}\n\n` +
+    `Se preferir, na tela de login toque em "Sou responsável (tenho convite)" e use o código:\n${codigo}`
+  );
+}
+
+/** Cria o estado vazio do endereço exigido no aceite de convite genérico (`GENERIC`). */
+export function criarEnderecoConviteVazio() {
+  return {
+    cep: '',
+    logradouro: '',
+    numero: '',
+    complemento: '',
+    bairro: '',
+    cidade: '',
+    uf: '',
+  };
+}
+
+/**
+ * Valida o formulário de aceite de convite (`STUDENT_SPECIFIC` ou `GENERIC`).
+ * Convites `GENERIC` exigem endereço completo conforme `GuardianInvitationService.accept`.
+ */
+export function validarAceiteConvite({ tipoConvite, nome, email, telefone, senha, endereco } = {}) {
+  const erros = {};
+  const nomeLimpo = String(nome || '').trim();
+  const emailLimpo = String(email || '').trim();
+  const telDigitos = String(telefone || '').replace(/\D/g, '');
+
+  if (!nomeLimpo) erros.nome = 'Nome obrigatório';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpo)) erros.email = 'E-mail inválido';
+  if (telDigitos.length < 10 || telDigitos.length > 11) erros.telefone = 'Telefone inválido';
+  if (!senha || String(senha).length < 8) erros.senha = 'A senha deve ter no mínimo 8 caracteres';
+
+  if (tipoConvite === 'GENERIC') {
+    const end = endereco || {};
+    if (String(end.cep || '').replace(/\D/g, '').length !== 8) erros.cep = 'CEP inválido';
+    if (!String(end.logradouro || '').trim()) erros.logradouro = 'Logradouro obrigatório';
+    if (!String(end.numero || '').trim()) erros.numero = 'Número obrigatório';
+    if (!String(end.bairro || '').trim()) erros.bairro = 'Bairro obrigatório';
+    if (!String(end.cidade || '').trim()) erros.cidade = 'Cidade obrigatória';
+    if (String(end.uf || '').trim().length !== 2) erros.uf = 'UF obrigatória';
+  }
+
+  return erros;
+}
+
+/**
+ * Monta o payload de `GuardianInvitationAcceptRequest` compatível com a core-api.
+ */
+export function montarPayloadAceiteConvite({ tipoConvite, nome, email, telefone, senha, endereco } = {}) {
+  const payload = {
+    name: String(nome || '').trim(),
+    email: String(email || '').trim(),
+    password: senha,
+    primaryPhoneNumber: String(telefone || '').replace(/\D/g, ''),
+  };
+
+  if (tipoConvite === 'GENERIC' && endereco) {
+    payload.address = {
+      street: String(endereco.logradouro || '').trim(),
+      number: String(endereco.numero || '').trim(),
+      additionalDetails: String(endereco.complemento || '').trim() || null,
+      neighborhood: String(endereco.bairro || '').trim(),
+      city: String(endereco.cidade || '').trim(),
+      federalUnit: String(endereco.uf || '').trim().toUpperCase().slice(0, 2),
+      zipCode: String(endereco.cep || '').replace(/\D/g, ''),
+      type: 'Residential',
+      principal: true,
+    };
+  }
+
+  return payload;
+}
+
+/**
+ * Monta e valida o payload de `GuardianInvitationApprovalRequest` para `POST /guardian-invitations/{id}/approve`.
+ * @param {{ studentIds?: string[], preRegistrationGuardianId?: string | null }} params
+ */
+export function montarPayloadAprovacaoConvite({ studentIds = [], preRegistrationGuardianId = null } = {}) {
+  const unicos = Array.from(new Set((studentIds || []).filter(Boolean)));
+  if (!unicos.length) {
+    return { erro: 'Selecione ao menos um aluno para vincular ao responsável.', payload: null };
+  }
+  return {
+    erro: null,
+    payload: {
+      studentIds: unicos,
+      ...(preRegistrationGuardianId ? { preRegistrationGuardianId } : {}),
+    },
+  };
+}
+
+/**
+ * Gera a lista decrescente de anos para os chips de filtro de mensalidades do responsável.
+ * @param {number} [anoBase]
+ * @param {number} [quantidade]
+ * @returns {number[]}
+ */
+export function opcoesAnosMensalidade(anoBase = new Date().getFullYear(), quantidade = 4) {
+  const total = Math.max(1, Number(quantidade) || 1);
+  return Array.from({ length: total }, (_, idx) => anoBase - idx);
+}
+
+/** Formata distância em metros para exibição curta ("450 m" ou "1,4 km"). */
+export function formatarDistanciaCurta(metros) {
+  if (metros === null || metros === undefined || metros === '') return null;
+  const valor = Number(metros);
+  if (!Number.isFinite(valor) || valor < 0) return null;
+  if (valor < 1000) return `${Math.round(valor)} m`;
+  return `${(valor / 1000).toFixed(1).replace('.', ',')} km`;
+}
+
+/**
+ * Monta o texto amigável do ETA ao vivo da van no portal do responsável.
+ * @param {{ vanEtaMinutes?: number | null, vanDistanceMeters?: number | null, todayStatus?: string | null }} dados
+ */
+export function formatarEtaVan({ vanEtaMinutes, vanDistanceMeters, todayStatus } = {}) {
+  const prefixo = todayStatus === 'PRESENT' ? 'Em trajeto' : 'Van a caminho';
+  const distancia = formatarDistanciaCurta(vanDistanceMeters);
+  const temEta = Number.isFinite(Number(vanEtaMinutes)) && Number(vanEtaMinutes) > 0;
+  if (temEta && distancia) {
+    return `${prefixo} • ~${Math.round(Number(vanEtaMinutes))} min (${distancia})`;
+  }
+  if (temEta) {
+    return `${prefixo} • ~${Math.round(Number(vanEtaMinutes))} min`;
+  }
+  if (distancia) {
+    return `${prefixo} • ${distancia}`;
+  }
+  return `${prefixo} ao vivo`;
+}

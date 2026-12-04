@@ -1,13 +1,94 @@
-import { apiCore, definirToken } from './api';
+import { apiCore, definirRenovadorSessao, definirToken, obterToken } from './api';
+import { obterUltimoPushToken, removerPushToken } from './pushToken';
+import { carregarSessaoSegura, limparSessaoSegura, salvarSessaoSegura } from './sessaoSegura';
+import { extrairRoleDoJwt, tokenJwtExpirado } from '../utils/responsavel';
+
+let refreshTokenAtual = null;
+let renovacaoEmAndamento = null;
 
 /**
  * POST /auth/login
- * @returns {Promise<{ accessToken: string, expiresIn: number, username: string, userId: string, transportId: string }>}
+ * @returns {Promise<{ accessToken: string, expiresIn: number, username: string, userId: string,
+ *   transportId: string, refreshToken?: string, refreshExpiresIn?: number }>}
  */
 export async function entrar(email, password) {
   const resposta = await apiCore.post('/auth/login', { email, password }, { autenticado: false });
   definirToken(resposta.accessToken);
+  refreshTokenAtual = resposta.refreshToken || null;
+  await salvarSessaoSegura({
+    accessToken: resposta.accessToken,
+    refreshToken: refreshTokenAtual,
+  });
   return resposta;
+}
+
+/**
+ * POST /auth/refresh — renova o accessToken usando o refreshToken persistido (single-flight).
+ * @returns {Promise<boolean>}
+ */
+export async function renovarSessao() {
+  if (renovacaoEmAndamento) return renovacaoEmAndamento;
+
+  renovacaoEmAndamento = (async () => {
+    let rt = refreshTokenAtual;
+    if (!rt) {
+      const salva = await carregarSessaoSegura();
+      rt = salva.refreshToken;
+      refreshTokenAtual = rt;
+    }
+    if (!rt) return false;
+
+    try {
+      const resposta = await apiCore.post(
+        '/auth/refresh',
+        { refreshToken: rt },
+        { autenticado: false }
+      );
+      if (!resposta?.accessToken) return false;
+
+      definirToken(resposta.accessToken);
+      refreshTokenAtual = resposta.refreshToken || rt;
+      await salvarSessaoSegura({
+        accessToken: resposta.accessToken,
+        refreshToken: refreshTokenAtual,
+      });
+      return true;
+    } catch (erro) {
+      if (erro?.status === 401 || erro?.status === 403) {
+        refreshTokenAtual = null;
+        definirToken(null);
+        await limparSessaoSegura();
+      }
+      return false;
+    }
+  })().finally(() => {
+    renovacaoEmAndamento = null;
+  });
+
+  return renovacaoEmAndamento;
+}
+
+/**
+ * Restaura a sessão criptografada ao abrir o app, renovando o JWT se estiver expirado.
+ * @returns {Promise<{ autenticado: boolean, role: string | null }>}
+ */
+export async function restaurarSessao() {
+  const { accessToken, refreshToken } = await carregarSessaoSegura();
+  refreshTokenAtual = refreshToken;
+
+  if (accessToken && !tokenJwtExpirado(accessToken)) {
+    definirToken(accessToken);
+    return { autenticado: true, role: extrairRoleDoJwt(accessToken) };
+  }
+
+  if (refreshToken) {
+    const renovou = await renovarSessao();
+    if (renovou) {
+      return { autenticado: true, role: extrairRoleDoJwt(obterToken()) };
+    }
+  }
+
+  return { autenticado: false, role: null };
 }
 
 /**
@@ -33,5 +114,16 @@ export function redefinirSenha(body) {
 }
 
 export function sair() {
+  if (obterToken() && obterUltimoPushToken()) {
+    removerPushToken().catch(() => {});
+  }
+  const rt = refreshTokenAtual;
+  refreshTokenAtual = null;
   definirToken(null);
+  limparSessaoSegura().catch(() => {});
+  if (rt) {
+    apiCore.post('/auth/logout', { refreshToken: rt }, { autenticado: false }).catch(() => {});
+  }
 }
+
+definirRenovadorSessao(renovarSessao);

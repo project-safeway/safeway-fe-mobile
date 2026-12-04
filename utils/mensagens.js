@@ -54,10 +54,35 @@ const NEUTRAS = new Set(
 const ENVIAR = new Set(
   'manda mandar mande mandou envia enviar envie confirma confirmar confirmo confirmado dispara disparar segue'.split(' ')
 );
+const SALVAR_DESPESA = new Set(
+  'salva salvar salve grava gravar grave registra registrar registre lanca lancar lance confirma confirmar confirmo confirmado'.split(' ')
+);
 const DESCARTAR = new Set(
   'cancela cancelar cancele descarta descartar descarte apaga apagar esquece esquecer deixa'.split(' ')
 );
 const NEGACAO = new Set(['nao', 'nem', 'negativo']);
+
+function interpretarConfirmacaoComVerbos(texto, verbosPositivos, resultadoPositivo, neutrasExtras = []) {
+  const palavras = normalizar(texto).split(' ').filter(Boolean);
+  if (!palavras.length || palavras.length > 6) return null;
+  if (/^deixa (pra|para) la$/.test(palavras.join(' '))) return 'DESCARTAR';
+
+  const extras = new Set(neutrasExtras);
+  let negado = false;
+  let acao = null;
+  for (const palavra of palavras) {
+    if (NEGACAO.has(palavra)) negado = true;
+    else if (DESCARTAR.has(palavra)) acao = acao === resultadoPositivo ? 'CONFLITO' : 'DESCARTAR';
+    else if (verbosPositivos.has(palavra)) acao = acao === 'DESCARTAR' ? 'CONFLITO' : resultadoPositivo;
+    else if (!NEUTRAS.has(palavra) && !extras.has(palavra)) return null;
+  }
+  if (acao === 'CONFLITO') return null;
+  if (negado) return acao ? 'DESCARTAR' : palavras.length === 1 ? 'DESCARTAR' : null;
+  if (!acao && palavras.length <= 3 && (palavras.includes('pode') || palavras.includes('sim'))) {
+    return resultadoPositivo;
+  }
+  return acao;
+}
 
 /**
  * Detecta fala curta de confirmação depois de um rascunho de mensagem.
@@ -65,20 +90,20 @@ const NEGACAO = new Set(['nao', 'nem', 'negativo']);
  * @returns {'ENVIAR'|'DESCARTAR'|null}
  */
 export function interpretarConfirmacao(texto) {
-  const palavras = normalizar(texto).split(' ').filter(Boolean);
-  if (!palavras.length || palavras.length > 6) return null;
-  if (/^deixa (pra|para) la$/.test(palavras.join(' '))) return 'DESCARTAR';
+  return interpretarConfirmacaoComVerbos(texto, ENVIAR, 'ENVIAR');
+}
 
-  let negado = false;
-  let acao = null;
-  for (const palavra of palavras) {
-    if (NEGACAO.has(palavra)) negado = true;
-    else if (DESCARTAR.has(palavra)) acao = acao === 'ENVIAR' ? 'CONFLITO' : 'DESCARTAR';
-    else if (ENVIAR.has(palavra)) acao = acao === 'DESCARTAR' ? 'CONFLITO' : 'ENVIAR';
-    else if (!NEUTRAS.has(palavra)) return null;
-  }
-  if (acao === 'CONFLITO') return null;
-  if (negado) return acao ? 'DESCARTAR' : palavras.length === 1 ? 'DESCARTAR' : null;
-  if (!acao && palavras.length <= 3 && (palavras.includes('pode') || palavras.includes('sim'))) return 'ENVIAR';
-  return acao;
+/**
+ * Detecta fala curta de confirmação depois de um rascunho de despesa (REGISTRAR_DESPESA).
+ * "pode salvar" / "salva aí" / "confirma" → 'SALVAR'; "cancela" / "não salva" → 'DESCARTAR'.
+ * @returns {'SALVAR'|'DESCARTAR'|null}
+ */
+export function interpretarConfirmacaoDespesa(texto) {
+  return interpretarConfirmacaoComVerbos(texto, SALVAR_DESPESA, 'SALVAR', [
+    'despesa',
+    'gasto',
+    'pagamento',
+    'abastecimento',
+    'valor',
+  ]);
 }

@@ -37,7 +37,7 @@ export function atualizarItinerario(id, body) {
 
 /**
  * POST /routes/optimize — calcula a ordem otimizada de paradas via Google Route Optimization.
- * @param {{ vehicle: { id: string, intialLocation: { lat: number, lng: number }, finalLocation: { lat: number, lng: number } },
+ * @param {{ vehicle: { id: string, initialLocation: { lat: number, lng: number }, finalLocation: { lat: number, lng: number } },
  *   stoppingPoint: { id: string, location: { lat: number, lng: number }, order?: number }[],
  *   mustOptimizeOrder: boolean }} body
  */

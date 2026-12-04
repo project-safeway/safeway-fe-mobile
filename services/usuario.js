@@ -1,7 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import { apiCore, ErroApi } from './api';
 
-/** GET /users/me → { id, name, email, primaryPhoneNumber, secondaryPhoneNumber, transport, role, hasProfilePhoto } */
+/** GET /users/me → { id, name, email, primaryPhoneNumber, secondaryPhoneNumber, transport, role, hasProfilePhoto, pixKey } */
 export function buscarUsuario() {
   return apiCore.get('/users/me');
 }
@@ -9,7 +9,7 @@ export function buscarUsuario() {
 /**
  * PUT /users/me
  * @param {{ name: string, email: string, primaryPhoneNumber: string, secondaryPhoneNumber?: string,
- *   transport: { licensePlate: string, model: string, capacity: number } }} body
+ *   pixKey?: string, transport: { licensePlate: string, model: string, capacity: number } }} body
  */
 export function atualizarUsuario(body) {
   return apiCore.put('/users/me', body);

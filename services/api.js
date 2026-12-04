@@ -5,11 +5,16 @@ const PORTA_CORE = 8080;
 const PORTA_FINANCEIRO = 8081;
 const TEMPO_LIMITE_MS = 15000;
 
-// Só em memória: fechar o app encerra a sessão.
 let token = null;
+let renovadorSessao = null;
 
 export function definirToken(novoToken) {
   token = novoToken;
+}
+
+/** Registra o callback de renovação automática (injetado por `services/auth.js`). */
+export function definirRenovadorSessao(fn) {
+  renovadorSessao = typeof fn === 'function' ? fn : null;
 }
 
 /** JWT do login, repassado à API da IA (ela valida com a mesma chave pública do core). */
@@ -22,10 +27,24 @@ export class ErroApi extends Error {
   }
 }
 
-const host = () => {
-  const valor = Constants.expoConfig?.extra?.api?.host;
-  return typeof valor === 'string' && valor ? valor : null;
+const SERVICOS = {
+  core: { chaveUrl: 'coreUrl', porta: PORTA_CORE },
+  financial: { chaveUrl: 'financialUrl', porta: PORTA_FINANCEIRO },
 };
+
+const textoNaoVazio = (valor) => (typeof valor === 'string' && valor.trim() ? valor.trim() : null);
+
+export function resolverBaseUrl(servico) {
+  const api = Constants.expoConfig?.extra?.api;
+  const config = SERVICOS[servico];
+  if (!config) return null;
+
+  const urlExplicita = textoNaoVazio(api?.[config.chaveUrl]);
+  if (urlExplicita) return urlExplicita.replace(/\/+$/, '');
+
+  const ip = textoNaoVazio(api?.host);
+  return ip ? `http://${ip}:${config.porta}` : null;
+}
 
 function montarQuery(query) {
   const partes = Object.entries(query || {})
@@ -56,16 +75,25 @@ function mensagemDeErro(status, detalhe) {
   return detalhe || `A API respondeu com erro ${status}.`;
 }
 
-async function requisicao(porta, caminho, { method = 'GET', body, query, autenticado = true, binario = false } = {}) {
-  const ip = host();
-  if (!ip) throw new ErroApi('Configure API_HOST no .env com o IP da máquina do back-end e reinicie o Expo.', 0);
+async function requisicao(
+  servico,
+  caminho,
+  { method = 'GET', body, query, autenticado = true, binario = false, _tentouRenovar = false } = {}
+) {
+  const baseUrl = resolverBaseUrl(servico);
+  if (!baseUrl) {
+    throw new ErroApi(
+      'Configure CORE_API_URL/FINANCIAL_API_URL (ou API_HOST para rede local) no .env e reinicie o Expo.',
+      0
+    );
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TEMPO_LIMITE_MS);
   const multipart = body instanceof FormData;
   let response;
   try {
-    response = await fetch(`http://${ip}:${porta}${caminho}${montarQuery(query)}`, {
+    response = await fetch(`${baseUrl}${caminho}${montarQuery(query)}`, {
       method,
       headers: {
         Accept: binario ? 'image/jpeg, image/png' : 'application/json',
@@ -81,7 +109,7 @@ async function requisicao(porta, caminho, { method = 'GET', body, query, autenti
       throw new ErroApi('O tempo limite de 15 segundos foi excedido. Tente novamente.', 0);
     }
     throw new ErroApi(
-      `Não foi possível conectar ao servidor em ${ip}:${porta}. Confira se o back-end está ativo e a conexão está disponível.`,
+      `Não foi possível conectar ao servidor em ${baseUrl}. Confira se o back-end está ativo e a conexão está disponível.`,
       0
     );
   } finally {
@@ -96,7 +124,20 @@ async function requisicao(porta, caminho, { method = 'GET', body, query, autenti
 
   if (!response.ok) {
     console.warn(`[api] ${method} ${caminho} → ${response.status}`, texto.slice(0, 300));
-    if (response.status === 401 && autenticado && porta === PORTA_FINANCEIRO) {
+    if (response.status === 401 && autenticado && !_tentouRenovar && renovadorSessao) {
+      const renovou = await renovadorSessao().catch(() => false);
+      if (renovou) {
+        return requisicao(servico, caminho, {
+          method,
+          body,
+          query,
+          autenticado,
+          binario,
+          _tentouRenovar: true,
+        });
+      }
+    }
+    if (response.status === 401 && autenticado && servico === 'financial') {
       throw new ErroApi(
         'A API financeira recusou o login. Ela precisa usar o mesmo par de chaves RSA da API core.',
         401
@@ -118,17 +159,17 @@ async function requisicao(porta, caminho, { method = 'GET', body, query, autenti
   }
 }
 
-const cliente = (porta) => ({
-  get: (caminho, query) => requisicao(porta, caminho, { query }),
-  getBinario: (caminho) => requisicao(porta, caminho, { binario: true }),
-  post: (caminho, body, opcoes) => requisicao(porta, caminho, { method: 'POST', body, ...opcoes }),
-  put: (caminho, body) => requisicao(porta, caminho, { method: 'PUT', body }),
-  patch: (caminho, body, query) => requisicao(porta, caminho, { method: 'PATCH', body, query }),
-  delete: (caminho) => requisicao(porta, caminho, { method: 'DELETE' }),
+const cliente = (servico) => ({
+  get: (caminho, query, opcoes) => requisicao(servico, caminho, { query, ...opcoes }),
+  getBinario: (caminho) => requisicao(servico, caminho, { binario: true }),
+  post: (caminho, body, opcoes) => requisicao(servico, caminho, { method: 'POST', body, ...opcoes }),
+  put: (caminho, body) => requisicao(servico, caminho, { method: 'PUT', body }),
+  patch: (caminho, body, query) => requisicao(servico, caminho, { method: 'PATCH', body, query }),
+  delete: (caminho, query) => requisicao(servico, caminho, { method: 'DELETE', query }),
 });
 
 /** API core (Java/Spring): usuários, alunos, escolas, itinerários e chamadas. */
-export const apiCore = cliente(PORTA_CORE);
+export const apiCore = cliente('core');
 
 /** API financeira: mensalidades e pagamentos (despesas). */
-export const apiFinanceiro = cliente(PORTA_FINANCEIRO);
+export const apiFinanceiro = cliente('financial');

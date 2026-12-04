@@ -33,18 +33,23 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   eyebrow: {
-    fontSize: 13,
-    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    color: colors.primary,
     marginBottom: 4,
   },
   title: {
     fontSize: 26,
-    fontWeight: '700',
+    fontWeight: '800',
+    letterSpacing: -0.4,
     color: colors.text,
   },
   subtitle: {
     marginTop: 4,
-    fontSize: 14,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.textSecondary,
   },
   right: {

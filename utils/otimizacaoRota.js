@@ -24,7 +24,6 @@ function coordenadaValida(loc) {
 
 /**
  * Monta o corpo de POST /routes/optimize conforme RouteRequest da core-api.
- * Nota: o DTO do back-end usa a grafia `intialLocation` (sem o segundo "i").
  * @param {object[]} trajeto
  * @param {{ tipoViagem?: string, veiculoId?: string, localizacaoAtual?: { latitude: number, longitude: number } | null }} [opcoes]
  * @returns {{ payload?: object, erro?: string, paradasSemCoordenada?: string[] }}
@@ -67,13 +66,13 @@ export function montarRequisicaoOtimizacao(
   const primeiroPonto = pontos[0].stopPoint.location;
   const ultimoPonto = pontos[pontos.length - 1].stopPoint.location;
 
-  let intialLocation;
+  let initialLocation;
   let finalLocation;
   if (tipoViagem === 'FROM_SCHOOL') {
-    intialLocation = primeiraEscola ?? gps ?? primeiroPonto;
+    initialLocation = primeiraEscola ?? gps ?? primeiroPonto;
     finalLocation = gps ?? ultimoAluno ?? ultimoPonto;
   } else {
-    intialLocation = gps ?? primeiroPonto;
+    initialLocation = gps ?? primeiroPonto;
     finalLocation = ultimaEscola ?? ultimoPonto;
   }
 
@@ -81,7 +80,7 @@ export function montarRequisicaoOtimizacao(
     payload: {
       vehicle: {
         id: String(veiculoId || 'vehicle-1'),
-        intialLocation,
+        initialLocation,
         finalLocation,
       },
       stoppingPoint: pontos.map((p) => p.stopPoint),

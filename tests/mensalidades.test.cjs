@@ -63,9 +63,19 @@ async function carregarServicoFinanceiro() {
   });
   await api.evaluate();
 
+  const paginacao = new vm.SourceTextModule(
+    fs.readFileSync(path.join(__dirname, '..', 'utils', 'paginacao.js'), 'utf8'),
+    { context }
+  );
+  await paginacao.link(() => {
+    throw new Error('Import inesperado em paginacao.js');
+  });
+  await paginacao.evaluate();
+
   const financeiro = new vm.SourceTextModule(ler('financeiro.js'), { context });
   await financeiro.link((nome) => {
     if (nome === './api') return api;
+    if (nome === '../utils/paginacao') return paginacao;
     throw new Error(`Import inesperado em financeiro.js: ${nome}`);
   });
   await financeiro.evaluate();

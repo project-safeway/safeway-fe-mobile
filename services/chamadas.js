@@ -1,4 +1,7 @@
 import { apiCore } from './api';
+import { buscarTodasPaginas, extrairPagina } from '../utils/paginacao';
+
+export const TAMANHO_PAGINA_CHAMADAS = 20;
 
 /**
  * @typedef {Object} Chamada
@@ -20,11 +23,31 @@ export function abrirChamada(routeId) {
 
 /**
  * GET /routes/{routeId}/attendances (paginado)
+ * @param {string} routeId
+ * @param {{ page?: number, size?: number, sort?: string, status?: string }} [params]
+ */
+export async function listarChamadasPaginadas(
+  routeId,
+  { page = 0, size = TAMANHO_PAGINA_CHAMADAS, sort = 'createdAt,desc', status } = {}
+) {
+  const resposta = await apiCore.get(`/routes/${routeId}/attendances`, {
+    page,
+    size,
+    sort,
+    status: status || undefined,
+  });
+  return extrairPagina(resposta, page);
+}
+
+/**
+ * GET /routes/{routeId}/attendances — percorre todas as páginas quando a lista completa for necessária.
  * @returns {Promise<Chamada[]>}
  */
-export async function listarChamadas(routeId) {
-  const pagina = await apiCore.get(`/routes/${routeId}/attendances`, { size: 100, sort: 'createdAt,desc' });
-  return pagina?.content ?? [];
+export function listarChamadas(routeId, filtros = {}) {
+  return buscarTodasPaginas(
+    (page, size) => listarChamadasPaginadas(routeId, { ...filtros, page, size }),
+    { tamanhoPagina: TAMANHO_PAGINA_CHAMADAS }
+  );
 }
 
 /**
@@ -33,6 +56,19 @@ export async function listarChamadas(routeId) {
  */
 export function registrarPresencas(attendanceId, presencas) {
   return apiCore.put(`/attendances/${attendanceId}/presences`, presencas);
+}
+
+/**
+ * POST /attendances/{id}/location — publica a última posição da van no Redis (TTL curto, sem histórico).
+ * @param {string} attendanceId
+ * @param {{ latitude: number, longitude: number, speedKmh?: number | null }} coords
+ */
+export function enviarLocalizacaoChamada(attendanceId, { latitude, longitude, speedKmh } = {}) {
+  return apiCore.post(`/attendances/${attendanceId}/location`, {
+    latitude,
+    longitude,
+    ...(Number.isFinite(speedKmh) && speedKmh >= 0 ? { speedKmh } : {}),
+  });
 }
 
 /** POST /attendances/{id}/finish */

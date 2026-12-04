@@ -10,19 +10,20 @@ import {
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { Input } from '../../components/Input';
-import { Button } from '../../components/Button';
-import { KeyboardScreen } from '../../components/KeyboardScreen';
-import { EstadoCarregamento } from '../../components/EstadoCarregamento';
-import { colors } from '../../constants/colors';
+import { Input } from '../../../components/Input';
+import { Button } from '../../../components/Button';
+import { BackHeader } from '../../../components/BackHeader';
+import { KeyboardScreen } from '../../../components/KeyboardScreen';
+import { EstadoCarregamento } from '../../../components/EstadoCarregamento';
+import { colors } from '../../../constants/colors';
 import {
   isValidEmail,
   isValidPhone,
   isRequired,
   isValidPlaca,
   isInRange,
-} from '../../utils/validators';
-import { maskPhone, maskPlaca } from '../../utils/formatters';
+} from '../../../utils/validators';
+import { maskPhone, maskPlaca } from '../../../utils/formatters';
 import {
   atualizarUsuario,
   buscarUsuario,
@@ -30,8 +31,8 @@ import {
   removerFotoUsuario,
   carregarFotoUsuario,
   descartarFotoTemporaria,
-} from '../../services/usuario';
-import { sair } from '../../services/auth';
+} from '../../../services/usuario';
+import { sair } from '../../../services/auth';
 
 export default function PerfilScreen() {
   const [usuario, setUsuario] = useState(null);
@@ -40,6 +41,7 @@ export default function PerfilScreen() {
   const [email, setEmail] = useState('');
   const [telefone, setTelefone] = useState('');
   const [telefoneSecundario, setTelefoneSecundario] = useState('');
+  const [chavePix, setChavePix] = useState('');
   const [veiculo, setVeiculo] = useState('');
   const [placa, setPlaca] = useState('');
   const [capacidade, setCapacidade] = useState('');
@@ -62,6 +64,7 @@ export default function PerfilScreen() {
     setEmail(dados.email ?? '');
     setTelefone(maskPhone(dados.primaryPhoneNumber ?? ''));
     setTelefoneSecundario(maskPhone(dados.secondaryPhoneNumber ?? ''));
+    setChavePix(dados.pixKey ?? '');
     setVeiculo(dados.transport?.model ?? '');
     setPlaca(maskPlaca(dados.transport?.licensePlate ?? ''));
     setCapacidade(
@@ -183,6 +186,9 @@ export default function PerfilScreen() {
     if (telefoneSecundario && !isValidPhone(telefoneSecundario)) {
       next.telefoneSecundario = 'Telefone inválido';
     }
+    if (chavePix.trim().length > 140) {
+      next.chavePix = 'Chave Pix deve ter no máximo 140 caracteres';
+    }
     if (!isRequired(veiculo)) next.veiculo = 'Modelo obrigatório';
     if (!isValidPlaca(placa)) next.placa = 'Placa inválida';
     if (!isRequired(capacidade) || !isInRange(capacidade, 1, 100)) {
@@ -199,6 +205,7 @@ export default function PerfilScreen() {
         email: email.trim(),
         primaryPhoneNumber: telefone.replace(/\D/g, ''),
         secondaryPhoneNumber: telefoneSecundario.replace(/\D/g, '') || null,
+        pixKey: chavePix.trim(),
         transport: {
           licensePlate: placa.replace(/[^A-Za-z0-9]/g, ''),
           model: veiculo.trim(),
@@ -235,11 +242,18 @@ export default function PerfilScreen() {
     router.replace('/login');
   };
 
+  const voltar = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(app)');
+    }
+  };
+
   if (!usuario) {
     return (
       <KeyboardScreen edges={['top']}>
-        <Text style={styles.eyebrow}>Conta</Text>
-        <Text style={styles.title}>Meu Perfil</Text>
+        <BackHeader title="Meu Perfil" subtitle="Dados do motorista e do veículo" onBack={voltar} />
         <EstadoCarregamento erro={erroCarregamento} onTentarNovamente={carregar} />
         <TouchableOpacity style={styles.logout} onPress={logout}>
           <Text style={styles.logoutText}>Sair da conta</Text>
@@ -250,9 +264,11 @@ export default function PerfilScreen() {
 
   return (
     <KeyboardScreen edges={['top']}>
-      <Text style={styles.eyebrow}>Conta</Text>
-      <Text style={styles.title}>Meu Perfil</Text>
-      <Text style={styles.subtitle}>Edite seus dados e a foto de perfil</Text>
+      <BackHeader
+        title="Meu Perfil"
+        subtitle="Edite seus dados, Pix, veículo e foto de perfil"
+        onBack={voltar}
+      />
 
       <View style={styles.avatarWrap}>
         <TouchableOpacity
@@ -325,6 +341,17 @@ export default function PerfilScreen() {
         error={errors.telefoneSecundario}
       />
       <Input
+        label="Chave Pix (para cobranças)"
+        placeholder="CPF, celular, e-mail ou chave aleatória"
+        value={chavePix}
+        onChangeText={setChavePix}
+        leftIcon="qr-code-outline"
+        autoCapitalize="none"
+        autoCorrect={false}
+        maxLength={140}
+        error={errors.chavePix}
+      />
+      <Input
         label="Modelo do veículo"
         value={veiculo}
         onChangeText={setVeiculo}
@@ -350,6 +377,25 @@ export default function PerfilScreen() {
       />
 
       <Button title="Salvar alterações" onPress={save} loading={loading} style={styles.save} />
+
+      <TouchableOpacity
+        style={styles.lembretesCard}
+        activeOpacity={0.85}
+        onPress={() => router.push('/(app)/perfil/lembretes')}
+        accessibilityRole="button"
+        accessibilityLabel="Abrir lembretes de manutenção e documentos do veículo"
+      >
+        <View style={styles.lembretesIcon}>
+          <Ionicons name="build-outline" size={20} color={colors.primary} />
+        </View>
+        <View style={styles.lembretesInfo}>
+          <Text style={styles.lembretesTitle}>Manutenção e Documentos</Text>
+          <Text style={styles.lembretesDesc}>
+            Troca de óleo, vistoria escolar DETRAN, licenciamento e CNH
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </TouchableOpacity>
 
       <TouchableOpacity style={styles.logout} onPress={logout}>
         <Text style={styles.logoutText}>Sair da conta</Text>
@@ -387,6 +433,28 @@ const styles = StyleSheet.create({
   },
   avatarHint: { marginTop: 10, fontSize: 13, color: colors.textMuted },
   save: { marginTop: 8, borderRadius: 14 },
+  lembretesCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 16,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    backgroundColor: colors.white,
+  },
+  lembretesIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lembretesInfo: { flex: 1 },
+  lembretesTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
+  lembretesDesc: { marginTop: 2, fontSize: 12, color: colors.textMuted },
   logout: { marginTop: 20, alignItems: 'center', paddingVertical: 12 },
   logoutText: { color: colors.error, fontWeight: '600' },
 });

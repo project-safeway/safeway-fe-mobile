@@ -50,6 +50,13 @@ export function periodoAtalho(atalho, base = new Date()) {
   };
 }
 
+/** Janela ISO (YYYY-MM-DD) cobrindo os últimos `quantidade` meses até o fim do mês atual. */
+export function periodoUltimosMeses(quantidade = 6, base = new Date()) {
+  const inicio = new Date(base.getFullYear(), base.getMonth() - (quantidade - 1), 1);
+  const fim = new Date(base.getFullYear(), base.getMonth() + 1, 0);
+  return { dataInicio: toISO(inicio), dataFim: toISO(fim) };
+}
+
 export const dentroDoPeriodo = (iso, { dataInicio, dataFim }) =>
   Boolean(iso) && (!dataInicio || iso >= dataInicio) && (!dataFim || iso <= dataFim);
 
@@ -103,4 +110,63 @@ export function composicaoDespesas(pagamentos) {
 export function tituloMensalidade(mensalidade, responsavel) {
   const primeiroNome = (mensalidade.nomeAluno || '').split(' ')[0];
   return responsavel ? `${responsavel} (${primeiroNome})` : mensalidade.nomeAluno || 'Aluno';
+}
+
+/**
+ * Resume mensalidades que vencem hoje e mensalidades em atraso para o card de alertas da Home.
+ * Também considera como atrasada qualquer PENDENTE com vencimento anterior à data atual.
+ * @param {{ status?: string, dataVencimento?: string, valorMensalidade?: number|string }[]} [mensalidades]
+ * @param {string} [dataHojeISO]
+ */
+export function resumirAlertasFinanceiros(mensalidades = [], dataHojeISO = hojeISO()) {
+  let vencemHoje = 0;
+  let emAtraso = 0;
+  let valorVencemHoje = 0;
+  let valorEmAtraso = 0;
+
+  for (const m of mensalidades || []) {
+    if (!m || m.status === 'PAGO' || m.status === 'CANCELADO') continue;
+    const valor = Number(m.valorMensalidade) || 0;
+    const atrasada =
+      m.status === 'ATRASADO' ||
+      (m.status === 'PENDENTE' && Boolean(m.dataVencimento) && m.dataVencimento < dataHojeISO);
+
+    if (atrasada) {
+      emAtraso += 1;
+      valorEmAtraso += valor;
+    } else if (m.status === 'PENDENTE' && m.dataVencimento === dataHojeISO) {
+      vencemHoje += 1;
+      valorVencemHoje += valor;
+    }
+  }
+
+  const totalAlertas = vencemHoje + emAtraso;
+  const valorTotal = valorVencemHoje + valorEmAtraso;
+
+  let resumo = null;
+  if (vencemHoje > 0 && emAtraso > 0) {
+    resumo = `${vencemHoje} ${vencemHoje === 1 ? 'mensalidade vence hoje' : 'mensalidades vencem hoje'} • ${emAtraso} em atraso`;
+  } else if (vencemHoje > 0) {
+    resumo = `${vencemHoje} ${vencemHoje === 1 ? 'mensalidade vence hoje' : 'mensalidades vencem hoje'}`;
+  } else if (emAtraso > 0) {
+    resumo = `${emAtraso} ${emAtraso === 1 ? 'mensalidade em atraso' : 'mensalidades em atraso'}`;
+  }
+
+  const filtroPadrao =
+    emAtraso > 0 && vencemHoje === 0
+      ? { status: 'ATRASADO', periodo: 'todos' }
+      : vencemHoje > 0 && emAtraso === 0
+        ? { status: 'PENDENTE', periodo: 'hoje' }
+        : { status: 'PENDENTE,ATRASADO', periodo: 'todos' };
+
+  return {
+    vencemHoje,
+    emAtraso,
+    totalAlertas,
+    valorVencemHoje,
+    valorEmAtraso,
+    valorTotal,
+    resumo,
+    filtroPadrao,
+  };
 }

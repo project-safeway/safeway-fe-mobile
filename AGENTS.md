@@ -12,7 +12,7 @@ App mobile do SafeWay para o **motorista de transporte escolar** (projeto integr
 - **Assistente (aba Assistente):** o motorista fala ou digita ("o Enzo entrou na van", "deixei a Valentina na escola", "tô parado no trânsito", "onde tem gasolina mais barata?"). A transcrição é feita no celular; o texto vai para a **safeway-ia-api** (Python), que grava presenças na API core e devolve ações: presença marcada, **rascunhos de mensagem** aos responsáveis (o app abre o WhatsApp com o texto; o envio final é do motorista) e **postos** com preço da ANP. A resposta é lida em voz alta (`expo-speech`, com botão de silenciar). Contrato: `../CONTRATO-IA.md` (fonte única; não mude sozinho).
 - **Estado atual: integrado ao back-end.** As telas chamam a API core (Java/Spring, porta 8080) e a API financeira (porta 8081) no IP do `API_HOST`, sem deploy. O assistente chama a ia-api em `IA_API_URL`; com ela vazia, responde com o mock (`services/iaMock.js`). `data/mock.js` fica no projeto como referência, mas nenhuma tela importa dele.
 - **Fonte da verdade:** telas e regras vêm do front-end web (`../front-end/src/pages/*.jsx`); **contrato de dados** vem dos DTOs do back-end (`../safeway-core-api/src/main/java/com/safeway/tech/api/dto`, `../safeway-financial-api`). O web legado usa a API antiga em português e não serve de contrato.
-- **Fora de escopo:** o fluxo de **pais/responsáveis foi vetado**. Não crie telas nem login para eles.
+- **Área do Responsável (`GUARDIAN`):** por decisão do usuário no P3, o app possui uma área dedicada e isolada em `app/(responsavel)/` (4 abas: Hoje, Frequência, Mensalidades, Perfil) + tela pública `app/convite.jsx` para aceite de convite. O login (`app/login.jsx`) redireciona automaticamente `DRIVER` → `/(app)` e `GUARDIAN` → `/(responsavel)` sem misturar contextos ou telas entre perfis.
 
 ## Tech stack
 
@@ -54,15 +54,18 @@ eas credentials                              # SHA-1 do keystore (Android > deve
 ```
 app/                         Rotas (Expo Router: cada arquivo é uma tela)
   _layout.jsx                Stack raiz + GestureHandlerRootView
-  index.jsx, login.jsx, register.jsx
-  (app)/                     Área logada
-    _layout.jsx              Tabs + FinanceiroProvider + ChamadaProvider
+  index.jsx, login.jsx, register.jsx, forgot-password.jsx, convite.jsx
+  (app)/                     Área logada do motorista (`DRIVER`)
+    _layout.jsx              Tabs + BarraRotaAtiva + FinanceiroProvider + ChamadaProvider
     index.jsx                Início
-    alunos/                  index (escolas colapsáveis), [id], cadastrar, escola-cadastrar, escola-editar/[id]
-    itinerarios/             index, cadastrar, editar/[id], historico/[id], rota/[id] (mapa + chamada)
-    assistente.jsx           Chat com IA (voz + texto, rascunhos de WhatsApp, postos, leitura em voz alta)
-    financeiro/              index (dashboard), mensalidades, despesas, despesa (criar/editar)
-    perfil.jsx
+    alunos/                  index (escolas colapsáveis), [id], cadastrar, editar/[id], responsavel-adicionar/[id], escola-cadastrar, escola-editar/[id]
+    itinerarios/             index, cadastrar, editar/[id], historico/[id], rota/[id] (mapa + chamada + modo direção)
+    assistente.jsx           Chat com IA (voz + texto, rascunhos de WhatsApp/despesa, briefing, postos, leitura em voz alta)
+    financeiro/              index (dashboard), mensalidades, mensalidade, despesas, despesa, lucratividade
+    perfil/                  index (dados/foto/Pix), lembretes (manutenção e documentos do veículo)
+  (responsavel)/             Área logada do responsável (`GUARDIAN`)
+    _layout.jsx              Tabs (Hoje, Frequência, Mensalidades, Perfil)
+    index.jsx, frequencia.jsx, mensalidades.jsx, perfil.jsx
 components/                  Button, Input, Select, Checkbox, Card, ScreenHeader, BackHeader,
                              KeyboardScreen, EscolaForm, EstadoCarregamento, charts/ (BarChart, DonutChart), financeiro/,
                              assistente/ (CartaoMensagem, CartaoPostos)

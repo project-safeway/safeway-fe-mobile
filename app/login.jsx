@@ -18,6 +18,8 @@ import { colors } from '../constants/colors';
 import { validateLoginForm } from '../utils/validators';
 import { useKeyboardBottomInset } from '../hooks/useKeyboardBottomInset';
 import { entrar } from '../services/auth';
+import { buscarUsuario } from '../services/usuario';
+import { extrairRoleDoJwt, rotaInicialPorPerfil } from '../utils/responsavel';
 
 export default function LoginScreen() {
   const scrollRef = useRef(null);
@@ -47,8 +49,17 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      await entrar(email.trim(), senha);
-      router.replace('/(app)');
+      const login = await entrar(email.trim(), senha);
+      let role = extrairRoleDoJwt(login?.accessToken);
+      if (!role) {
+        try {
+          const perfil = await buscarUsuario();
+          role = perfil?.role ?? null;
+        } catch {
+          // fallback para motorista
+        }
+      }
+      router.replace(rotaInicialPorPerfil(role));
     } catch (erro) {
       Alert.alert('Não foi possível entrar', erro.message);
     } finally {
@@ -131,7 +142,10 @@ export default function LoginScreen() {
               <View style={styles.divider} />
             </View>
             <Link href="/register" asChild>
-              <Button title="Criar uma nova conta" variant="outline" />
+              <Button title="Criar conta de motorista" variant="outline" />
+            </Link>
+            <Link href="/convite" asChild>
+              <Button title="Sou responsável (tenho convite)" variant="soft" />
             </Link>
           </View>
         </ScrollView>

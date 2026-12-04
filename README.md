@@ -206,18 +206,28 @@ cd android && ./gradlew signingReport
 
 ## Quando gerar um APK novo
 
-**Não precisa** gerar outro APK quando você muda telas, componentes, estilos, mocks, utils ou bibliotecas só de JavaScript. Basta o `npx expo start`.
+**Não precisa** gerar outro APK quando você muda telas, componentes, estilos, mocks, utils ou bibliotecas só de JavaScript:
+
+- Em desenvolvimento local, basta o `npx expo start`.
+- Em builds `preview` ou `production` já gerados com `expo-updates`, publique atualizações OTA diretamente pelo EAS Update:
+
+```bash
+eas update --channel preview --message "Descrição da melhoria"
+eas update --channel production --message "Descrição da correção"
+```
+
+Os canais (`development`, `preview` e `production`) estão configurados em `eas.json` com `runtimeVersion.policy: "appVersion"` em `app.config.js`. Sempre que mudar código nativo, incremente `version` em `app.config.js` e gere um novo build.
 
 **Precisa** gerar outro APK (`eas build --profile development --platform android`) quando você:
 
-- instala uma biblioteca com código nativo (`npx expo install ...` de câmera, mapas, SVG etc.);
+- instala uma biblioteca com código nativo (`npx expo install ...` de câmera, mapas, SVG, notificações, secure-store, updates etc.);
 - muda plugins, permissões, `package`, ícone ou splash no `app.config.js`;
 - troca a chave do Google Maps;
 - atualiza a versão do Expo SDK.
 
 Se você esquecer, o app costuma mostrar um erro do tipo `Cannot find native module ...`.
 
-> **APK novo necessário para o assistente:** entrou `expo-speech` (lê as respostas do assistente) e mudou o texto da permissão de localização. Num APK antigo o app **não quebra**: só não lê as respostas em voz alta.
+> **APK novo necessário para P4.2:** entraram `expo-notifications`, `expo-secure-store` e `expo-updates`. Num APK antigo o app **não quebra** (usa carregamento opcional seguro), mas só ativa push, sessão persistente criptografada e OTA após gerar um novo build EAS.
 
 ## Assistente por voz (IA)
 

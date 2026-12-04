@@ -32,7 +32,9 @@ export function CartaoMensagem({ rascunho, onEnviar, onSalvarEdicao, onDescartar
   return (
     <View style={[styles.cartao, descartado && styles.cartaoDescartado]}>
       <View style={styles.topo}>
-        <Ionicons name="logo-whatsapp" size={16} color={colors.whatsapp} />
+        <View style={styles.whatsIconBox}>
+          <Ionicons name="logo-whatsapp" size={15} color={colors.whatsapp} />
+        </View>
         <Text style={styles.motivo}>{MOTIVO[acao.motivo] ?? 'Mensagem pronta'}</Text>
         {status === 'aberto' ? (
           <Text style={[styles.selo, styles.seloAberto]}>Aberta no WhatsApp</Text>
@@ -87,7 +89,9 @@ export function CartaoMensagem({ rascunho, onEnviar, onSalvarEdicao, onDescartar
             accessibilityLabel={`Abrir WhatsApp para ${acao.responsavelNome}`}
           >
             <Ionicons name="logo-whatsapp" size={15} color={colors.white} />
-            <Text style={styles.botaoPrincipalTexto}>{status === 'aberto' ? 'Abrir de novo' : 'Enviar'}</Text>
+            <Text style={styles.botaoPrincipalTexto}>
+              {status === 'aberto' ? 'Abrir de novo' : 'Abrir no WhatsApp'}
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.botao} onPress={() => setEditando(true)}>
             <Ionicons name="create-outline" size={15} color={colors.text} />
@@ -108,12 +112,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 14,
-    padding: 12,
-    gap: 6,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.whatsapp,
+    borderRadius: 16,
+    padding: 14,
+    gap: 7,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
   cartaoDescartado: { opacity: 0.55 },
-  topo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  topo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  whatsIconBox: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    backgroundColor: colors.successBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   motivo: { flex: 1, fontSize: 12, fontWeight: '700', color: colors.textSecondary },
   selo: { fontSize: 10, fontWeight: '700', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   seloPendente: { backgroundColor: colors.warningBg, color: colors.warningText },

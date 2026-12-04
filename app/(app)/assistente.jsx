@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   FlatList,
+  ScrollView,
   TextInput,
   TouchableOpacity,
   KeyboardAvoidingView,
@@ -14,8 +15,11 @@ import {
   AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { BotaoAnimado, EntradaSuave, HaloPulso, OndasVoz, PontoPulsante } from '../../components/Animacoes';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { CartaoDespesa } from '../../components/assistente/CartaoDespesa';
 import { CartaoMensagem } from '../../components/assistente/CartaoMensagem';
 import { CartaoPostos } from '../../components/assistente/CartaoPostos';
 import { colors } from '../../constants/colors';
@@ -30,8 +34,16 @@ import {
   pedirPermissaoLocalizacao,
   statusPermissaoLocalizacao,
 } from '../../services/localizacao';
-import { interpretarConfirmacao, montarLinkWhatsApp } from '../../utils/mensagens';
+import { formatCurrency } from '../../utils/formatters';
+import {
+  interpretarConfirmacao,
+  interpretarConfirmacaoDespesa,
+  montarLinkWhatsApp,
+} from '../../utils/mensagens';
 import { infoPresenca } from '../../utils/presenca';
+
+const PROMPT_BRIEFING_DIA =
+  'Me dê o briefing do dia com minha rota, mensalidades vencendo hoje ou em atraso e o menor preço de gasolina.';
 
 let proximoId = 1;
 const novoId = () => String(proximoId++);
@@ -44,9 +56,15 @@ const rascunhosPendentes = (mensagens) =>
     (m.rascunhos || []).filter((r) => r.status === 'pendente').map((r) => ({ mensagemId: m.id, rascunho: r }))
   );
 
+const despesasPendentes = (mensagens) =>
+  mensagens.flatMap((m) =>
+    (m.despesas || []).filter((d) => d.status === 'pendente').map((d) => ({ mensagemId: m.id, despesa: d }))
+  );
+
 export default function AssistenteScreen() {
+  const { acionarVoz, briefing } = useLocalSearchParams();
   const { chamada, marcarPresenca } = useChamada();
-  const { mensalidades, pagamentos } = useFinanceiro();
+  const { mensalidades, pagamentos, criarPagamento } = useFinanceiro();
   const [mensagens, setMensagens] = useState([]);
   const [texto, setTexto] = useState('');
   const [carregando, setCarregando] = useState(false);
@@ -56,6 +74,8 @@ export default function AssistenteScreen() {
   const [voltouDoWhatsApp, setVoltouDoWhatsApp] = useState(false);
   const conversaIdRef = useRef(null);
   const listaRef = useRef(null);
+  const ultimoAcionamentoVozRef = useRef(null);
+  const ultimoBriefingRef = useRef(null);
   const mensagensRef = useRef(mensagens);
   mensagensRef.current = mensagens;
   const contextoRef = useRef(null);
@@ -85,6 +105,7 @@ export default function AssistenteScreen() {
 
   const contagem = chamada ? contarPresencas(chamada.presencas) : null;
   const pendentes = rascunhosPendentes(mensagens);
+  const pendentesDespesa = despesasPendentes(mensagens);
   const pendentesIds = new Set(pendentes.map((p) => p.rascunho.id));
   const proximoDaFila = voltouDoWhatsApp ? filaEnvio.find((id) => pendentesIds.has(id)) : null;
   const restantesNaFila = filaEnvio.filter((id) => pendentesIds.has(id)).length;
@@ -104,6 +125,26 @@ export default function AssistenteScreen() {
           : m
       )
     );
+
+  const atualizarDespesa = (mensagemId, despesaId, dados) =>
+    setMensagens((prev) =>
+      prev.map((m) =>
+        m.id === mensagemId
+          ? { ...m, despesas: m.despesas.map((d) => (d.id === despesaId ? { ...d, ...dados } : d)) }
+          : m
+      )
+    );
+
+  const salvarDespesa = async (mensagemId, despesa, { avisarPorVoz = false } = {}) => {
+    atualizarDespesa(mensagemId, despesa.id, { salvando: true });
+    const { valorPagamento, dataPagamento, descricao } = despesa.acao;
+    const ok = await criarPagamento({ valorPagamento, dataPagamento, descricao });
+    atualizarDespesa(mensagemId, despesa.id, { salvando: false, status: ok ? 'salva' : 'pendente' });
+    if (ok && avisarPorVoz) {
+      responderLocal(`Pronto! Salvei a despesa de ${formatCurrency(valorPagamento)} no financeiro.`);
+    }
+    return ok;
+  };
 
   /** Abre o WhatsApp com o texto pronto. O envio de fato é o motorista quem faz, lá dentro. */
   const abrirWhatsApp = async (mensagemId, rascunho) => {
@@ -152,8 +193,24 @@ export default function AssistenteScreen() {
     return ids.size;
   };
 
-  /** "pode mandar" / "cancela" logo depois de um rascunho: resolvido no app, sem ir para a IA. */
+  /** "pode mandar" / "pode salvar" / "cancela" logo depois de um rascunho: resolvido no app, sem ir para a IA. */
   const tratarConfirmacao = (falado) => {
+    const listaDespesas = despesasPendentes(mensagensRef.current);
+    if (listaDespesas.length) {
+      const decisaoDespesa = interpretarConfirmacaoDespesa(falado);
+      if (decisaoDespesa === 'DESCARTAR') {
+        const ultimo = listaDespesas[listaDespesas.length - 1];
+        atualizarDespesa(ultimo.mensagemId, ultimo.despesa.id, { status: 'descartado' });
+        responderLocal('Ok, descartei o lançamento da despesa.');
+        return true;
+      }
+      if (decisaoDespesa === 'SALVAR') {
+        const ultimo = listaDespesas[listaDespesas.length - 1];
+        salvarDespesa(ultimo.mensagemId, ultimo.despesa, { avisarPorVoz: true });
+        return true;
+      }
+    }
+
     const lista = rascunhosPendentes(mensagensRef.current);
     if (!lista.length) return false;
     const decisao = interpretarConfirmacao(falado);
@@ -207,9 +264,20 @@ export default function AssistenteScreen() {
       const rascunhos = resposta.acoes
         .filter((a) => a.tipo === 'ENVIAR_MENSAGEM_RESPONSAVEL')
         .map((acao) => ({ id: novoId(), acao, mensagem: acao.mensagem || '', status: 'pendente' }));
+      const despesas = resposta.acoes
+        .filter((a) => a.tipo === 'REGISTRAR_DESPESA')
+        .map((acao) => ({ id: novoId(), acao, status: 'pendente', salvando: false }));
       const postos = resposta.acoes.filter((a) => a.tipo === 'SUGERIR_POSTOS');
       adicionar(
-        novaMensagem({ autor: 'ia', texto: resposta.resposta, acoes: presencas, rascunhos, postos, itinerarioId })
+        novaMensagem({
+          autor: 'ia',
+          texto: resposta.resposta,
+          acoes: presencas,
+          rascunhos,
+          despesas,
+          postos,
+          itinerarioId,
+        })
       );
       leitura.falar(resposta.resposta);
     } catch (error) {
@@ -227,6 +295,28 @@ export default function AssistenteScreen() {
     onTextoFinal: (falado) => enviar(falado, 'voz'),
     palavrasEsperadas,
   });
+
+  useEffect(() => {
+    if (!acionarVoz || ultimoAcionamentoVozRef.current === acionarVoz) return;
+    ultimoAcionamentoVozRef.current = acionarVoz;
+    if (!voz.ouvindo && !carregando) {
+      Keyboard.dismiss();
+      leitura.parar();
+      voz.iniciar();
+    }
+  }, [acionarVoz, carregando, leitura, voz]);
+
+  useEffect(() => {
+    if (!briefing || ultimoBriefingRef.current === briefing) return;
+    ultimoBriefingRef.current = briefing;
+    if (!carregando) {
+      Keyboard.dismiss();
+      leitura.parar();
+      enviar(PROMPT_BRIEFING_DIA, 'texto');
+    }
+    // Dispara uma única vez por toque no atalho de Briefing do Dia.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [briefing]);
 
   const alternarMicrofone = () => {
     Keyboard.dismiss();
@@ -265,9 +355,13 @@ export default function AssistenteScreen() {
     ? [
         ...(chamada.alunos[0] ? [`${primeiroNome(chamada.alunos[0].nome)} entrou na van`] : []),
         'Tô parado no trânsito',
-        'Onde tem gasolina mais barata?',
+        'Abasteci 180 reais de gasolina hoje',
       ]
-    : ['Como está meu financeiro este mês?', 'Onde tem gasolina mais barata?', 'Quem ainda não pagou?'];
+    : [
+        'Me dê o briefing do dia',
+        'Abasteci 180 reais de gasolina hoje no Posto Ipiranga',
+        'Onde tem gasolina mais barata?',
+      ];
 
   const temTexto = texto.trim().length > 0;
   const ocupado = carregando && !voz.ouvindo;
@@ -334,10 +428,10 @@ export default function AssistenteScreen() {
 
   const renderMensagem = ({ item }) => {
     const doMotorista = item.autor === 'motorista';
-    const temCartoes = item.rascunhos?.length || item.postos?.length;
+    const temCartoes = item.rascunhos?.length || item.despesas?.length || item.postos?.length;
 
     return (
-      <View style={styles.bloco}>
+      <EntradaSuave duracao={200} distancia={8} style={styles.bloco}>
         <View style={[styles.linha, doMotorista && styles.linhaMotorista]}>
           {doMotorista ? null : (
             <View style={styles.avatar}>
@@ -364,10 +458,30 @@ export default function AssistenteScreen() {
         {temCartoes ? (
           <View style={styles.cartoesRecuo}>
             {item.rascunhos?.length ? renderRascunhos(item) : null}
+            {item.despesas?.length ? (
+              <View style={styles.cartoes}>
+                {item.despesas.map((despesa) => (
+                  <CartaoDespesa
+                    key={despesa.id}
+                    rascunho={despesa}
+                    onSalvar={() => salvarDespesa(item.id, despesa)}
+                    onEditar={(acaoAtualizada) =>
+                      atualizarDespesa(item.id, despesa.id, {
+                        acao: { ...despesa.acao, ...acaoAtualizada },
+                      })
+                    }
+                    onDescartar={() => atualizarDespesa(item.id, despesa.id, { status: 'descartado' })}
+                  />
+                ))}
+                <Text style={styles.avisoEnvio}>
+                  Nada é salvo automaticamente: diga "pode salvar" ou toque em Salvar para registrar no financeiro.
+                </Text>
+              </View>
+            ) : null}
             {item.postos?.map((acao, indice) => <CartaoPostos key={indice} acao={acao} />)}
           </View>
         ) : null}
-      </View>
+      </EntradaSuave>
     );
   };
 
@@ -379,9 +493,19 @@ export default function AssistenteScreen() {
         <View style={styles.topo}>
           <ScreenHeader
             eyebrow="Assistente SafeWay"
-            title="Fale com a IA"
+            title="Copiloto por Voz"
             right={
               <View style={styles.topoAcoes}>
+                <TouchableOpacity
+                  style={styles.briefingBtn}
+                  onPress={() => enviar(PROMPT_BRIEFING_DIA, 'texto')}
+                  disabled={carregando}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ouvir briefing do dia"
+                >
+                  <Ionicons name="sunny-outline" size={16} color={colors.primary} />
+                  <Text style={styles.novaConversaTexto}>Briefing</Text>
+                </TouchableOpacity>
                 {leitura.disponivel ? (
                   <TouchableOpacity
                     style={styles.botaoTopo}
@@ -404,19 +528,32 @@ export default function AssistenteScreen() {
               </View>
             }
           />
-          <View style={[styles.rota, chamada && styles.rotaAtiva]}>
-            <Ionicons
-              name={chamada ? 'bus' : 'bus-outline'}
-              size={18}
-              color={chamada ? colors.success : colors.textMuted}
-            />
-            <Text style={styles.rotaTexto} numberOfLines={2}>
-              {chamada
-                ? `${chamada.nomeItinerario} em andamento · ${contagem.aBordo}/${contagem.total} na van` +
-                  (contagem.entregues ? ` · ${contagem.entregues} entregues` : '')
-                : 'Nenhuma rota em andamento. Inicie uma rota para registrar presenças por voz.'}
-            </Text>
-          </View>
+          {chamada ? (
+            <TouchableOpacity
+              style={[styles.rota, styles.rotaAtiva]}
+              activeOpacity={0.8}
+              onPress={() =>
+                router.push({ pathname: '/(app)/itinerarios/rota/[id]', params: { id: chamada.itinerarioId } })
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`Voltar para rota ${chamada.nomeItinerario}`}
+            >
+              <PontoPulsante cor={colors.success} tamanho={7} />
+              <Ionicons name="bus" size={17} color={colors.success} />
+              <Text style={styles.rotaTexto} numberOfLines={2}>
+                {`${chamada.nomeItinerario} em andamento · ${contagem.aBordo}/${contagem.total} na van` +
+                  (contagem.entregues ? ` · ${contagem.entregues} entregues` : '')}
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.successAlt} />
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.rota}>
+              <Ionicons name="bus-outline" size={18} color={colors.textMuted} />
+              <Text style={styles.rotaTexto} numberOfLines={2}>
+                Nenhuma rota em andamento. Inicie uma rota para registrar presenças por voz.
+              </Text>
+            </View>
+          )}
           {mostrarAvisoLocal ? (
             <View style={styles.avisoLocal}>
               <Ionicons name="location-outline" size={18} color={colors.info} />
@@ -508,41 +645,70 @@ export default function AssistenteScreen() {
 
         {voz.ouvindo ? (
           <View style={styles.ouvindo}>
-            <View style={styles.ouvindoPonto} />
+            <OndasVoz ativo cor={colors.error} />
             <Text style={styles.ouvindoTexto} numberOfLines={3}>
-              {voz.textoParcial || (pendentes.length ? 'Ouvindo… diga "pode mandar" ou "cancela"' : 'Ouvindo… pode falar')}
+              {voz.textoParcial ||
+                (pendentesDespesa.length
+                  ? 'Ouvindo… diga "pode salvar" ou "cancela"'
+                  : pendentes.length
+                    ? 'Ouvindo… diga "pode mandar" ou "cancela"'
+                    : 'Ouvindo… pode falar')}
             </Text>
           </View>
         ) : null}
         {voz.erro && !voz.ouvindo ? <Text style={styles.erroVoz}>{voz.erro}</Text> : null}
+
+        {mensagens.length > 0 && !voz.ouvindo ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipsComposer}
+            style={styles.chipsComposerScroll}
+            keyboardShouldPersistTaps="handled"
+          >
+            {sugestoes.map((sugestao) => (
+              <TouchableOpacity
+                key={sugestao}
+                style={styles.chipComposer}
+                onPress={() => enviar(sugestao, 'texto')}
+                disabled={ocupado}
+              >
+                <Text style={styles.chipComposerTexto}>{sugestao}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        ) : null}
 
         <View style={styles.composer}>
           <TextInput
             style={styles.input}
             value={texto}
             onChangeText={setTexto}
-            placeholder={voz.ouvindo ? 'Ouvindo…' : 'Digite uma mensagem'}
+            placeholder={voz.ouvindo ? 'Ouvindo…' : 'Digite ou toque para falar…'}
             placeholderTextColor={colors.textMuted}
             multiline
             maxLength={500}
             editable={!voz.ouvindo}
           />
-          <TouchableOpacity
-            style={[
-              styles.botao,
-              voz.ouvindo && styles.botaoOuvindo,
-              ocupado && styles.botaoDesabilitado,
-            ]}
-            onPress={temTexto ? () => enviar(texto, 'texto') : alternarMicrofone}
-            disabled={ocupado}
-            accessibilityLabel={temTexto ? 'Enviar' : voz.ouvindo ? 'Parar de ouvir' : 'Falar'}
-          >
-            <Ionicons
-              name={temTexto ? 'send' : voz.ouvindo ? 'stop' : 'mic'}
-              size={temTexto ? 20 : 24}
-              color={colors.white}
-            />
-          </TouchableOpacity>
+          <HaloPulso ativo={voz.ouvindo} cor={voz.ouvindo ? colors.errorBg : colors.primaryHalo}>
+            <BotaoAnimado
+              escalaAtiva={0.91}
+              contentStyle={[
+                styles.botao,
+                voz.ouvindo && styles.botaoOuvindo,
+                ocupado && styles.botaoDesabilitado,
+              ]}
+              onPress={temTexto ? () => enviar(texto, 'texto') : alternarMicrofone}
+              disabled={ocupado}
+              accessibilityLabel={temTexto ? 'Enviar' : voz.ouvindo ? 'Parar de ouvir' : 'Falar'}
+            >
+              <Ionicons
+                name={temTexto ? 'send' : voz.ouvindo ? 'stop' : 'mic'}
+                size={temTexto ? 20 : 24}
+                color={colors.white}
+              />
+            </BotaoAnimado>
+          </HaloPulso>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -575,6 +741,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
+  briefingBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    backgroundColor: colors.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
   novaConversaTexto: { color: colors.primary, fontWeight: '700', fontSize: 13 },
   rota: {
     flexDirection: 'row',
@@ -590,7 +767,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   rotaAtiva: { backgroundColor: colors.successSoft, borderColor: colors.successBg },
-  rotaTexto: { flex: 1, fontSize: 13, color: colors.textSecondary },
+  rotaLiveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },
+  rotaTexto: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.textSecondary },
   avisoLocal: {
     flexDirection: 'row',
     gap: 8,
@@ -728,22 +906,39 @@ const styles = StyleSheet.create({
   ouvindoPonto: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.error },
   ouvindoTexto: { flex: 1, fontSize: 14, color: colors.text },
   erroVoz: { marginHorizontal: 20, marginBottom: 8, fontSize: 13, color: colors.error },
+  chipsComposerScroll: { maxHeight: 42 },
+  chipsComposer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingBottom: 8,
+  },
+  chipComposer: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  chipComposerTexto: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
   composer: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 10,
-    paddingBottom: 10,
+    paddingBottom: 14,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    backgroundColor: colors.background,
+    backgroundColor: colors.white,
   },
   input: {
     flex: 1,
     minHeight: 48,
     maxHeight: 120,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 24,
@@ -753,6 +948,14 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
   },
+  botaoHalo: {
+    padding: 4,
+    borderRadius: 30,
+    backgroundColor: colors.primaryHalo,
+  },
+  botaoHaloOuvindo: {
+    backgroundColor: colors.errorBg,
+  },
   botao: {
     width: 48,
     height: 48,
@@ -760,6 +963,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: colors.primaryDark,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
   },
   botaoOuvindo: { backgroundColor: colors.error },
   botaoDesabilitado: { opacity: 0.5 },

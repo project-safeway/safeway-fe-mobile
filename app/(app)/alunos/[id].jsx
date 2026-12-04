@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Alert, Share, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../../../components/Button';
@@ -14,8 +14,10 @@ import {
   definirResponsavelPrincipal,
   desvincularResponsavel,
 } from '../../../services/alunos';
+import { criarConviteResponsavel } from '../../../services/responsavel';
 import { formatCurrency, formatDate, formatEndereco, formatPhone } from '../../../utils/formatters';
 import { montarPayloadsDefinirPrincipal, responsavelPrincipal } from '../../../utils/alunoForm';
+import { montarMensagemConvite } from '../../../utils/responsavel';
 
 function InfoItem({ label, value }) {
   return (
@@ -30,6 +32,7 @@ export default function AlunoDetalheScreen() {
   const { id } = useLocalSearchParams();
   const { dados: aluno, erro, recarregar } = useCarregar(() => buscarAluno(id), [id]);
   const [alterandoPrincipalId, setAlterandoPrincipalId] = useState(null);
+  const [gerandoConvite, setGerandoConvite] = useState(false);
 
   if (!aluno) {
     return (
@@ -79,6 +82,25 @@ export default function AlunoDetalheScreen() {
     );
   };
 
+  const gerarConviteApp = async () => {
+    setGerandoConvite(true);
+    try {
+      const convite = await criarConviteResponsavel({
+        studentId: aluno.id,
+        guardianId: principalAtual?.id,
+      });
+      const mensagem = montarMensagemConvite({
+        nomeAluno: aluno.name,
+        token: convite.token,
+      });
+      await Share.share({ title: `Convite SafeWay — ${aluno.name}`, message: mensagem });
+    } catch (e) {
+      Alert.alert('Não foi possível gerar o convite', e.message);
+    } finally {
+      setGerandoConvite(false);
+    }
+  };
+
   return (
     <KeyboardScreen>
       <BackHeader
@@ -91,6 +113,14 @@ export default function AlunoDetalheScreen() {
         title="Editar Cadastro"
         variant="outline"
         onPress={() => router.push(`/(app)/alunos/editar/${aluno.id}`)}
+        style={styles.editBtn}
+      />
+
+      <Button
+        title="Convidar responsável para o App"
+        variant="soft"
+        onPress={gerarConviteApp}
+        loading={gerandoConvite}
         style={styles.editBtn}
       />
 

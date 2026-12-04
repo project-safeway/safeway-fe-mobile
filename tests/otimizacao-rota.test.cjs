@@ -91,7 +91,7 @@ test('monta RouteRequest para TO_SCHOOL usando GPS como inicio e escola como des
   assert.equal(res.erro, undefined);
   assert.deepEqual(res.payload.vehicle, {
     id: 'route-1',
-    intialLocation: { lat: -23.61, lng: -46.55 },
+    initialLocation: { lat: -23.61, lng: -46.55 },
     finalLocation: { lat: -23.6368, lng: -46.5542 },
   });
   assert.equal(res.payload.mustOptimizeOrder, true);
@@ -111,7 +111,7 @@ test('monta RouteRequest para FROM_SCHOOL iniciando na escola', async () => {
     )
   );
 
-  assert.deepEqual(res.payload.vehicle.intialLocation, { lat: -23.6368, lng: -46.5542 });
+  assert.deepEqual(res.payload.vehicle.initialLocation, { lat: -23.6368, lng: -46.5542 });
   assert.deepEqual(res.payload.vehicle.finalLocation, { lat: -23.62, lng: -46.56 });
 });
 

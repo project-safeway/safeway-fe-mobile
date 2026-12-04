@@ -45,9 +45,37 @@ async function carregarAuth(respostas = []) {
   });
   await api.evaluate();
 
+  const pushToken = new vm.SourceTextModule(ler('pushToken.js'), { context });
+  await pushToken.link((nome) => {
+    if (nome === './api') return api;
+    throw new Error(`Import inesperado em pushToken.js: ${nome}`);
+  });
+  await pushToken.evaluate();
+
+  const sessaoSegura = new vm.SyntheticModule(
+    ['carregarSessaoSegura', 'limparSessaoSegura', 'salvarSessaoSegura'],
+    function () {
+      this.setExport('carregarSessaoSegura', async () => ({ accessToken: null, refreshToken: null }));
+      this.setExport('limparSessaoSegura', async () => true);
+      this.setExport('salvarSessaoSegura', async () => true);
+    },
+    { context }
+  );
+  const responsavel = new vm.SyntheticModule(
+    ['extrairRoleDoJwt', 'tokenJwtExpirado'],
+    function () {
+      this.setExport('extrairRoleDoJwt', () => null);
+      this.setExport('tokenJwtExpirado', () => true);
+    },
+    { context }
+  );
+
   const auth = new vm.SourceTextModule(ler('auth.js'), { context });
   await auth.link((nome) => {
     if (nome === './api') return api;
+    if (nome === './pushToken') return pushToken;
+    if (nome === './sessaoSegura') return sessaoSegura;
+    if (nome === '../utils/responsavel') return responsavel;
     throw new Error(`Import inesperado em auth.js: ${nome}`);
   });
   await auth.evaluate();

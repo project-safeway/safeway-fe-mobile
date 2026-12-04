@@ -1,5 +1,5 @@
-import { forwardRef } from 'react';
-import { TouchableOpacity, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { forwardRef, useRef } from 'react';
+import { Animated, Pressable, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors } from '../constants/colors';
 
 /**
@@ -25,36 +25,49 @@ export const Button = forwardRef(function Button(
   const isOutline = variant === 'outline';
   const isSoft = variant === 'soft';
   const isDisabled = disabled || loading;
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const animar = (toValue) => {
+    Animated.spring(scale, {
+      toValue,
+      useNativeDriver: true,
+      speed: 38,
+      bounciness: 6,
+    }).start();
+  };
 
   return (
-    <TouchableOpacity
-      ref={ref}
-      style={[
-        styles.base,
-        variant === 'primary' && styles.primary,
-        isOutline && styles.outline,
-        isSoft && styles.soft,
-        isDisabled && styles.disabled,
-        style,
-      ]}
-      onPress={onPress}
-      disabled={isDisabled}
-      activeOpacity={0.85}
-    >
-      {loading ? (
-        <ActivityIndicator color={isOutline || isSoft ? colors.primary : colors.white} />
-      ) : (
-        <Text
-          style={[
-            styles.text,
-            isOutline && styles.textOutline,
-            isSoft && styles.textSoft,
-          ]}
-        >
-          {title}
-        </Text>
-      )}
-    </TouchableOpacity>
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Pressable
+        ref={ref}
+        style={[
+          styles.base,
+          variant === 'primary' && styles.primary,
+          isOutline && styles.outline,
+          isSoft && styles.soft,
+          isDisabled && styles.disabled,
+          style,
+        ]}
+        onPress={onPress}
+        onPressIn={() => !isDisabled && animar(0.97)}
+        onPressOut={() => animar(1)}
+        disabled={isDisabled}
+      >
+        {loading ? (
+          <ActivityIndicator color={isOutline || isSoft ? colors.primary : colors.white} />
+        ) : (
+          <Text
+            style={[
+              styles.text,
+              isOutline && styles.textOutline,
+              isSoft && styles.textSoft,
+            ]}
+          >
+            {title}
+          </Text>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 });
 
