@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BackHeader } from '../../../../components/BackHeader';
 import { Button } from '../../../../components/Button';
 import { Card } from '../../../../components/Card';
@@ -30,13 +31,17 @@ async function carregarDados(studentId) {
 }
 
 export default function AdicionarResponsavelScreen() {
+  const { t } = useTranslation('alunos');
   const { id } = useLocalSearchParams();
   const { dados, erro, recarregar } = useCarregar(() => carregarDados(id), [id]);
 
   if (!dados) {
     return (
       <KeyboardScreen>
-        <BackHeader title="Adicionar Responsável" subtitle="Vincule ou cadastre um responsável" />
+        <BackHeader
+          title={t('adicionarResponsavel.titulo')}
+          subtitle={t('adicionarResponsavel.subtitulo')}
+        />
         <EstadoCarregamento erro={erro} onTentarNovamente={recarregar} />
       </KeyboardScreen>
     );
@@ -46,6 +51,7 @@ export default function AdicionarResponsavelScreen() {
 }
 
 function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
+  const { t } = useTranslation('alunos');
   const disponiveis = useMemo(
     () => responsaveisDisponiveisParaVincular(todosResponsaveis, aluno.guardians),
     [todosResponsaveis, aluno.guardians]
@@ -77,12 +83,12 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
     try {
       await vincularResponsavel(aluno.id, guardian.id);
       Alert.alert(
-        'Responsável vinculado',
-        `${guardian.name} agora está vinculado(a) a ${aluno.name}.`,
-        [{ text: 'OK', onPress: () => router.back() }]
+        t('adicionarResponsavel.vinculadoTitulo'),
+        t('adicionarResponsavel.vinculadoMensagem', { responsavel: guardian.name, aluno: aluno.name }),
+        [{ text: t('comum:acoes.ok'), onPress: () => router.back() }]
       );
     } catch (e) {
-      Alert.alert('Não foi possível vincular', e.message);
+      Alert.alert(t('adicionarResponsavel.erroVincularTitulo'), e.message);
     } finally {
       setVinculandoId(null);
     }
@@ -103,11 +109,11 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
         },
       });
       await criarEVincularResponsavel(aluno.id, payload);
-      Alert.alert('Responsável adicionado', 'Responsável cadastrado e vinculado ao aluno!', [
-        { text: 'OK', onPress: () => router.back() },
+      Alert.alert(t('adicionarResponsavel.adicionadoTitulo'), t('adicionarResponsavel.adicionadoMensagem'), [
+        { text: t('comum:acoes.ok'), onPress: () => router.back() },
       ]);
     } catch (e) {
-      Alert.alert('Não foi possível cadastrar', e.message);
+      Alert.alert(t('adicionarResponsavel.erroCadastrarTitulo'), e.message);
     } finally {
       setSalvando(false);
     }
@@ -116,8 +122,8 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
   return (
     <KeyboardScreen>
       <BackHeader
-        title="Adicionar Responsável"
-        subtitle={`Aluno: ${aluno.name}`}
+        title={t('adicionarResponsavel.titulo')}
+        subtitle={t('adicionarResponsavel.subtituloAluno', { nome: aluno.name })}
       />
 
       <View style={styles.tabs}>
@@ -131,7 +137,7 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
             color={aba === 'existente' ? colors.white : colors.textSecondary}
           />
           <Text style={[styles.tabText, aba === 'existente' && styles.tabTextAtiva]}>
-            Vincular existente ({disponiveis.length})
+            {t('adicionarResponsavel.abaExistente', { total: disponiveis.length })}
           </Text>
         </TouchableOpacity>
 
@@ -144,7 +150,9 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
             size={16}
             color={aba === 'novo' ? colors.white : colors.textSecondary}
           />
-          <Text style={[styles.tabText, aba === 'novo' && styles.tabTextAtiva]}>Cadastrar novo</Text>
+          <Text style={[styles.tabText, aba === 'novo' && styles.tabTextAtiva]}>
+            {t('adicionarResponsavel.abaNovo')}
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -152,17 +160,19 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
         disponiveis.length === 0 ? (
           <Card style={styles.emptyCard}>
             <Ionicons name="people-outline" size={38} color={colors.border} />
-            <Text style={styles.emptyTitle}>Nenhum responsável disponível para vincular</Text>
-            <Text style={styles.emptyText}>
-              Todos os responsáveis cadastrados já estão vinculados a este aluno. Cadastre um novo responsável.
-            </Text>
-            <Button title="Cadastrar Novo Responsável" onPress={() => setAba('novo')} style={styles.emptyBtn} />
+            <Text style={styles.emptyTitle}>{t('adicionarResponsavel.semDisponiveisTitulo')}</Text>
+            <Text style={styles.emptyText}>{t('adicionarResponsavel.semDisponiveisTexto')}</Text>
+            <Button
+              title={t('adicionarResponsavel.cadastrarNovo')}
+              onPress={() => setAba('novo')}
+              style={styles.emptyBtn}
+            />
           </Card>
         ) : (
           <>
             <Input
-              label="Buscar responsável"
-              placeholder="Nome ou telefone..."
+              label={t('adicionarResponsavel.buscar')}
+              placeholder={t('adicionarResponsavel.buscarPlaceholder')}
               value={busca}
               onChangeText={setBusca}
               leftIcon="search-outline"
@@ -170,7 +180,7 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
 
             {filtrados.length === 0 ? (
               <Card style={styles.emptyCard}>
-                <Text style={styles.emptyText}>Nenhum responsável encontrado com essa busca.</Text>
+                <Text style={styles.emptyText}>{t('adicionarResponsavel.nenhumEncontrado')}</Text>
               </Card>
             ) : (
               filtrados.map((g) => (
@@ -187,7 +197,7 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
                     ) : null}
                   </View>
                   <Button
-                    title="Vincular"
+                    title={t('adicionarResponsavel.vincular')}
                     variant="soft"
                     loading={vinculandoId === g.id}
                     disabled={Boolean(vinculandoId) && vinculandoId !== g.id}
@@ -203,14 +213,14 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
         <>
           <Card>
             <Input
-              label="Nome *"
-              placeholder="Nome completo"
+              label={t('campos.nome')}
+              placeholder={t('campos.nomePlaceholder')}
               value={responsavel.nome}
               onChangeText={(v) => setResp('nome', v.slice(0, 45))}
               error={errors.nome}
             />
             <Input
-              label="Telefone *"
+              label={t('campos.telefone')}
               placeholder="(11) 99999-9999"
               value={responsavel.tel1}
               onChangeText={(v) => setResp('tel1', maskPhone(v))}
@@ -218,7 +228,7 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
               error={errors.tel1}
             />
             <Input
-              label="Telefone secundário"
+              label={t('campos.telefoneSecundario')}
               placeholder="(11) 99999-9999"
               value={responsavel.tel2}
               onChangeText={(v) => setResp('tel2', maskPhone(v))}
@@ -226,8 +236,8 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
               error={errors.tel2}
             />
             <Input
-              label="E-mail"
-              placeholder="email@exemplo.com"
+              label={t('campos.email')}
+              placeholder={t('campos.emailPlaceholder')}
               value={responsavel.email}
               onChangeText={(v) => setResp('email', v)}
               keyboardType="email-address"
@@ -235,7 +245,7 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
               error={errors.email}
             />
             <Input
-              label="CEP *"
+              label={t('campos.cep')}
               placeholder="00000-000"
               value={responsavel.endereco.cep}
               onChangeText={(v) => setEnd('cep', maskCEP(v))}
@@ -243,41 +253,41 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
               error={errors.cep}
             />
             <Input
-              label="Logradouro *"
-              placeholder="Rua / Avenida"
+              label={t('campos.logradouro')}
+              placeholder={t('campos.logradouroPlaceholder')}
               value={responsavel.endereco.logradouro}
               onChangeText={(v) => setEnd('logradouro', v)}
               error={errors.logradouro}
             />
             <Input
-              label="Número *"
+              label={t('campos.numero')}
               placeholder="123"
               value={responsavel.endereco.numero}
               onChangeText={(v) => setEnd('numero', v.slice(0, 10))}
               error={errors.numero}
             />
             <Input
-              label="Complemento"
-              placeholder="Apartamento, bloco..."
+              label={t('campos.complemento')}
+              placeholder={t('campos.complementoPlaceholder')}
               value={responsavel.endereco.complemento}
               onChangeText={(v) => setEnd('complemento', v)}
             />
             <Input
-              label="Bairro *"
-              placeholder="Bairro"
+              label={t('campos.bairro')}
+              placeholder={t('campos.bairroPlaceholder')}
               value={responsavel.endereco.bairro}
               onChangeText={(v) => setEnd('bairro', v)}
               error={errors.bairro}
             />
             <Input
-              label="Cidade *"
-              placeholder="Cidade"
+              label={t('campos.cidade')}
+              placeholder={t('campos.cidadePlaceholder')}
               value={responsavel.endereco.cidade}
               onChangeText={(v) => setEnd('cidade', v)}
               error={errors.cidade}
             />
             <Input
-              label="UF *"
+              label={t('campos.uf')}
               placeholder="SP"
               value={responsavel.endereco.uf}
               onChangeText={(v) => setEnd('uf', v.toUpperCase().slice(0, 2))}
@@ -287,9 +297,14 @@ function ConteudoAdicionarResponsavel({ aluno, todosResponsaveis }) {
           </Card>
 
           <View style={styles.actions}>
-            <Button title="Cancelar" variant="outline" onPress={() => router.back()} style={styles.actionBtn} />
             <Button
-              title="Cadastrar e Vincular"
+              title={t('comum:acoes.cancelar')}
+              variant="outline"
+              onPress={() => router.back()}
+              style={styles.actionBtn}
+            />
+            <Button
+              title={t('adicionarResponsavel.cadastrarEVincular')}
               onPress={cadastrarNovo}
               loading={salvando}
               style={styles.actionBtn}

@@ -1,3 +1,4 @@
+import { t } from '../i18n/traduzir';
 import { reindexTrajeto } from './trajeto';
 
 /**
@@ -33,13 +34,15 @@ export function montarRequisicaoOtimizacao(
   { tipoViagem = 'TO_SCHOOL', veiculoId = 'vehicle-1', localizacaoAtual = null } = {}
 ) {
   if (trajeto.length < 2) {
-    return { erro: 'Adicione pelo menos 2 paradas no trajeto para otimizar a rota.' };
+    return { erro: t('itinerarios:otimizacao.minimoParadas') };
   }
 
   const semCoordenada = [];
   const pontos = trajeto.map((parada, index) => {
     const location = coordenadaDaParada(parada);
-    if (!location) semCoordenada.push(parada.nome || `Parada ${index + 1}`);
+    if (!location) {
+      semCoordenada.push(parada.nome || t('itinerarios:otimizacao.paradaNumero', { numero: index + 1 }));
+    }
     return {
       parada,
       stopPoint: {
@@ -52,7 +55,7 @@ export function montarRequisicaoOtimizacao(
 
   if (semCoordenada.length > 0) {
     return {
-      erro: `As seguintes paradas estão sem coordenadas de endereço: ${semCoordenada.join(', ')}.`,
+      erro: t('itinerarios:otimizacao.semCoordenadas', { paradas: semCoordenada.join(', ') }),
       paradasSemCoordenada: semCoordenada,
     };
   }

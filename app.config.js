@@ -1,4 +1,4 @@
-const EAS_PROJECT_ID = '2b22f798-bcaf-477f-8f48-c6b74a3a9f76';
+const EAS_PROJECT_ID = '26162c75-f262-40cd-8657-ddcb2691795a';
 
 const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
 const googleAndroidCertSha1 = process.env.GOOGLE_ANDROID_CERT_SHA1?.replace(/:/g, '').trim();
@@ -12,8 +12,8 @@ const apiHost = process.env.API_HOST?.trim()
 module.exports = {
   expo: {
     name: 'SafeWay',
-    slug: 'safeway-fe-mobile',
-    owner: 'safewaysptech',
+    slug: 'safeway-mobile',
+    owner: 'gustavosptechs-team',
     version: '1.0.0',
     runtimeVersion: {
       policy: 'appVersion',
@@ -84,6 +84,7 @@ module.exports = {
         },
       ],
       'expo-secure-store',
+      'expo-localization',
       ...(googleMapsApiKey
         ? [['react-native-maps', { androidGoogleMapsApiKey: googleMapsApiKey }]]
         : []),

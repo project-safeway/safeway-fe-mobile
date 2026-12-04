@@ -17,6 +17,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BackHeader } from '../../../components/BackHeader';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
@@ -46,6 +47,7 @@ async function carregarConvitesEAlunos() {
 }
 
 export default function ConvitesMotoristaScreen() {
+  const { t } = useTranslation('alunos');
   const insets = useSafeAreaInsets();
   const { dados, setDados, erro, recarregar } = useCarregar(carregarConvitesEAlunos);
   const [gerando, setGerando] = useState(false);
@@ -86,7 +88,7 @@ export default function ConvitesMotoristaScreen() {
       setUltimoConvite(convite);
       await compartilharConvite(convite);
     } catch (e) {
-      Alert.alert('Não foi possível gerar o convite', e.message);
+      Alert.alert(t('convites.erroGerarTitulo'), e.message);
     } finally {
       setGerando(false);
     }
@@ -120,14 +122,14 @@ export default function ConvitesMotoristaScreen() {
       preRegistrationGuardianId: preCadastroId,
     });
     if (validacao) {
-      Alert.alert('Selecione ao menos um aluno', validacao);
+      Alert.alert(t('convites.selecioneAlunoTitulo'), validacao);
       return;
     }
 
     setAprovando(true);
     try {
       await aprovarConvitePendente(alvo.invitationId, payload);
-      const nome = alvo.guardian?.name || 'Responsável';
+      const nome = alvo.guardian?.name || t('convites.responsavelPadrao');
       setDados((prev) =>
         prev
           ? {
@@ -140,12 +142,12 @@ export default function ConvitesMotoristaScreen() {
       setSelecionados([]);
       setPreCadastroId(null);
       Alert.alert(
-        'Vínculo aprovado!',
-        `${nome} agora tem acesso ao acompanhamento dos alunos selecionados no app.`
+        t('convites.aprovadoTitulo'),
+        t('convites.aprovadoMensagem', { nome })
       );
       recarregar();
     } catch (e) {
-      Alert.alert('Não foi possível aprovar', e.message);
+      Alert.alert(t('convites.erroAprovarTitulo'), e.message);
     } finally {
       setAprovando(false);
     }
@@ -154,8 +156,8 @@ export default function ConvitesMotoristaScreen() {
   const header = (
     <>
       <BackHeader
-        title="Convites e Aprovações"
-        subtitle="Compartilhe um link no grupo e aprove os responsáveis"
+        title={t('convites.titulo')}
+        subtitle={t('convites.subtitulo')}
         onBack={() => router.back()}
       />
 
@@ -165,15 +167,13 @@ export default function ConvitesMotoristaScreen() {
             <Ionicons name="people-outline" size={20} color={colors.primaryDark} />
           </View>
           <View style={styles.flex}>
-            <Text style={styles.genericTitle}>Convite aberto para grupo</Text>
-            <Text style={styles.genericDesc}>
-              Envie um link único no WhatsApp. Os responsáveis se cadastram pelo app e aparecem abaixo para você vincular aos alunos.
-            </Text>
+            <Text style={styles.genericTitle}>{t('convites.grupoTitulo')}</Text>
+            <Text style={styles.genericDesc}>{t('convites.grupoDescricao')}</Text>
           </View>
         </View>
 
         <Button
-          title="Gerar e compartilhar link genérico"
+          title={t('convites.gerarLink')}
           onPress={gerarConviteGrupo}
           loading={gerando}
           style={styles.genericBtn}
@@ -183,8 +183,9 @@ export default function ConvitesMotoristaScreen() {
           <View style={styles.ultimoBox}>
             <View style={styles.flex}>
               <Text style={styles.ultimoLabel}>
-                Último link gerado
-                {ultimoConvite.expiresAt ? ` • válido até ${isoToBR(ultimoConvite.expiresAt)}` : ''}
+                {ultimoConvite.expiresAt
+                  ? t('convites.ultimoLinkValidade', { data: isoToBR(ultimoConvite.expiresAt) })
+                  : t('convites.ultimoLink')}
               </Text>
               <Text style={styles.ultimoLink} selectable numberOfLines={2}>
                 {montarLinkConvite(ultimoConvite.token)}
@@ -194,7 +195,7 @@ export default function ConvitesMotoristaScreen() {
               style={styles.reshareBtn}
               onPress={() => compartilharConvite(ultimoConvite)}
               accessibilityRole="button"
-              accessibilityLabel="Compartilhar link novamente"
+              accessibilityLabel={t('convites.compartilharNovamente')}
             >
               <Ionicons name="share-social-outline" size={16} color={colors.primaryDark} />
             </TouchableOpacity>
@@ -203,9 +204,11 @@ export default function ConvitesMotoristaScreen() {
       </Card>
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Aguardando aprovação ({pendentes.length})</Text>
+        <Text style={styles.sectionTitle}>
+          {t('convites.aguardandoTitulo', { total: pendentes.length })}
+        </Text>
         <TouchableOpacity onPress={recarregar} hitSlop={8}>
-          <Text style={styles.refreshText}>Atualizar</Text>
+          <Text style={styles.refreshText}>{t('convites.atualizar')}</Text>
         </TouchableOpacity>
       </View>
     </>
@@ -224,10 +227,8 @@ export default function ConvitesMotoristaScreen() {
           ) : (
             <Card style={styles.emptyCard}>
               <Ionicons name="checkmark-done-circle-outline" size={38} color={colors.border} />
-              <Text style={styles.emptyTitle}>Nenhuma aprovação pendente</Text>
-              <Text style={styles.emptyText}>
-                Quando um responsável se cadastrar usando seu link genérico, a solicitação aparecerá aqui.
-              </Text>
+              <Text style={styles.emptyTitle}>{t('convites.vazioTitulo')}</Text>
+              <Text style={styles.emptyText}>{t('convites.vazioTexto')}</Text>
             </Card>
           )
         }
@@ -239,35 +240,37 @@ export default function ConvitesMotoristaScreen() {
             <Card style={styles.pendingCard}>
               <View style={styles.pendingTop}>
                 <View style={styles.flex}>
-                  <Text style={styles.pendingName}>{g.name || 'Responsável'}</Text>
+                  <Text style={styles.pendingName}>{g.name || t('convites.responsavelPadrao')}</Text>
                   {item.createdAt ? (
-                    <Text style={styles.pendingDate}>Solicitado em {isoToBR(item.createdAt)}</Text>
+                    <Text style={styles.pendingDate}>
+                      {t('convites.solicitadoEm', { data: isoToBR(item.createdAt) })}
+                    </Text>
                   ) : null}
                 </View>
                 <View style={styles.pendingBadge}>
-                  <Text style={styles.pendingBadgeText}>Pendente</Text>
+                  <Text style={styles.pendingBadgeText}>{t('convites.pendente')}</Text>
                 </View>
               </View>
 
-              {g.email ? <Text style={styles.meta}>E-mail: {g.email}</Text> : null}
+              {g.email ? <Text style={styles.meta}>{t('convites.email', { valor: g.email })}</Text> : null}
               {g.primaryPhoneNumber ? (
-                <Text style={styles.meta}>Telefone: {formatPhone(g.primaryPhoneNumber)}</Text>
+                <Text style={styles.meta}>
+                  {t('convites.telefone', { valor: formatPhone(g.primaryPhoneNumber) })}
+                </Text>
               ) : null}
-              {endereco ? <Text style={styles.meta}>Endereço: {endereco}</Text> : null}
+              {endereco ? <Text style={styles.meta}>{t('convites.endereco', { valor: endereco })}</Text> : null}
 
               {candidatos.length > 0 ? (
                 <View style={styles.matchBox}>
                   <Ionicons name="sparkles-outline" size={14} color={colors.info} />
                   <Text style={styles.matchText}>
-                    {candidatos.length === 1
-                      ? '1 pré-cadastro compatível encontrado para unificar'
-                      : `${candidatos.length} pré-cadastros compatíveis encontrados`}
+                    {t('convites.preCadastros', { count: candidatos.length })}
                   </Text>
                 </View>
               ) : null}
 
               <Button
-                title="Revisar e aprovar vínculo"
+                title={t('convites.revisar')}
                 variant="soft"
                 onPress={() => abrirModalAprovacao(item)}
                 style={styles.approveBtn}
@@ -289,7 +292,7 @@ export default function ConvitesMotoristaScreen() {
               style={[styles.sheet, { paddingBottom: 20 + insets.bottom }]}
               onPress={(e) => e.stopPropagation()}
             >
-              <Text style={styles.sheetTitle}>Aprovar responsável</Text>
+              <Text style={styles.sheetTitle}>{t('convites.modalTitulo')}</Text>
               {alvo?.guardian ? (
                 <Text style={styles.sheetSubtitle}>
                   {alvo.guardian.name}
@@ -305,7 +308,7 @@ export default function ConvitesMotoristaScreen() {
               >
                 {alvo?.possiblePreRegistrations?.length ? (
                   <View style={styles.block}>
-                    <Text style={styles.blockTitle}>Unificar com pré-cadastro (opcional)</Text>
+                    <Text style={styles.blockTitle}>{t('convites.unificarTitulo')}</Text>
                     <TouchableOpacity
                       style={[styles.candRow, preCadastroId === null && styles.candRowActive]}
                       onPress={() => setPreCadastroId(null)}
@@ -315,7 +318,7 @@ export default function ConvitesMotoristaScreen() {
                         size={18}
                         color={preCadastroId === null ? colors.primaryDark : colors.textMuted}
                       />
-                      <Text style={styles.candTitle}>Manter como novo cadastro</Text>
+                      <Text style={styles.candTitle}>{t('convites.manterNovo')}</Text>
                     </TouchableOpacity>
                     {alvo.possiblePreRegistrations.map((cand) => {
                       const ativo = preCadastroId === cand.guardianId;
@@ -349,14 +352,13 @@ export default function ConvitesMotoristaScreen() {
 
                 <View style={styles.block}>
                   <Text style={styles.blockTitle}>
-                    Vincular aos alunos * ({selecionados.length} selecionado
-                    {selecionados.length === 1 ? '' : 's'})
+                    {t('convites.vincularAlunos', { count: selecionados.length })}
                   </Text>
                   <View style={styles.search}>
                     <Ionicons name="search-outline" size={16} color={colors.textMuted} />
                     <TextInput
                       style={styles.searchInput}
-                      placeholder="Filtrar aluno ou escola..."
+                      placeholder={t('convites.filtrarAluno')}
                       placeholderTextColor={colors.textMuted}
                       value={buscaAluno}
                       onChangeText={setBuscaAluno}
@@ -366,8 +368,8 @@ export default function ConvitesMotoristaScreen() {
                   {alunosFiltrados.length === 0 ? (
                     <Text style={styles.emptyStudents}>
                       {alunos.length === 0
-                        ? 'Cadastre ao menos um aluno antes de aprovar responsáveis.'
-                        : 'Nenhum aluno encontrado para esse filtro.'}
+                        ? t('convites.semAlunos')
+                        : t('convites.nenhumAlunoFiltro')}
                     </Text>
                   ) : (
                     alunosFiltrados.map((aluno) => {
@@ -395,14 +397,14 @@ export default function ConvitesMotoristaScreen() {
 
               <View style={styles.sheetActions}>
                 <Button
-                  title="Cancelar"
+                  title={t('comum:acoes.cancelar')}
                   variant="outline"
                   onPress={fecharModalAprovacao}
                   disabled={aprovando}
                   style={styles.sheetBtn}
                 />
                 <Button
-                  title="Aprovar vínculo"
+                  title={t('convites.aprovarVinculo')}
                   onPress={confirmarAprovacao}
                   loading={aprovando}
                   disabled={!selecionados.length}

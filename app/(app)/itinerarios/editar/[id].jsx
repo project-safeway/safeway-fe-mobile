@@ -15,6 +15,7 @@ import Sortable from 'react-native-sortables';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Input } from '../../../../components/Input';
 import { Select } from '../../../../components/Select';
 import { Button } from '../../../../components/Button';
@@ -44,6 +45,7 @@ import {
 } from '../../../../utils/otimizacaoRota';
 
 export default function EditarItinerarioScreen() {
+  const { t } = useTranslation('itinerarios');
   const { id } = useLocalSearchParams();
   const { dados, erro, recarregar } = useCarregar(async () => {
     const [itinerario, paradas, alunos, escolas] = await Promise.all([
@@ -58,10 +60,7 @@ export default function EditarItinerarioScreen() {
   if (!dados) {
     return (
       <KeyboardScreen>
-        <BackHeader
-          title="Editar Itinerário"
-          subtitle="Altere as informações e gerencie o planejamento de rotas"
-        />
+        <BackHeader title={t('edicao.titulo')} subtitle={t('edicao.subtitulo')} />
         <EstadoCarregamento erro={erro} onTentarNovamente={recarregar} />
       </KeyboardScreen>
     );
@@ -71,6 +70,7 @@ export default function EditarItinerarioScreen() {
 }
 
 function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
+  const { t } = useTranslation('itinerarios');
   const insets = useSafeAreaInsets();
   const scrollRef = useAnimatedRef();
 
@@ -91,11 +91,11 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
     [alunos]
   );
 
-  const totalAlunos = trajeto.filter((t) => t.tipo === 'aluno').length;
+  const totalAlunos = trajeto.filter((item) => item.tipo === 'aluno').length;
   const totalEscolas = trajeto.length - totalAlunos;
 
   const opcoesAdicionar = useMemo(() => {
-    const noTrajeto = new Set(trajeto.map((t) => t.key));
+    const noTrajeto = new Set(trajeto.map((item) => item.key));
     if (addModal === 'aluno') {
       return alunos
         .filter((a) => !noTrajeto.has(`aluno-${a.id}`))
@@ -142,21 +142,21 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
   const remover = useCallback((item) => {
     const isEscola = item.tipo === 'escola';
     Alert.alert(
-      isEscola ? 'Remover escola' : 'Remover aluno',
-      `Remover "${item.nome}" do itinerário?`,
+      isEscola ? t('edicao.removerEscolaTitulo') : t('edicao.removerAlunoTitulo'),
+      t('edicao.removerMensagem', { nome: item.nome }),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('comum:acoes.cancelar'), style: 'cancel' },
         {
-          text: 'Remover',
+          text: t('edicao.remover'),
           style: 'destructive',
           onPress: () => {
-            setTrajeto((prev) => reindexTrajeto(prev.filter((t) => t.key !== item.key)));
+            setTrajeto((prev) => reindexTrajeto(prev.filter((p) => p.key !== item.key)));
             setResumoOtimizacao(null);
           },
         },
       ]
     );
-  }, []);
+  }, [t]);
 
   const otimizar = async () => {
     setOtimizando(true);
@@ -168,7 +168,7 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
         localizacaoAtual,
       });
       if (erro) {
-        Alert.alert('Não foi possível otimizar', erro);
+        Alert.alert(t('edicao.erroOtimizar'), erro);
         return;
       }
       const resposta = await otimizarRota(payload);
@@ -179,7 +179,7 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
       setTrajeto(trajetoOtimizado);
       setResumoOtimizacao({ distanciaMetros, duracaoSegundos });
     } catch (e) {
-      Alert.alert('Não foi possível otimizar a rota', e.message);
+      Alert.alert(t('edicao.erroOtimizarRota'), e.message);
     } finally {
       setOtimizando(false);
     }
@@ -187,11 +187,11 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
 
   const salvar = async () => {
     const next = {};
-    if (!isRequired(nome)) next.nome = 'Nome é obrigatório';
-    if (!horarioInicio) next.horarioInicio = 'Horário de início é obrigatório';
-    if (!horarioFim) next.horarioFim = 'Horário de fim é obrigatório';
+    if (!isRequired(nome)) next.nome = t('formulario.erroNome');
+    if (!horarioInicio) next.horarioInicio = t('formulario.erroHorarioInicio');
+    if (!horarioFim) next.horarioFim = t('formulario.erroHorarioFim');
     if (horarioInicio && horarioFim && horarioFim <= horarioInicio) {
-      next.horarioFim = 'Horário de fim deve ser maior que o início';
+      next.horarioFim = t('formulario.erroHorarioFimMenor');
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -206,11 +206,11 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
         active: itinerario.active ?? true,
         stops: toStops(trajeto),
       });
-      Alert.alert('Itinerário atualizado', 'Alterações salvas com sucesso!', [
-        { text: 'OK', onPress: () => router.back() },
+      Alert.alert(t('edicao.sucessoTitulo'), t('edicao.sucessoMensagem'), [
+        { text: t('comum:acoes.ok'), onPress: () => router.back() },
       ]);
     } catch (e) {
-      Alert.alert('Não foi possível salvar', e.message);
+      Alert.alert(t('edicao.erroSalvar'), e.message);
     } finally {
       setLoading(false);
     }
@@ -228,7 +228,7 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
       return (
         <View style={[styles.stop, isEscola && styles.stopEscola]}>
           <Sortable.Handle>
-            <View style={styles.handle} accessibilityLabel="Arrastar para reordenar">
+            <View style={styles.handle} accessibilityLabel={t('edicao.arrastar')}>
               <Ionicons name="reorder-three" size={24} color={colors.textMuted} />
             </View>
           </Sortable.Handle>
@@ -248,10 +248,10 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
             ) : (
               <>
                 <Text style={styles.stopMeta} numberOfLines={1}>
-                  Escola: {item.escola || '-'}
+                  {t('edicao.escola', { nome: item.escola || '-' })}
                 </Text>
                 <Text style={styles.stopMeta} numberOfLines={1}>
-                  Resp.: {item.responsavel || '-'}
+                  {t('edicao.responsavel', { nome: item.responsavel || '-' })}
                 </Text>
                 {enderecoTexto ? (
                   <Text style={styles.stopAddr} numberOfLines={1}>
@@ -265,35 +265,34 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
                     hitSlop={6}
                   >
                     <Ionicons name="location-outline" size={13} color={colors.primaryDark} />
-                    <Text style={styles.changeAddrText}>Trocar endereço ({responsaveisAluno.length})</Text>
+                    <Text style={styles.changeAddrText}>
+                      {t('edicao.trocarEndereco', { quantidade: responsaveisAluno.length })}
+                    </Text>
                   </TouchableOpacity>
                 ) : null}
               </>
             )}
           </View>
 
-          <TouchableOpacity onPress={() => remover(item)} hitSlop={8} accessibilityLabel="Remover">
+          <TouchableOpacity onPress={() => remover(item)} hitSlop={8} accessibilityLabel={t('edicao.remover')}>
             <Ionicons name="trash-outline" size={20} color={colors.error} />
           </TouchableOpacity>
         </View>
       );
     },
-    [remover, alunosPorId]
+    [remover, alunosPorId, t]
   );
 
   return (
     <>
       <KeyboardScreen scrollRef={scrollRef}>
-        <BackHeader
-          title="Editar Itinerário"
-          subtitle="Altere as informações e gerencie o planejamento de rotas"
-        />
+        <BackHeader title={t('edicao.titulo')} subtitle={t('edicao.subtitulo')} />
 
         <Card>
-          <Text style={styles.cardTitle}>Informações do Itinerário</Text>
+          <Text style={styles.cardTitle}>{t('edicao.informacoes')}</Text>
           <Input
-            label="Nome do Itinerário *"
-            placeholder="Ex: Rota Centro"
+            label={t('edicao.nome')}
+            placeholder={t('edicao.nomePlaceholder')}
             value={nome}
             onChangeText={setNome}
             error={errors.nome}
@@ -301,7 +300,7 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
           <View style={styles.row}>
             <View style={styles.col}>
               <Select
-                label="Horário Início *"
+                label={t('formulario.horarioInicio')}
                 value={horarioInicio}
                 options={HORARIO_OPTIONS}
                 onChange={setHorarioInicio}
@@ -310,7 +309,7 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
             </View>
             <View style={styles.col}>
               <Select
-                label="Horário Fim *"
+                label={t('formulario.horarioFim')}
                 value={horarioFim}
                 options={HORARIO_OPTIONS}
                 onChange={setHorarioFim}
@@ -319,7 +318,7 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
             </View>
           </View>
           <Select
-            label="Tipo de Viagem *"
+            label={t('formulario.tipoViagem')}
             value={tipoViagem}
             options={TIPO_VIAGEM_OPTIONS}
             onChange={setTipoViagem}
@@ -332,9 +331,10 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
               <Ionicons name="git-branch-outline" size={20} color={colors.primary} />
             </View>
             <View style={styles.flex}>
-              <Text style={styles.cardTitleNoMargin}>Planejamento de Rotas</Text>
+              <Text style={styles.cardTitleNoMargin}>{t('edicao.planejamento')}</Text>
               <Text style={styles.planMeta}>
-                {totalAlunos} aluno(s) • {totalEscolas} escola(s)
+                {t('edicao.totalAlunos', { count: totalAlunos })} •{' '}
+                {t('edicao.totalEscolas', { count: totalEscolas })}
               </Text>
             </View>
           </View>
@@ -342,14 +342,14 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
           <View style={styles.addRow}>
             <TouchableOpacity style={styles.addBtn} onPress={() => setAddModal('aluno')}>
               <Ionicons name="person-add-outline" size={16} color={colors.white} />
-              <Text style={styles.addBtnText}>Adicionar Aluno</Text>
+              <Text style={styles.addBtnText}>{t('edicao.adicionarAluno')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.addBtn, styles.addBtnEscola]}
               onPress={() => setAddModal('escola')}
             >
               <Ionicons name="school-outline" size={16} color={colors.white} />
-              <Text style={styles.addBtnText}>Adicionar Escola</Text>
+              <Text style={styles.addBtnText}>{t('edicao.adicionarEscola')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -365,7 +365,7 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
                 <Ionicons name="sparkles-outline" size={16} color={colors.primaryDark} />
               )}
               <Text style={styles.optimizeBtnText}>
-                {otimizando ? 'Otimizando rota…' : 'Otimizar ordem da rota'}
+                {otimizando ? t('edicao.otimizando') : t('edicao.otimizar')}
               </Text>
             </TouchableOpacity>
           ) : null}
@@ -374,14 +374,14 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
             <View style={styles.optimizeInfo}>
               <Ionicons name="checkmark-circle" size={16} color={colors.success} />
               <Text style={styles.optimizeInfoText}>
-                Ordem otimizada
+                {t('edicao.ordemOtimizada')}
                 {resumoOtimizacao.distanciaMetros !== null
                   ? ` · ${(resumoOtimizacao.distanciaMetros / 1000).toFixed(2)} km`
                   : ''}
                 {resumoOtimizacao.duracaoSegundos !== null
                   ? ` · ${Math.round(resumoOtimizacao.duracaoSegundos / 60)} min`
                   : ''}
-                . Revise e toque em Salvar Alterações.
+                {`. ${t('edicao.revisarESalvar')}`}
               </Text>
             </View>
           ) : null}
@@ -389,12 +389,12 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
           {trajeto.length === 0 ? (
             <View style={styles.empty}>
               <Ionicons name="git-branch-outline" size={40} color={colors.border} />
-              <Text style={styles.emptyTitle}>Nenhum item no trajeto</Text>
-              <Text style={styles.emptyText}>Adicione alunos e escolas para planejar sua rota</Text>
+              <Text style={styles.emptyTitle}>{t('edicao.vazioTitulo')}</Text>
+              <Text style={styles.emptyText}>{t('edicao.vazioTexto')}</Text>
             </View>
           ) : (
             <>
-              <Text style={styles.dragHint}>Segure e arraste pelo ícone ☰ para reordenar</Text>
+              <Text style={styles.dragHint}>{t('edicao.dicaArrastar')}</Text>
               <Sortable.Grid
                 columns={1}
                 data={trajeto}
@@ -413,8 +413,13 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
         </Card>
 
         <View style={styles.actions}>
-          <Button title="Cancelar" variant="outline" onPress={() => router.back()} style={styles.actionBtn} />
-          <Button title="Salvar Alterações" onPress={salvar} loading={loading} style={styles.actionBtn} />
+          <Button
+            title={t('comum:acoes.cancelar')}
+            variant="outline"
+            onPress={() => router.back()}
+            style={styles.actionBtn}
+          />
+          <Button title={t('edicao.salvarAlteracoes')} onPress={salvar} loading={loading} style={styles.actionBtn} />
         </View>
       </KeyboardScreen>
 
@@ -425,13 +430,13 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
             onPress={(e) => e.stopPropagation()}
           >
             <Text style={styles.sheetTitle}>
-              {addModal === 'aluno' ? 'Adicionar Aluno' : 'Adicionar Escola'}
+              {addModal === 'aluno' ? t('edicao.adicionarAluno') : t('edicao.adicionarEscola')}
             </Text>
             {opcoesAdicionar.length === 0 ? (
               <Text style={styles.emptyText}>
                 {addModal === 'aluno'
-                  ? 'Todos os alunos já estão no itinerário.'
-                  : 'Todas as escolas já estão no itinerário.'}
+                  ? t('edicao.todosAlunosNoItinerario')
+                  : t('edicao.todasEscolasNoItinerario')}
               </Text>
             ) : (
               <FlatList
@@ -446,7 +451,7 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
                 )}
               />
             )}
-            <Button title="Fechar" variant="outline" onPress={() => setAddModal(null)} />
+            <Button title={t('comum:acoes.fechar')} variant="outline" onPress={() => setAddModal(null)} />
           </Pressable>
         </Pressable>
       </Modal>
@@ -462,11 +467,11 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
             style={[styles.sheet, { paddingBottom: 16 + insets.bottom }]}
             onPress={(e) => e.stopPropagation()}
           >
-            <Text style={styles.sheetTitle}>Escolher endereço na rota</Text>
+            <Text style={styles.sheetTitle}>{t('edicao.escolherEndereco')}</Text>
             {enderecoModalItem ? (
               <>
                 <Text style={styles.sheetSubtitle}>
-                  Selecione qual endereço será usado para {enderecoModalItem.nome} neste itinerário:
+                  {t('edicao.escolherEnderecoTexto', { nome: enderecoModalItem.nome })}
                 </Text>
                 <FlatList
                   data={(alunosPorId.get(enderecoModalItem.id)?.guardians || []).filter((g) => g?.address?.id)}
@@ -483,7 +488,7 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
                           <View style={styles.addrOptionHead}>
                             <Text style={styles.sheetOptionText}>{guardian.name}</Text>
                             {guardian.address?.principal ? (
-                              <Text style={styles.addrPrincipalTag}>Principal</Text>
+                              <Text style={styles.addrPrincipalTag}>{t('edicao.principal')}</Text>
                             ) : null}
                           </View>
                           <Text style={styles.sheetOptionMeta}>{formatEndereco(guardian.address)}</Text>
@@ -497,7 +502,11 @@ function FormularioItinerario({ itinerario, paradas, alunos, escolas }) {
                 />
               </>
             ) : null}
-            <Button title="Fechar" variant="outline" onPress={() => setEnderecoModalItem(null)} />
+            <Button
+              title={t('comum:acoes.fechar')}
+              variant="outline"
+              onPress={() => setEnderecoModalItem(null)}
+            />
           </Pressable>
         </Pressable>
       </Modal>

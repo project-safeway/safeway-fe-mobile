@@ -12,6 +12,7 @@ import {
 import { Link, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
 import { Checkbox } from '../components/Checkbox';
@@ -23,6 +24,7 @@ import { useKeyboardBottomInset } from '../hooks/useKeyboardBottomInset';
 import { cadastrar } from '../services/auth';
 
 export default function RegisterScreen() {
+  const { t } = useTranslation('auth');
   const scrollRef = useRef(null);
   const fieldY = useRef({});
   const keyboardInset = useKeyboardBottomInset();
@@ -89,7 +91,7 @@ export default function RegisterScreen() {
     if (clean.length >= 10) {
       setErrors((prev) => ({
         ...prev,
-        telefone: isValidPhone(masked) ? undefined : 'Telefone inválido',
+        telefone: isValidPhone(masked) ? undefined : t('cadastro.telefoneInvalido'),
       }));
     }
   };
@@ -124,11 +126,11 @@ export default function RegisterScreen() {
           capacity: Number(form.capacidade),
         },
       });
-      Alert.alert('Conta criada', 'Cadastro realizado com sucesso! Entre com seu e-mail e senha.', [
-        { text: 'Entrar', onPress: () => router.replace('/login') },
+      Alert.alert(t('cadastro.sucessoTitulo'), t('cadastro.sucessoMensagem'), [
+        { text: t('cadastro.entrar'), onPress: () => router.replace('/login') },
       ]);
     } catch (erro) {
-      Alert.alert('Não foi possível cadastrar', erro.message);
+      Alert.alert(t('cadastro.erroCadastrar'), erro.message);
     } finally {
       setLoading(false);
     }
@@ -145,11 +147,11 @@ export default function RegisterScreen() {
           <TouchableOpacity
             style={styles.backBtn}
             onPress={() => router.back()}
-            accessibilityLabel="Voltar"
+            accessibilityLabel={t('comum:acoes.voltar')}
           >
             <Ionicons name="arrow-back" size={20} color={colors.text} />
           </TouchableOpacity>
-          <Text style={styles.topTitle}>Criar Conta</Text>
+          <Text style={styles.topTitle}>{t('cadastro.tituloTopo')}</Text>
           <View style={styles.backBtnPlaceholder} />
         </View>
 
@@ -164,13 +166,13 @@ export default function RegisterScreen() {
           showsVerticalScrollIndicator={false}
           automaticallyAdjustKeyboardInsets
         >
-          <Text style={styles.heading}>Cadastre-se grátis</Text>
-          <Text style={styles.subheading}>Comece agora a monitorar os trajetos.</Text>
+          <Text style={styles.heading}>{t('cadastro.titulo')}</Text>
+          <Text style={styles.subheading}>{t('cadastro.subtitulo')}</Text>
 
           <View onLayout={registerFieldY('nome')}>
             <Input
-              label="Nome completo"
-              placeholder="Digite seu nome completo"
+              label={t('cadastro.nome')}
+              placeholder={t('cadastro.nomePlaceholder')}
               value={form.nome}
               onChangeText={(v) => updateField('nome', v)}
               leftIcon="person-outline"
@@ -180,8 +182,8 @@ export default function RegisterScreen() {
           </View>
           <View onLayout={registerFieldY('email')}>
             <Input
-              label="E-mail"
-              placeholder="seuemail@exemplo.com.br"
+              label={t('campos.email')}
+              placeholder={t('campos.emailPlaceholder')}
               value={form.email}
               onChangeText={(v) => updateField('email', v)}
               leftIcon="mail-outline"
@@ -193,8 +195,8 @@ export default function RegisterScreen() {
           </View>
           <View onLayout={registerFieldY('senha')}>
             <Input
-              label="Senha"
-              placeholder="No mínimo 6 caracteres"
+              label={t('campos.senha')}
+              placeholder={t('cadastro.senhaPlaceholder')}
               value={form.senha}
               onChangeText={handleSenhaChange}
               leftIcon="lock-closed-outline"
@@ -205,8 +207,8 @@ export default function RegisterScreen() {
           </View>
           <View onLayout={registerFieldY('telefone')}>
             <Input
-              label="Telefone"
-              placeholder="(11) 99999-9999"
+              label={t('campos.telefone')}
+              placeholder={t('campos.telefonePlaceholder')}
               value={form.telefone}
               onChangeText={handleTelefoneChange}
               leftIcon="call-outline"
@@ -217,7 +219,7 @@ export default function RegisterScreen() {
           </View>
           <View onLayout={registerFieldY('placa')}>
             <Input
-              label="Placa do veículo"
+              label={t('cadastro.placa')}
               placeholder="ABC1D23"
               value={form.placa}
               onChangeText={handlePlacaChange}
@@ -229,8 +231,8 @@ export default function RegisterScreen() {
           </View>
           <View onLayout={registerFieldY('modelo')}>
             <Input
-              label="Modelo do veículo"
-              placeholder="Ex.: Gol / Uno / Onix"
+              label={t('cadastro.modelo')}
+              placeholder={t('cadastro.modeloPlaceholder')}
               value={form.modelo}
               onChangeText={(v) => updateField('modelo', v)}
               leftIcon="bus-outline"
@@ -240,8 +242,8 @@ export default function RegisterScreen() {
           </View>
           <View onLayout={registerFieldY('capacidade')}>
             <Input
-              label="Capacidade de passageiros"
-              placeholder="Ex.: 4 / 5 / 7"
+              label={t('cadastro.capacidade')}
+              placeholder={t('cadastro.capacidadePlaceholder')}
               value={form.capacidade}
               onChangeText={(v) => updateField('capacidade', v.replace(/\D/g, ''))}
               leftIcon="people-outline"
@@ -257,23 +259,23 @@ export default function RegisterScreen() {
               onChange={(v) => updateField('aceiteTermos', v)}
             />
             <Text style={styles.termsText}>
-              Concordo com os{' '}
+              {t('cadastro.termosInicio')}{' '}
               <Text
                 style={styles.termsLink}
                 accessibilityRole="link"
                 onPress={() => setDocumentoLegal('termos')}
               >
-                Termos de Uso
+                {t('cadastro.termosUso')}
               </Text>{' '}
-              e a{' '}
+              {t('cadastro.termosMeio')}{' '}
               <Text
                 style={styles.termsLink}
                 accessibilityRole="link"
                 onPress={() => setDocumentoLegal('privacidade')}
               >
-                Política de Privacidade
-              </Text>{' '}
-              do app.
+                {t('cadastro.termosPrivacidade')}
+              </Text>
+              {t('cadastro.termosFim')}
             </Text>
           </View>
           {errors.aceiteTermos ? (
@@ -281,17 +283,17 @@ export default function RegisterScreen() {
           ) : null}
 
           <Button
-            title="Finalizar Cadastro"
+            title={t('cadastro.finalizar')}
             onPress={handleSubmit}
             loading={loading}
             style={styles.submit}
           />
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>Já tem uma conta? </Text>
+            <Text style={styles.footerText}>{t('cadastro.jaTemConta')}</Text>
             <Link href="/login" asChild>
               <TouchableOpacity>
-                <Text style={styles.footerLink}>Entrar</Text>
+                <Text style={styles.footerLink}>{t('cadastro.entrar')}</Text>
               </TouchableOpacity>
             </Link>
           </View>

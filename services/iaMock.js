@@ -321,12 +321,12 @@ function periodoPedido(texto) {
   const hoje = new Date();
   if (/mes passado|ultimo mes/.test(texto)) {
     const base = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
-    return { periodo: periodoAtalho('mes', base), nome: `em ${mesPorExtenso(base).toLowerCase()}` };
+    return { periodo: periodoAtalho('mes', base), nome: `em ${mesPorExtenso(base, { lng: 'pt' }).toLowerCase()}` };
   }
   if (/\b(ano|anual)\b/.test(texto)) {
     return { periodo: periodoAtalho('ano', hoje), nome: `em ${hoje.getFullYear()}` };
   }
-  return { periodo: periodoAtalho('mes', hoje), nome: `em ${mesPorExtenso(hoje).toLowerCase()}` };
+  return { periodo: periodoAtalho('mes', hoje), nome: `em ${mesPorExtenso(hoje, { lng: 'pt' }).toLowerCase()}` };
 }
 
 const STATUS_TEXTO = { PAGO: 'paga', PENDENTE: 'pendente', ATRASADO: 'atrasada', CANCELADO: 'cancelada' };

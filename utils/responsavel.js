@@ -1,34 +1,37 @@
 import { colors } from '../constants/colors';
+import { t } from '../i18n/traduzir';
+
+const statusViagem = (status, visual) => ({
+  ...visual,
+  get rotulo() {
+    return t(`responsavel:statusViagem.${status}.rotulo`);
+  },
+  get descricao() {
+    return t(`responsavel:statusViagem.${status}.descricao`);
+  },
+});
 
 export const STATUS_VIAGEM_HOJE = {
-  WAITING: {
-    rotulo: 'Aguardando embarque',
-    descricao: 'A van ainda não registrou o embarque de hoje.',
+  WAITING: statusViagem('WAITING', {
     cor: colors.warningText,
     fundo: colors.warningBg,
     icone: 'time-outline',
-  },
-  PRESENT: {
-    rotulo: 'Embarcou na van',
-    descricao: 'O aluno está a bordo da van escolar agora.',
+  }),
+  PRESENT: statusViagem('PRESENT', {
     cor: colors.successAlt,
     fundo: colors.successBg,
     icone: 'bus-outline',
-  },
-  DELIVERED: {
-    rotulo: 'Entregue com segurança',
-    descricao: 'Desembarque confirmado pelo motorista.',
+  }),
+  DELIVERED: statusViagem('DELIVERED', {
     cor: colors.info,
     fundo: colors.infoBg,
     icone: 'checkmark-done-circle-outline',
-  },
-  ABSENT: {
-    rotulo: 'Não vai hoje (Ausente)',
-    descricao: 'Falta registrada para o trajeto de hoje.',
+  }),
+  ABSENT: statusViagem('ABSENT', {
     cor: colors.error,
     fundo: colors.errorBg,
     icone: 'close-circle-outline',
-  },
+  }),
 };
 
 export function infoStatusViagemHoje(status) {
@@ -160,19 +163,19 @@ export function validarAceiteConvite({ tipoConvite, nome, email, telefone, senha
   const emailLimpo = String(email || '').trim();
   const telDigitos = String(telefone || '').replace(/\D/g, '');
 
-  if (!nomeLimpo) erros.nome = 'Nome obrigatório';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpo)) erros.email = 'E-mail inválido';
-  if (telDigitos.length < 10 || telDigitos.length > 11) erros.telefone = 'Telefone inválido';
-  if (!senha || String(senha).length < 8) erros.senha = 'A senha deve ter no mínimo 8 caracteres';
+  if (!nomeLimpo) erros.nome = t('responsavel:aceiteConvite.nome');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpo)) erros.email = t('responsavel:aceiteConvite.email');
+  if (telDigitos.length < 10 || telDigitos.length > 11) erros.telefone = t('responsavel:aceiteConvite.telefone');
+  if (!senha || String(senha).length < 8) erros.senha = t('responsavel:aceiteConvite.senha');
 
   if (tipoConvite === 'GENERIC') {
     const end = endereco || {};
-    if (String(end.cep || '').replace(/\D/g, '').length !== 8) erros.cep = 'CEP inválido';
-    if (!String(end.logradouro || '').trim()) erros.logradouro = 'Logradouro obrigatório';
-    if (!String(end.numero || '').trim()) erros.numero = 'Número obrigatório';
-    if (!String(end.bairro || '').trim()) erros.bairro = 'Bairro obrigatório';
-    if (!String(end.cidade || '').trim()) erros.cidade = 'Cidade obrigatória';
-    if (String(end.uf || '').trim().length !== 2) erros.uf = 'UF obrigatória';
+    if (String(end.cep || '').replace(/\D/g, '').length !== 8) erros.cep = t('responsavel:aceiteConvite.cep');
+    if (!String(end.logradouro || '').trim()) erros.logradouro = t('responsavel:aceiteConvite.logradouro');
+    if (!String(end.numero || '').trim()) erros.numero = t('responsavel:aceiteConvite.numero');
+    if (!String(end.bairro || '').trim()) erros.bairro = t('responsavel:aceiteConvite.bairro');
+    if (!String(end.cidade || '').trim()) erros.cidade = t('responsavel:aceiteConvite.cidade');
+    if (String(end.uf || '').trim().length !== 2) erros.uf = t('responsavel:aceiteConvite.uf');
   }
 
   return erros;
@@ -213,7 +216,7 @@ export function montarPayloadAceiteConvite({ tipoConvite, nome, email, telefone,
 export function montarPayloadAprovacaoConvite({ studentIds = [], preRegistrationGuardianId = null } = {}) {
   const unicos = Array.from(new Set((studentIds || []).filter(Boolean)));
   if (!unicos.length) {
-    return { erro: 'Selecione ao menos um aluno para vincular ao responsável.', payload: null };
+    return { erro: t('responsavel:aprovacao.selecioneAluno'), payload: null };
   }
   return {
     erro: null,
@@ -249,7 +252,7 @@ export function formatarDistanciaCurta(metros) {
  * @param {{ vanEtaMinutes?: number | null, vanDistanceMeters?: number | null, todayStatus?: string | null }} dados
  */
 export function formatarEtaVan({ vanEtaMinutes, vanDistanceMeters, todayStatus } = {}) {
-  const prefixo = todayStatus === 'PRESENT' ? 'Em trajeto' : 'Van a caminho';
+  const prefixo = todayStatus === 'PRESENT' ? t('responsavel:eta.emTrajeto') : t('responsavel:eta.vanACaminho');
   const distancia = formatarDistanciaCurta(vanDistanceMeters);
   const temEta = Number.isFinite(Number(vanEtaMinutes)) && Number(vanEtaMinutes) > 0;
   if (temEta && distancia) {
@@ -261,5 +264,5 @@ export function formatarEtaVan({ vanEtaMinutes, vanDistanceMeters, todayStatus }
   if (distancia) {
     return `${prefixo} • ${distancia}`;
   }
-  return `${prefixo} ao vivo`;
+  return t('responsavel:eta.aoVivo', { prefixo });
 }

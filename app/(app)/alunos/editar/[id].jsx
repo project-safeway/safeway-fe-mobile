@@ -1,5 +1,6 @@
 import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { BackHeader } from '../../../../components/BackHeader';
 import { AlunoForm } from '../../../../components/AlunoForm';
 import { KeyboardScreen } from '../../../../components/KeyboardScreen';
@@ -14,20 +15,19 @@ async function carregarDadosEdicao(id) {
 }
 
 export default function EdicaoAlunoScreen() {
+  const { t } = useTranslation('alunos');
   const { id } = useLocalSearchParams();
   const { dados, erro, recarregar } = useCarregar(() => carregarDadosEdicao(id), [id]);
 
   const salvar = async ({ payload, alteracoesResponsaveis }) => {
     try {
       await atualizarAlunoCompleto(id, payload, alteracoesResponsaveis);
-      Alert.alert('Aluno atualizado', 'Dados do aluno atualizados com sucesso!', [
-        { text: 'OK', onPress: () => router.back() },
+      Alert.alert(t('editarAluno.sucessoTitulo'), t('editarAluno.sucessoMensagem'), [
+        { text: t('comum:acoes.ok'), onPress: () => router.back() },
       ]);
     } catch (e) {
       Alert.alert(
-        e.parcial
-          ? 'Responsável salvo, mas houve erro ao salvar o aluno'
-          : 'Não foi possível salvar',
+        e.parcial ? t('editarAluno.erroParcialTitulo') : t('editarAluno.erroTitulo'),
         e.message
       );
     }
@@ -35,12 +35,12 @@ export default function EdicaoAlunoScreen() {
 
   return (
     <KeyboardScreen>
-      <BackHeader title="Editar Aluno" subtitle="Atualize as informações do estudante" />
+      <BackHeader title={t('editarAluno.titulo')} subtitle={t('editarAluno.subtitulo')} />
       {dados ? (
         <AlunoForm
           initialValues={dados.aluno}
           escolas={dados.escolas}
-          submitLabel="Salvar Alterações"
+          submitLabel={t('editarAluno.salvar')}
           onSubmit={salvar}
           onCancel={() => router.back()}
         />

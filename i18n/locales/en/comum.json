@@ -1,0 +1,65 @@
+{
+  "acoes": {
+    "salvar": "Save",
+    "cancelar": "Cancel",
+    "voltar": "Back",
+    "confirmar": "Confirm",
+    "continuar": "Continue",
+    "excluir": "Delete",
+    "editar": "Edit",
+    "fechar": "Close",
+    "enviar": "Send",
+    "adicionar": "Add",
+    "buscar": "Search",
+    "limpar": "Clear",
+    "verTodos": "See all",
+    "tentarNovamente": "Try again",
+    "ok": "OK",
+    "sim": "Yes",
+    "nao": "No",
+    "entendi": "Got it"
+  },
+  "estados": {
+    "carregando": "Loading...",
+    "salvando": "Saving...",
+    "semDados": "No data found."
+  },
+  "erros": {
+    "titulo": "Error",
+    "generico": "Something went wrong. Please try again."
+  },
+  "dataInvalida": "Invalid date",
+  "presenca": {
+    "PRESENTE": "Present",
+    "AUSENTE": "Absent",
+    "ENTREGUE": "Dropped off"
+  },
+  "tipoViagem": {
+    "TO_SCHOOL": "To school",
+    "FROM_SCHOOL": "From school"
+  },
+  "statusChamada": {
+    "IN_PROGRESS": "In progress",
+    "FINISHED": "Finished",
+    "CANCELLED": "Cancelled"
+  },
+  "validacao": {
+    "REQUIRED": "This field is required",
+    "INVALID_EMAIL": "Invalid email",
+    "INVALID_CPF": "Invalid CPF",
+    "INVALID_PHONE": "Invalid phone number. Enter area code + number (10 or 11 digits)",
+    "PASSWORD_TOO_SHORT": "Password is too short",
+    "PASSWORD_MISSING_NUMBER": "Password must contain at least one number",
+    "PASSWORD_MISSING_SPECIAL": "Password must contain at least one special character",
+    "INVALID_PLACA": "Invalid license plate. Use AAA-0000 or AAA-0A00",
+    "TERMS_REQUIRED": "You must agree to the Terms of Use",
+    "INVALID_CAPACITY": "Capacity must be a number between 1 and 100"
+  },
+  "mesesCurtos": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  "mesesLongos": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  "diasSemanaCurtos": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  "idioma": {
+    "titulo": "Language",
+    "descricao": "Choose the app language."
+  }
+}

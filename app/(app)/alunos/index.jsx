@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BotaoAnimado } from '../../../components/Animacoes';
 import { Card } from '../../../components/Card';
 import { EstadoCarregamento } from '../../../components/EstadoCarregamento';
@@ -62,6 +63,7 @@ async function buscarEscolasComAlunos() {
 }
 
 export default function ListaAlunosScreen() {
+  const { t } = useTranslation('alunos');
   const [busca, setBusca] = useState('');
   const [aberto, setAberto] = useState({});
   const { dados, setDados, erro, recarregar } = useCarregar(buscarEscolasComAlunos);
@@ -97,15 +99,15 @@ export default function ListaAlunosScreen() {
   const deleteEscola = (escolaId, nome, alunos) => {
     if (alunos?.length) {
       Alert.alert(
-        'Não é possível excluir',
-        `A escola "${nome}" possui ${alunos.length} aluno(s). Remova os alunos antes.`
+        t('lista.escolaComAlunosTitulo'),
+        t('lista.escolaComAlunosMensagem', { nome, count: alunos.length })
       );
       return;
     }
-    Alert.alert('Excluir Escola', `Excluir "${nome}"?`, [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('lista.excluirEscolaTitulo'), t('lista.excluirConfirmacao', { nome }), [
+      { text: t('comum:acoes.cancelar'), style: 'cancel' },
       {
-        text: 'Excluir',
+        text: t('comum:acoes.excluir'),
         style: 'destructive',
         onPress: async () => {
           try {
@@ -120,7 +122,7 @@ export default function ListaAlunosScreen() {
                 : prev
             );
           } catch (e) {
-            Alert.alert('Não foi possível excluir', e.message);
+            Alert.alert(t('lista.erroExcluirTitulo'), e.message);
           }
         },
       },
@@ -128,10 +130,10 @@ export default function ListaAlunosScreen() {
   };
 
   const deleteAluno = (alunoId, nome) => {
-    Alert.alert('Excluir Aluno', `Excluir "${nome}"?`, [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('lista.excluirAlunoTitulo'), t('lista.excluirConfirmacao', { nome }), [
+      { text: t('comum:acoes.cancelar'), style: 'cancel' },
       {
-        text: 'Excluir',
+        text: t('comum:acoes.excluir'),
         style: 'destructive',
         onPress: async () => {
           try {
@@ -149,7 +151,7 @@ export default function ListaAlunosScreen() {
                 : prev
             );
           } catch (e) {
-            Alert.alert('Não foi possível excluir', e.message);
+            Alert.alert(t('lista.erroExcluirTitulo'), e.message);
           }
         },
       },
@@ -169,10 +171,8 @@ export default function ListaAlunosScreen() {
           dados ? (
             <Card style={styles.emptyCard}>
               <Ionicons name="school-outline" size={34} color={colors.primary} />
-              <Text style={styles.emptyTitle}>Nenhuma escola cadastrada</Text>
-              <Text style={styles.empty}>
-                Comece cadastrando uma escola para organizar os seus alunos.
-              </Text>
+              <Text style={styles.emptyTitle}>{t('lista.vazioTitulo')}</Text>
+              <Text style={styles.empty}>{t('lista.vazioDescricao')}</Text>
             </Card>
           ) : (
             <EstadoCarregamento erro={erro} onTentarNovamente={recarregar} />
@@ -184,14 +184,14 @@ export default function ListaAlunosScreen() {
         ListHeaderComponent={
           <>
             <ScreenHeader
-              eyebrow="Gestão de Passageiros"
-              title="Escolas e Alunos"
+              eyebrow={t('lista.eyebrow')}
+              title={t('lista.titulo')}
               right={
                 dados ? (
                   <View style={styles.summaryPill}>
                     <Text style={styles.summaryPillText}>
-                      {totalEscolas} {totalEscolas === 1 ? 'escola' : 'escolas'} • {totalAlunos}{' '}
-                      {totalAlunos === 1 ? 'aluno' : 'alunos'}
+                      {t('lista.contagemEscolas', { count: totalEscolas })} •{' '}
+                      {t('lista.contagemAlunos', { count: totalAlunos })}
                     </Text>
                   </View>
                 ) : null
@@ -202,13 +202,13 @@ export default function ListaAlunosScreen() {
               <Ionicons name="search-outline" size={18} color={colors.textMuted} />
               <TextInput
                 style={styles.searchInput}
-                placeholder="Buscar aluno, escola ou professor..."
+                placeholder={t('lista.buscaPlaceholder')}
                 placeholderTextColor={colors.textMuted}
                 value={busca}
                 onChangeText={setBusca}
               />
               {busca ? (
-                <TouchableOpacity onPress={() => setBusca('')} hitSlop={8} accessibilityLabel="Limpar busca">
+                <TouchableOpacity onPress={() => setBusca('')} hitSlop={8} accessibilityLabel={t('lista.limparBusca')}>
                   <Ionicons name="close-circle" size={18} color={colors.textMuted} />
                 </TouchableOpacity>
               ) : null}
@@ -221,7 +221,7 @@ export default function ListaAlunosScreen() {
                 onPress={() => router.push('/(app)/alunos/escola-cadastrar')}
               >
                 <Ionicons name="school-outline" size={16} color={colors.text} />
-                <Text style={styles.btnOutlineText}>Nova Escola</Text>
+                <Text style={styles.btnOutlineText}>{t('lista.novaEscola')}</Text>
               </BotaoAnimado>
               <BotaoAnimado
                 style={styles.flex}
@@ -229,7 +229,7 @@ export default function ListaAlunosScreen() {
                 onPress={() => router.push('/(app)/alunos/cadastrar')}
               >
                 <Ionicons name="person-add-outline" size={16} color={colors.white} />
-                <Text style={styles.btnPrimaryText}>Novo Aluno</Text>
+                <Text style={styles.btnPrimaryText}>{t('lista.novoAluno')}</Text>
               </BotaoAnimado>
             </View>
 
@@ -237,17 +237,17 @@ export default function ListaAlunosScreen() {
               contentStyle={styles.convitesBanner}
               onPress={() => router.push('/(app)/alunos/convites')}
               accessibilityRole="button"
-              accessibilityLabel="Abrir convites e aprovações de responsáveis"
+              accessibilityLabel={t('lista.convitesA11y')}
             >
               <View style={styles.convitesIcon}>
                 <Ionicons name="mail-open-outline" size={18} color={colors.primaryDark} />
               </View>
               <View style={styles.convitesInfo}>
-                <Text style={styles.convitesTitle}>Convites e Aprovações</Text>
+                <Text style={styles.convitesTitle}>{t('lista.convitesTitulo')}</Text>
                 <Text style={styles.convitesSub}>
                   {pendentesCount > 0
-                    ? `${pendentesCount} ${pendentesCount === 1 ? 'responsável aguardando' : 'responsáveis aguardando'} aprovação`
-                    : 'Gerar link para grupo e aprovar responsáveis'}
+                    ? t('lista.convitesPendentes', { count: pendentesCount })
+                    : t('lista.convitesSemPendentes')}
                 </Text>
               </View>
               {pendentesCount > 0 ? (
@@ -284,11 +284,11 @@ export default function ListaAlunosScreen() {
                       {escola.name}
                     </Text>
                     <Text style={styles.schoolAddr} numberOfLines={1}>
-                      {escola.address?.street || escola.address?.city || 'Endereço não informado'}
+                      {escola.address?.street || escola.address?.city || t('lista.enderecoNaoInformado')}
                     </Text>
                     <View style={styles.schoolCountPill}>
                       <Text style={styles.schoolCount}>
-                        {alunos.length} {alunos.length === 1 ? 'aluno' : 'alunos'}
+                        {t('lista.contagemAlunos', { count: alunos.length })}
                       </Text>
                     </View>
                   </View>
@@ -298,21 +298,21 @@ export default function ListaAlunosScreen() {
                   <TouchableOpacity
                     style={styles.iconBtn}
                     onPress={() => router.push(`/(app)/alunos/escola-editar/${escola.id}`)}
-                    accessibilityLabel={`Editar escola ${escola.name}`}
+                    accessibilityLabel={t('lista.editarEscolaA11y', { nome: escola.name })}
                   >
                     <Ionicons name="create-outline" size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.iconBtn}
                     onPress={() => deleteEscola(escola.id, escola.name, alunos)}
-                    accessibilityLabel={`Excluir escola ${escola.name}`}
+                    accessibilityLabel={t('lista.excluirEscolaA11y', { nome: escola.name })}
                   >
                     <Ionicons name="trash-outline" size={17} color={colors.textMuted} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.iconBtn}
                     onPress={alternar}
-                    accessibilityLabel={isOpen ? 'Recolher alunos' : 'Mostrar alunos'}
+                    accessibilityLabel={isOpen ? t('lista.recolherAlunos') : t('lista.mostrarAlunos')}
                   >
                     <Ionicons
                       name={isOpen ? 'chevron-up' : 'chevron-down'}
@@ -327,17 +327,15 @@ export default function ListaAlunosScreen() {
                 <View style={styles.alunosWrap}>
                   {filtrados.length === 0 ? (
                     <Text style={styles.empty}>
-                      {busca.trim()
-                        ? 'Nenhum aluno encontrado com esse filtro'
-                        : 'Nenhum aluno cadastrado nesta escola'}
+                      {busca.trim() ? t('lista.nenhumAlunoFiltro') : t('lista.nenhumAlunoEscola')}
                     </Text>
                   ) : (
                     filtrados.map((aluno) => {
                       const paleta = paletaAvatar(aluno.id || aluno.name);
                       const statusFin = statusFinanceiroPorAluno[aluno.id];
                       const meta = [
-                        aluno.grade && `Série ${aluno.grade}`,
-                        aluno.classroom && `Sala ${aluno.classroom}`,
+                        aluno.grade && t('lista.serie', { serie: aluno.grade }),
+                        aluno.classroom && t('lista.sala', { sala: aluno.classroom }),
                       ]
                         .filter(Boolean)
                         .join(' • ');
@@ -367,26 +365,26 @@ export default function ListaAlunosScreen() {
                             <View style={styles.alunoBottomRow}>
                               {statusFin === 'ATRASADO' ? (
                                 <View style={styles.statusChipErro}>
-                                  <Text style={styles.statusChipErroText}>Atrasado</Text>
+                                  <Text style={styles.statusChipErroText}>{t('lista.statusAtrasado')}</Text>
                                 </View>
                               ) : statusFin === 'PENDENTE' ? (
                                 <View style={styles.statusDotRow}>
                                   <View style={[styles.statusDot, { backgroundColor: colors.warning }]} />
                                   <Text style={[styles.statusDotText, { color: colors.warningText }]}>
-                                    Pendente
+                                    {t('lista.statusPendente')}
                                   </Text>
                                 </View>
                               ) : statusFin === 'PAGO' ? (
                                 <View style={styles.statusDotRow}>
                                   <View style={[styles.statusDot, { backgroundColor: colors.success }]} />
                                   <Text style={[styles.statusDotText, { color: colors.successAlt }]}>
-                                    Em dia
+                                    {t('lista.statusEmDia')}
                                   </Text>
                                 </View>
                               ) : null}
                               {aluno.professor ? (
                                 <Text style={styles.alunoProf} numberOfLines={1}>
-                                  Prof. {aluno.professor}
+                                  {t('lista.professor', { nome: aluno.professor })}
                                 </Text>
                               ) : null}
                             </View>
@@ -396,7 +394,7 @@ export default function ListaAlunosScreen() {
                             <TouchableOpacity
                               onPress={() => deleteAluno(aluno.id, aluno.name)}
                               hitSlop={8}
-                              accessibilityLabel={`Excluir aluno ${aluno.name}`}
+                              accessibilityLabel={t('lista.excluirAlunoA11y', { nome: aluno.name })}
                             >
                               <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
                             </TouchableOpacity>

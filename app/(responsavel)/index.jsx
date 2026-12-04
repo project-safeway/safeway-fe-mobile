@@ -16,6 +16,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BotaoAnimado, EntradaSuave, PontoPulsante } from '../../components/Animacoes';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -50,13 +51,31 @@ function iniciais(nome) {
 }
 
 function StepperViagem({ status, horaAtualizacao }) {
+  const { t } = useTranslation('responsavel');
   if (status === 'ABSENT') return null;
 
   const etapaAtual = status === 'DELIVERED' ? 3 : status === 'PRESENT' ? 2 : 1;
   const etapas = [
-    { id: 1, label: 'Em casa', sub: etapaAtual > 1 && horaAtualizacao ? horaAtualizacao : 'Aguardando' },
-    { id: 2, label: 'Na van', sub: etapaAtual === 2 ? 'Em trajeto' : etapaAtual > 2 ? 'Concluído' : 'Próximo' },
-    { id: 3, label: 'Na escola', sub: etapaAtual === 3 ? 'Entregue' : 'Destino' },
+    {
+      id: 1,
+      label: t('hoje.etapas.emCasa'),
+      sub: etapaAtual > 1 && horaAtualizacao ? horaAtualizacao : t('hoje.etapas.aguardando'),
+    },
+    {
+      id: 2,
+      label: t('hoje.etapas.naVan'),
+      sub:
+        etapaAtual === 2
+          ? t('hoje.etapas.emTrajeto')
+          : etapaAtual > 2
+            ? t('hoje.etapas.concluido')
+            : t('hoje.etapas.proximo'),
+    },
+    {
+      id: 3,
+      label: t('hoje.etapas.naEscola'),
+      sub: etapaAtual === 3 ? t('hoje.etapas.entregue') : t('hoje.etapas.destino'),
+    },
   ];
 
   return (
@@ -115,6 +134,7 @@ function StepperViagem({ status, horaAtualizacao }) {
 }
 
 export default function ResponsavelHojeScreen() {
+  const { t } = useTranslation('responsavel');
   const insets = useSafeAreaInsets();
   const [filhos, setFilhos] = useState(null);
   const [filhoSelecionadoId, setFilhoSelecionadoId] = useState(null);
@@ -185,11 +205,11 @@ export default function ResponsavelHojeScreen() {
     if (!alvoFalta) return;
     const dataIso = brToISO(dataFalta);
     if (!dataIso) {
-      setErroFalta('Informe uma data válida (DD/MM/AAAA).');
+      setErroFalta(t('hoje.erroDataInvalida'));
       return;
     }
     if (dataIso < hojeISO()) {
-      setErroFalta('A data da falta não pode ser no passado.');
+      setErroFalta(t('hoje.erroDataPassado'));
       return;
     }
     setErroFalta(null);
@@ -202,11 +222,11 @@ export default function ResponsavelHojeScreen() {
       setAlvoFalta(null);
       await carregar({ silencioso: true });
       Alert.alert(
-        'Falta informada',
-        `O motorista já foi avisado que ${alvoFalta.studentName} não irá em ${isoToBR(dataIso)}.`
+        t('hoje.faltaInformadaTitulo'),
+        t('hoje.faltaInformadaMensagem', { nome: alvoFalta.studentName, data: isoToBR(dataIso) })
       );
     } catch (e) {
-      Alert.alert('Não foi possível registrar a falta', e.message);
+      Alert.alert(t('hoje.erroFaltaTitulo'), e.message);
     } finally {
       setEnviandoFalta(false);
     }
@@ -214,19 +234,19 @@ export default function ResponsavelHojeScreen() {
 
   const confirmarCancelamentoFalta = (studentId, absence) => {
     Alert.alert(
-      'Cancelar aviso de falta',
-      `Deseja cancelar o aviso de falta do dia ${isoToBR(absence.absenceDate)}?`,
+      t('hoje.cancelarFaltaTitulo'),
+      t('hoje.cancelarFaltaMensagem', { data: isoToBR(absence.absenceDate) }),
       [
-        { text: 'Voltar', style: 'cancel' },
+        { text: t('comum:acoes.voltar'), style: 'cancel' },
         {
-          text: 'Sim, cancelar',
+          text: t('hoje.simCancelar'),
           style: 'destructive',
           onPress: async () => {
             try {
               await cancelarFaltaFilho(studentId, absence.id);
               await carregar({ silencioso: true });
             } catch (e) {
-              Alert.alert('Não foi possível cancelar', e.message);
+              Alert.alert(t('hoje.erroCancelarTitulo'), e.message);
             }
           },
         },
@@ -240,13 +260,13 @@ export default function ResponsavelHojeScreen() {
       `Olá, ${filho.driverName || 'motorista'}! Sou responsável por ${filho.studentName}.`
     );
     if (!link) {
-      Alert.alert('Telefone indisponível', 'O telefone do motorista não está disponível no momento.');
+      Alert.alert(t('hoje.telefoneIndisponivelTitulo'), t('hoje.telefoneIndisponivelMensagem'));
       return;
     }
     try {
       await Linking.openURL(link);
     } catch {
-      Alert.alert('WhatsApp indisponível', 'Não foi possível abrir o WhatsApp neste aparelho.');
+      Alert.alert(t('hoje.whatsIndisponivelTitulo'), t('hoje.whatsIndisponivelMensagem'));
     }
   };
 
@@ -272,9 +292,9 @@ export default function ResponsavelHojeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <ScreenHeader
-          eyebrow="Portal do Responsável"
-          title="Viagem de Hoje"
-          subtitle="Acompanhe embarque, van ao vivo e avise faltas"
+          eyebrow={t('hoje.eyebrow')}
+          title={t('hoje.titulo')}
+          subtitle={t('hoje.subtitulo')}
         />
 
         {filhos && filhos.length > 1 ? (
@@ -288,7 +308,7 @@ export default function ResponsavelHojeScreen() {
               onPress={() => setFilhoSelecionadoId(null)}
             >
               <Text style={[styles.switcherText, !filhoSelecionadoId && styles.switcherTextAtivo]}>
-                Todos ({filhos.length})
+                {t('hoje.todos', { total: filhos.length })}
               </Text>
             </TouchableOpacity>
             {filhos.map((f) => {
@@ -313,10 +333,8 @@ export default function ResponsavelHojeScreen() {
         ) : filhos.length === 0 ? (
           <Card style={styles.emptyCard}>
             <Ionicons name="people-outline" size={40} color={colors.primary} />
-            <Text style={styles.emptyTitle}>Nenhum aluno vinculado ainda</Text>
-            <Text style={styles.emptyText}>
-              Se você acabou de aceitar um convite, aguarde o motorista aprovar o vínculo com seu filho.
-            </Text>
+            <Text style={styles.emptyTitle}>{t('hoje.vazioTitulo')}</Text>
+            <Text style={styles.emptyText}>{t('hoje.vazioTexto')}</Text>
           </Card>
         ) : (
           filhosExibidos.map((filho) => {
@@ -341,19 +359,19 @@ export default function ResponsavelHojeScreen() {
                         {filho.studentName}
                       </Text>
                       <Text style={styles.escola} numberOfLines={1}>
-                        {filho.schoolName || 'Escola não informada'}
-                        {filho.classroom ? ` • Sala ${filho.classroom}` : ''}
+                        {filho.schoolName || t('hoje.escolaNaoInformada')}
+                        {filho.classroom ? ` • ${t('hoje.sala', { sala: filho.classroom })}` : ''}
                       </Text>
                     </View>
                     <View style={[styles.statusPill, { backgroundColor: statusInfo.fundo }]}>
                       <Text style={[styles.statusPillText, { color: statusInfo.cor }]}>
                         {filho.todayStatus === 'PRESENT'
-                          ? 'NA VAN'
+                          ? t('hoje.selo.PRESENT')
                           : filho.todayStatus === 'DELIVERED'
-                            ? 'ENTREGUE'
+                            ? t('hoje.selo.DELIVERED')
                             : filho.todayStatus === 'ABSENT'
-                              ? 'AUSENTE'
-                              : 'AGUARDANDO'}
+                              ? t('hoje.selo.ABSENT')
+                              : t('hoje.selo.WAITING')}
                       </Text>
                     </View>
                   </View>
@@ -368,7 +386,9 @@ export default function ResponsavelHojeScreen() {
                       </Text>
                       <Text style={styles.statusDesc}>
                         {filho.todayRouteName ? `${filho.todayRouteName} • ` : ''}
-                        {horaAtualizacao ? `Atualizado às ${horaAtualizacao}` : statusInfo.descricao}
+                        {horaAtualizacao
+                          ? t('hoje.atualizadoAs', { hora: horaAtualizacao })
+                          : statusInfo.descricao}
                       </Text>
                     </View>
                   </View>
@@ -380,15 +400,16 @@ export default function ResponsavelHojeScreen() {
                       <View style={styles.etaBox}>
                         <View style={styles.etaBadge}>
                           <PontoPulsante cor={colors.white} tamanho={6} />
-                          <Text style={styles.etaBadgeText}>AO VIVO</Text>
+                          <Text style={styles.etaBadgeText}>{t('hoje.aoVivo')}</Text>
                         </View>
                         <View style={styles.flex}>
                           <Text style={styles.etaTexto}>{formatarEtaVan(filho)}</Text>
                           <Text style={styles.etaMeta}>
-                            Sinal da van às{' '}
-                            {new Date(filho.vanUpdatedAt).toLocaleTimeString('pt-BR', {
-                              hour: '2-digit',
-                              minute: '2-digit',
+                            {t('hoje.sinalVan', {
+                              hora: new Date(filho.vanUpdatedAt).toLocaleTimeString('pt-BR', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              }),
                             })}
                           </Text>
                         </View>
@@ -398,7 +419,7 @@ export default function ResponsavelHojeScreen() {
                         <MapaVanAoVivo
                           latitude={Number(filho.vanLatitude)}
                           longitude={Number(filho.vanLongitude)}
-                          titulo={`Van de ${filho.studentName}`}
+                          titulo={t('hoje.vanDe', { nome: filho.studentName })}
                           subtitulo={formatarEtaVan(filho)}
                         />
                       ) : null}
@@ -421,7 +442,8 @@ export default function ResponsavelHojeScreen() {
                         {filho.driverName}
                       </Text>
                       <Text style={styles.driverMeta} numberOfLines={1}>
-                        Motorista{filho.transportModel ? ` • ${filho.transportModel}` : ''}
+                        {t('hoje.motorista')}
+                        {filho.transportModel ? ` • ${filho.transportModel}` : ''}
                       </Text>
                       {filho.transportLicensePlate ? (
                         <View style={styles.placaTag}>
@@ -434,10 +456,10 @@ export default function ResponsavelHojeScreen() {
                         contentStyle={styles.whatsBtn}
                         onPress={() => falarComMotorista(filho)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Falar com motorista ${filho.driverName} no WhatsApp`}
+                        accessibilityLabel={t('hoje.falarMotoristaA11y', { nome: filho.driverName })}
                       >
                         <Ionicons name="logo-whatsapp" size={16} color={colors.white} />
-                        <Text style={styles.whatsBtnTexto}>Conversar</Text>
+                        <Text style={styles.whatsBtnTexto}>{t('hoje.conversar')}</Text>
                       </BotaoAnimado>
                     ) : null}
                   </Card>
@@ -449,13 +471,13 @@ export default function ResponsavelHojeScreen() {
                     contentStyle={styles.quickCardPrimary}
                     onPress={() => abrirModalFalta(filho)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Avisar falta de ${filho.studentName}`}
+                    accessibilityLabel={t('hoje.avisarFaltaA11y', { nome: filho.studentName })}
                   >
                     <View style={styles.quickIconWhite}>
                       <Ionicons name="calendar-outline" size={18} color={colors.primaryDark} />
                     </View>
-                    <Text style={styles.quickTitle}>Avisar Falta</Text>
-                    <Text style={styles.quickSub}>Ausência antecipada</Text>
+                    <Text style={styles.quickTitle}>{t('hoje.avisarFalta')}</Text>
+                    <Text style={styles.quickSub}>{t('hoje.ausenciaAntecipada')}</Text>
                   </BotaoAnimado>
 
                   <BotaoAnimado
@@ -463,19 +485,19 @@ export default function ResponsavelHojeScreen() {
                     contentStyle={styles.quickCardWhite}
                     onPress={() => router.push('/(responsavel)/mensalidades')}
                     accessibilityRole="button"
-                    accessibilityLabel="Ver mensalidades e Pix"
+                    accessibilityLabel={t('hoje.mensalidadesA11y')}
                   >
                     <View style={styles.quickIconSoft}>
                       <Ionicons name="qr-code-outline" size={18} color={colors.primaryDark} />
                     </View>
-                    <Text style={styles.quickTitle}>Mensalidades</Text>
-                    <Text style={styles.quickSub}>Boletos e Pix</Text>
+                    <Text style={styles.quickTitle}>{t('hoje.mensalidades')}</Text>
+                    <Text style={styles.quickSub}>{t('hoje.boletosPix')}</Text>
                   </BotaoAnimado>
                 </View>
 
                 {faltas.length > 0 ? (
                   <Card style={styles.faltasBox}>
-                    <Text style={styles.faltasTitulo}>Faltas avisadas</Text>
+                    <Text style={styles.faltasTitulo}>{t('hoje.faltasAvisadas')}</Text>
                     {faltas.map((falta) => (
                       <View key={falta.id} style={styles.faltaItem}>
                         <View style={styles.flex}>
@@ -486,7 +508,7 @@ export default function ResponsavelHojeScreen() {
                           onPress={() => confirmarCancelamentoFalta(filho.studentId, falta)}
                           hitSlop={8}
                         >
-                          <Text style={styles.cancelarFalta}>Cancelar</Text>
+                          <Text style={styles.cancelarFalta}>{t('comum:acoes.cancelar')}</Text>
                         </TouchableOpacity>
                       </View>
                     ))}
@@ -510,10 +532,10 @@ export default function ResponsavelHojeScreen() {
               style={[styles.sheet, { paddingBottom: 20 + insets.bottom }]}
               onPress={(e) => e.stopPropagation()}
             >
-              <Text style={styles.sheetTitle}>Avisar falta antecipada</Text>
+              <Text style={styles.sheetTitle}>{t('hoje.modalTitulo')}</Text>
               {alvoFalta ? (
                 <Text style={styles.sheetSub}>
-                  {alvoFalta.studentName} será marcado como ausente automaticamente na chamada do dia.
+                  {t('hoje.modalDescricao', { nome: alvoFalta.studentName })}
                 </Text>
               ) : null}
 
@@ -522,19 +544,19 @@ export default function ResponsavelHojeScreen() {
                   style={styles.chipData}
                   onPress={() => setDataFalta(isoToBR(hojeISO()))}
                 >
-                  <Text style={styles.chipDataTexto}>Hoje</Text>
+                  <Text style={styles.chipDataTexto}>{t('hoje.atalhoHoje')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.chipData}
                   onPress={() => setDataFalta(isoToBR(amanhaISO()))}
                 >
-                  <Text style={styles.chipDataTexto}>Amanhã</Text>
+                  <Text style={styles.chipDataTexto}>{t('hoje.atalhoAmanha')}</Text>
                 </TouchableOpacity>
               </View>
 
               <Input
-                label="Data da falta *"
-                placeholder="DD/MM/AAAA"
+                label={t('hoje.dataFalta')}
+                placeholder={t('hoje.dataPlaceholder')}
                 value={dataFalta}
                 onChangeText={(v) => {
                   setDataFalta(maskDate(v));
@@ -544,8 +566,8 @@ export default function ResponsavelHojeScreen() {
                 error={erroFalta}
               />
               <Input
-                label="Motivo (opcional)"
-                placeholder="Ex.: Consulta médica, viagem..."
+                label={t('hoje.motivo')}
+                placeholder={t('hoje.motivoPlaceholder')}
                 value={motivoFalta}
                 onChangeText={setMotivoFalta}
                 maxLength={255}
@@ -553,14 +575,14 @@ export default function ResponsavelHojeScreen() {
 
               <View style={styles.sheetActions}>
                 <Button
-                  title="Voltar"
+                  title={t('comum:acoes.voltar')}
                   variant="outline"
                   onPress={() => setAlvoFalta(null)}
                   disabled={enviandoFalta}
                   style={styles.sheetBtn}
                 />
                 <Button
-                  title="Confirmar falta"
+                  title={t('hoje.confirmarFalta')}
                   onPress={confirmarFalta}
                   loading={enviandoFalta}
                   style={styles.sheetBtn}

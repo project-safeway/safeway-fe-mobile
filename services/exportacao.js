@@ -1,5 +1,6 @@
 import { Alert, Platform, Share } from 'react-native';
 import { Directory, File, Paths } from 'expo-file-system';
+import { t } from '../i18n/traduzir';
 
 function ehCancelamentoUsuario(erro) {
   const msg = String(erro?.message || erro || '').toLowerCase();
@@ -79,21 +80,21 @@ export async function exportarArquivoTexto({ nomeArquivo, titulo, conteudo }) {
     const podeAbrir = await arquivoCache.canPreview({ mimeType }).catch(() => false);
     const botoes = podeAbrir
       ? [
-          { text: 'Fechar', style: 'cancel' },
+          { text: t('comum:acoes.fechar'), style: 'cancel' },
           {
-            text: 'Abrir arquivo',
+            text: t('financeiro:exportacao.abrirArquivo'),
             onPress: () => {
               arquivoCache
                 .preview({ title: titulo, mimeType })
-                .catch((e) => Alert.alert('Não foi possível abrir o CSV', e.message));
+                .catch((e) => Alert.alert(t('financeiro:exportacao.erroAbrirCsv'), e.message));
             },
           },
         ]
-      : [{ text: 'OK' }];
+      : [{ text: t('comum:acoes.ok') }];
 
     Alert.alert(
-      'CSV salvo com sucesso',
-      `O arquivo "${nomeArquivo}" foi salvo na pasta selecionada.`,
+      t('financeiro:exportacao.csvSalvoTitulo'),
+      t('financeiro:exportacao.csvSalvoMensagem', { nome: nomeArquivo }),
       botoes
     );
     return arquivoDestino.uri;
@@ -109,7 +110,9 @@ export async function exportarArquivoTexto({ nomeArquivo, titulo, conteudo }) {
     }
 
     throw new Error(
-      `Não foi possível salvar o arquivo CSV (${erro?.message || 'erro desconhecido'}).`
+      t('financeiro:exportacao.erroSalvar', {
+        detalhe: erro?.message || t('financeiro:exportacao.erroDesconhecido'),
+      })
     );
   }
 }

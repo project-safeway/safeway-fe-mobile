@@ -1,0 +1,110 @@
+{
+  "abas": {
+    "inicio": "Inicio",
+    "rotas": "Rutas",
+    "ia": "IA",
+    "alunos": "Alumnos",
+    "financeiro": "Finanzas",
+    "perfil": "Perfil",
+    "assistenteA11y": "Asistente IA"
+  },
+  "barraRota": {
+    "sync": {
+      "sincronizado": "Sincronizado",
+      "sincronizando": "Sincronizando",
+      "offline": "Sin conexión",
+      "erro": "Fallo de red"
+    },
+    "voltarA11y": "Volver a la ruta activa {{nome}}. {{proximo}}. {{progresso}}",
+    "pendentes_one": "{{count}} asistencia esperando sincronización. Toca para intentarlo ahora.",
+    "pendentes_other": "{{count}} asistencias esperando sincronización. Toca para intentarlo ahora.",
+    "vozA11y": "Activar el Asistente IA por voz"
+  },
+  "cabecalho": {
+    "saudacao": "Hola, {{nome}}",
+    "saudacaoSemNome": "¡Hola!",
+    "notificacoesA11y": "Abrir centro de notificaciones",
+    "perfilA11y": "Abrir perfil del conductor"
+  },
+  "foto": {
+    "erroTitulo": "No se pudo cargar la foto",
+    "erroDica": "Abre el perfil para intentarlo de nuevo."
+  },
+  "heroi": {
+    "rotaAtiva": "RUTA ACTIVA • EN VIVO",
+    "naVan": "{{aBordo}}/{{total}} en la van",
+    "emAndamento": "En curso",
+    "entreguesAusentes": "{{entregues}} entregados • {{ausentes}} ausentes",
+    "chamadaAberta": "Asistencia abierta",
+    "continuarA11y": "Continuar ruta {{nome}}",
+    "continuar": "Continuar Ruta Ahora",
+    "proximaRota": "PRÓXIMA RUTA • {{tipo}}",
+    "rotaPadrao": "Ruta",
+    "itinerarios_one": "{{count}} itinerario activo configurado",
+    "itinerarios_other": "{{count}} itinerarios disponibles hoy",
+    "iniciarA11y": "Iniciar ruta {{nome}}",
+    "iniciar": "Iniciar Ruta Ahora",
+    "prontoParaComecar": "LISTO PARA EMPEZAR",
+    "configureTitulo": "Configura tu primer itinerario",
+    "configureDescricao": "Organiza escuelas y paradas, y pasa lista en vivo desde la app o por voz.",
+    "cadastrarA11y": "Registrar primer itinerario",
+    "cadastrar": "Registrar Itinerario"
+  },
+  "briefing": {
+    "a11y": "Escuchar el resumen matutino por voz",
+    "titulo": "Resumen del día por voz",
+    "descricao": "Escucha la ruta, las mensualidades de hoy y la gasolina más barata"
+  },
+  "resumo": {
+    "naVan": "EN LA VAN",
+    "alunos": "ALUMNOS",
+    "emRota": "En ruta",
+    "cadastrados": "Registrados",
+    "emAberto": "PENDIENTE",
+    "carregando": "Cargando",
+    "emAtraso": "{{quantidade}} atrasadas",
+    "venceHoje": "{{quantidade}} vence hoy",
+    "tudoEmDia": "Todo al día",
+    "veiculo": "VEHÍCULO",
+    "ok": "OK",
+    "verificando": "Verificando",
+    "atencao": "Atención",
+    "emDia": "Al día"
+  },
+  "atencao": {
+    "titulo": "Atención Hoy",
+    "financeiroA11y": "Alertas financieras: {{resumo}}",
+    "totalEmAberto": "Total pendiente: {{valor}}",
+    "cobrar": "Cobrar",
+    "vencemHoje": "Vencen hoy ({{quantidade}})",
+    "emAtraso": "Atrasadas ({{quantidade}})",
+    "manutencaoA11y": "Mantenimiento y documentos: {{resumo}}",
+    "manutencao": "Mantenimiento y documentos"
+  },
+  "atalhos": {
+    "titulo": "Acceso Rápido",
+    "convites": "Invitaciones",
+    "convitesPendentes": "{{quantidade}} pendiente(s)",
+    "aprovarPais": "Aprobar padres",
+    "lucratividade": "Rentabilidad",
+    "margemPorRota": "Margen por ruta",
+    "assistente": "Asistente IA",
+    "vozEPostos": "Voz y gasolineras",
+    "lembretes": "Recordatorios",
+    "lembretesUrgentes": "{{quantidade}} urgente(s)",
+    "veiculoECnh": "Vehículo y CNH"
+  },
+  "notificacoes": {
+    "eyebrow": "CENTRO DE AVISOS",
+    "titulo": "Notificaciones",
+    "fecharA11y": "Cerrar notificaciones",
+    "vazioTitulo": "¡Todo al día por aquí!",
+    "vazioDescricao": "No hay alertas financieras, invitaciones pendientes ni mantenimientos urgentes en este momento.",
+    "financeiro": "Alertas financieras",
+    "manutencao": "Mantenimiento y documentos",
+    "convitesTitulo": "Invitaciones esperando aprobación",
+    "convites_one": "{{count}} responsable esperando vínculo",
+    "convites_other": "{{count}} responsables esperando vínculo",
+    "gerenciarLembretes": "Gestionar recordatorios del vehículo"
+  }
+}

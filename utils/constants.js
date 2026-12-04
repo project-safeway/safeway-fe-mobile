@@ -1,14 +1,16 @@
+import { t } from '../i18n/traduzir';
+
 export const VALIDATION_MESSAGES = {
-  REQUIRED: 'Este campo é obrigatório',
-  INVALID_EMAIL: 'E-mail inválido',
-  INVALID_CPF: 'CPF inválido',
-  INVALID_PHONE: 'Telefone inválido. Informe DDD + número (10 ou 11 dígitos)',
-  PASSWORD_TOO_SHORT: 'Senha muito curta',
-  PASSWORD_MISSING_NUMBER: 'Senha deve conter pelo menos um número',
-  PASSWORD_MISSING_SPECIAL: 'Senha deve conter pelo menos um caractere especial',
-  INVALID_PLACA: 'Placa inválida. Use AAA-0000 ou AAA-0A00',
-  TERMS_REQUIRED: 'Você precisa concordar com os Termos de Uso',
-  INVALID_CAPACITY: 'Capacidade deve ser um número entre 1 e 100',
+  get REQUIRED() { return t('comum:validacao.REQUIRED'); },
+  get INVALID_EMAIL() { return t('comum:validacao.INVALID_EMAIL'); },
+  get INVALID_CPF() { return t('comum:validacao.INVALID_CPF'); },
+  get INVALID_PHONE() { return t('comum:validacao.INVALID_PHONE'); },
+  get PASSWORD_TOO_SHORT() { return t('comum:validacao.PASSWORD_TOO_SHORT'); },
+  get PASSWORD_MISSING_NUMBER() { return t('comum:validacao.PASSWORD_MISSING_NUMBER'); },
+  get PASSWORD_MISSING_SPECIAL() { return t('comum:validacao.PASSWORD_MISSING_SPECIAL'); },
+  get INVALID_PLACA() { return t('comum:validacao.INVALID_PLACA'); },
+  get TERMS_REQUIRED() { return t('comum:validacao.TERMS_REQUIRED'); },
+  get INVALID_CAPACITY() { return t('comum:validacao.INVALID_CAPACITY'); },
 };
 
 export const HORARIO_OPTIONS = Array.from({ length: (22 - 5) * 4 + 1 }, (_, i) => {
@@ -19,16 +21,19 @@ export const HORARIO_OPTIONS = Array.from({ length: (22 - 5) * 4 + 1 }, (_, i) =
 });
 
 export const TIPO_VIAGEM_OPTIONS = [
-  { value: 'TO_SCHOOL', label: 'Ida' },
-  { value: 'FROM_SCHOOL', label: 'Volta' },
+  { value: 'TO_SCHOOL', get label() { return t('comum:tipoViagem.TO_SCHOOL'); } },
+  { value: 'FROM_SCHOOL', get label() { return t('comum:tipoViagem.FROM_SCHOOL'); } },
 ];
 
-export const TIPO_VIAGEM_LABELS = { TO_SCHOOL: 'Ida', FROM_SCHOOL: 'Volta' };
+export const TIPO_VIAGEM_LABELS = {
+  get TO_SCHOOL() { return t('comum:tipoViagem.TO_SCHOOL'); },
+  get FROM_SCHOOL() { return t('comum:tipoViagem.FROM_SCHOOL'); },
+};
 
 export const STATUS_CHAMADA_LABELS = {
-  IN_PROGRESS: 'Em Andamento',
-  FINISHED: 'Finalizada',
-  CANCELLED: 'Cancelada',
+  get IN_PROGRESS() { return t('comum:statusChamada.IN_PROGRESS'); },
+  get FINISHED() { return t('comum:statusChamada.FINISHED'); },
+  get CANCELLED() { return t('comum:statusChamada.CANCELLED'); },
 };
 
 export const REGEX_PATTERNS = {

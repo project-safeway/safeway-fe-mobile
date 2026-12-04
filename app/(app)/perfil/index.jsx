@@ -10,11 +10,13 @@ import {
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { useTranslation } from 'react-i18next';
 import { Input } from '../../../components/Input';
 import { Button } from '../../../components/Button';
 import { BackHeader } from '../../../components/BackHeader';
 import { KeyboardScreen } from '../../../components/KeyboardScreen';
 import { EstadoCarregamento } from '../../../components/EstadoCarregamento';
+import { SeletorIdioma } from '../../../components/SeletorIdioma';
 import { colors } from '../../../constants/colors';
 import {
   isValidEmail,
@@ -35,6 +37,7 @@ import {
 import { sair } from '../../../services/auth';
 
 export default function PerfilScreen() {
+  const { t } = useTranslation('perfil');
   const [usuario, setUsuario] = useState(null);
   const [erroCarregamento, setErroCarregamento] = useState(null);
   const [nome, setNome] = useState('');
@@ -100,7 +103,7 @@ export default function PerfilScreen() {
       carregarFoto(dados.hasProfilePhoto).catch((erro) => {
         if (!montadoRef.current) return;
         setErroFoto(true);
-        Alert.alert('Não foi possível carregar a foto', erro.message);
+        Alert.alert(t('foto.erroCarregar'), erro.message);
       });
     }).catch(setErroCarregamento);
   };
@@ -117,7 +120,7 @@ export default function PerfilScreen() {
 
   const selecionarFoto = (asset) => {
     if (asset.fileSize > 5 * 1024 * 1024) {
-      Alert.alert('Foto muito grande', 'Escolha uma imagem de até 5 MB.');
+      Alert.alert(t('foto.muitoGrandeTitulo'), t('foto.muitoGrandeMensagem'));
       return;
     }
     setFotoSelecionada(asset);
@@ -128,7 +131,7 @@ export default function PerfilScreen() {
   const pickFromLibrary = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Permissão necessária', 'Autorize o acesso à galeria para alterar a foto.');
+      Alert.alert(t('foto.permissaoTitulo'), t('foto.permissaoGaleria'));
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -145,7 +148,7 @@ export default function PerfilScreen() {
   const takePhoto = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Permissão necessária', 'Autorize o acesso à câmera para tirar a foto.');
+      Alert.alert(t('foto.permissaoTitulo'), t('foto.permissaoCamera'));
       return;
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -160,12 +163,12 @@ export default function PerfilScreen() {
 
   const changePhoto = () => {
     if (loading) return;
-    Alert.alert('Foto de perfil', 'Escolha uma opção', [
-      { text: 'Tirar foto', onPress: takePhoto },
-      { text: 'Escolher da galeria', onPress: pickFromLibrary },
+    Alert.alert(t('foto.titulo'), t('foto.escolhaOpcao'), [
+      { text: t('foto.tirar'), onPress: takePhoto },
+      { text: t('foto.galeria'), onPress: pickFromLibrary },
       ...(fonteFoto || (usuario?.hasProfilePhoto && !fotoAlterada)
         ? [{
-          text: 'Remover foto',
+          text: t('foto.remover'),
           style: 'destructive',
           onPress: () => {
             setFotoSelecionada(null);
@@ -174,25 +177,25 @@ export default function PerfilScreen() {
           },
         }]
         : []),
-      { text: 'Cancelar', style: 'cancel' },
+      { text: t('comum:acoes.cancelar'), style: 'cancel' },
     ]);
   };
 
   const save = async () => {
     const next = {};
-    if (!isRequired(nome)) next.nome = 'Nome obrigatório';
-    if (!isValidEmail(email)) next.email = 'E-mail inválido';
-    if (!isValidPhone(telefone)) next.telefone = 'Telefone inválido';
+    if (!isRequired(nome)) next.nome = t('erros.nome');
+    if (!isValidEmail(email)) next.email = t('erros.email');
+    if (!isValidPhone(telefone)) next.telefone = t('erros.telefone');
     if (telefoneSecundario && !isValidPhone(telefoneSecundario)) {
-      next.telefoneSecundario = 'Telefone inválido';
+      next.telefoneSecundario = t('erros.telefone');
     }
     if (chavePix.trim().length > 140) {
-      next.chavePix = 'Chave Pix deve ter no máximo 140 caracteres';
+      next.chavePix = t('erros.chavePix');
     }
-    if (!isRequired(veiculo)) next.veiculo = 'Modelo obrigatório';
-    if (!isValidPlaca(placa)) next.placa = 'Placa inválida';
+    if (!isRequired(veiculo)) next.veiculo = t('erros.veiculo');
+    if (!isValidPlaca(placa)) next.placa = t('erros.placa');
     if (!isRequired(capacidade) || !isInRange(capacidade, 1, 100)) {
-      next.capacidade = 'Informe uma capacidade entre 1 e 100';
+      next.capacidade = t('erros.capacidade');
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -226,10 +229,10 @@ export default function PerfilScreen() {
         hasProfilePhoto,
       });
       await carregarFoto(hasProfilePhoto);
-      Alert.alert('Perfil atualizado', 'Seus dados foram salvos.');
+      Alert.alert(t('salvar.sucessoTitulo'), t('salvar.sucessoMensagem'));
     } catch (erro) {
       Alert.alert(
-        dadosSalvos ? 'Dados salvos, mas houve um erro com a foto' : 'Não foi possível salvar',
+        dadosSalvos ? t('salvar.erroFoto') : t('salvar.erro'),
         erro.message
       );
     } finally {
@@ -253,10 +256,10 @@ export default function PerfilScreen() {
   if (!usuario) {
     return (
       <KeyboardScreen edges={['top']}>
-        <BackHeader title="Meu Perfil" subtitle="Dados do motorista e do veículo" onBack={voltar} />
+        <BackHeader title={t('tela.titulo')} subtitle={t('tela.subtituloCarregando')} onBack={voltar} />
         <EstadoCarregamento erro={erroCarregamento} onTentarNovamente={carregar} />
         <TouchableOpacity style={styles.logout} onPress={logout}>
-          <Text style={styles.logoutText}>Sair da conta</Text>
+          <Text style={styles.logoutText}>{t('tela.sair')}</Text>
         </TouchableOpacity>
       </KeyboardScreen>
     );
@@ -265,8 +268,8 @@ export default function PerfilScreen() {
   return (
     <KeyboardScreen edges={['top']}>
       <BackHeader
-        title="Meu Perfil"
-        subtitle="Edite seus dados, Pix, veículo e foto de perfil"
+        title={t('tela.titulo')}
+        subtitle={t('tela.subtitulo')}
         onBack={voltar}
       />
 
@@ -274,7 +277,7 @@ export default function PerfilScreen() {
         <TouchableOpacity
           onPress={changePhoto}
           disabled={loading}
-          accessibilityLabel="Alterar foto de perfil"
+          accessibilityLabel={t('foto.alterarA11y')}
           activeOpacity={0.85}
         >
           {fonteFoto && !erroFoto ? (
@@ -284,9 +287,9 @@ export default function PerfilScreen() {
               onError={(evento) => {
                 console.warn('[perfil] Falha ao carregar foto:', evento.nativeEvent.error);
                 setErroFoto(true);
-                Alert.alert('Não foi possível carregar a foto', 'Tente carregar a foto novamente.', [
-                  { text: 'Tentar novamente', onPress: carregar },
-                  { text: 'Fechar', style: 'cancel' },
+                Alert.alert(t('foto.erroCarregar'), t('foto.tenteNovamente'), [
+                  { text: t('comum:acoes.tentarNovamente'), onPress: carregar },
+                  { text: t('comum:acoes.fechar'), style: 'cancel' },
                 ]);
               }}
             />
@@ -299,23 +302,23 @@ export default function PerfilScreen() {
             <Ionicons name="camera" size={14} color={colors.white} />
           </View>
         </TouchableOpacity>
-        <Text style={styles.avatarHint}>Toque para alterar a foto</Text>
+        <Text style={styles.avatarHint}>{t('foto.dicaAlterar')}</Text>
         {erroFoto && !fotoAlterada && (
           <TouchableOpacity onPress={carregar} disabled={loading}>
-            <Text style={styles.avatarHint}>Tentar carregar a foto novamente</Text>
+            <Text style={styles.avatarHint}>{t('foto.recarregar')}</Text>
           </TouchableOpacity>
         )}
       </View>
 
       <Input
-        label="Nome completo"
+        label={t('campos.nome')}
         value={nome}
         onChangeText={setNome}
         leftIcon="person-outline"
         error={errors.nome}
       />
       <Input
-        label="E-mail"
+        label={t('campos.email')}
         value={email}
         onChangeText={setEmail}
         leftIcon="mail-outline"
@@ -324,7 +327,7 @@ export default function PerfilScreen() {
         error={errors.email}
       />
       <Input
-        label="Telefone"
+        label={t('campos.telefone')}
         value={telefone}
         onChangeText={(v) => setTelefone(maskPhone(v))}
         leftIcon="call-outline"
@@ -332,7 +335,7 @@ export default function PerfilScreen() {
         error={errors.telefone}
       />
       <Input
-        label="Telefone secundário"
+        label={t('campos.telefoneSecundario')}
         placeholder="(11) 99999-9999"
         value={telefoneSecundario}
         onChangeText={(v) => setTelefoneSecundario(maskPhone(v))}
@@ -341,8 +344,8 @@ export default function PerfilScreen() {
         error={errors.telefoneSecundario}
       />
       <Input
-        label="Chave Pix (para cobranças)"
-        placeholder="CPF, celular, e-mail ou chave aleatória"
+        label={t('campos.chavePix')}
+        placeholder={t('campos.chavePixPlaceholder')}
         value={chavePix}
         onChangeText={setChavePix}
         leftIcon="qr-code-outline"
@@ -352,14 +355,14 @@ export default function PerfilScreen() {
         error={errors.chavePix}
       />
       <Input
-        label="Modelo do veículo"
+        label={t('campos.veiculo')}
         value={veiculo}
         onChangeText={setVeiculo}
         leftIcon="car-outline"
         error={errors.veiculo}
       />
       <Input
-        label="Placa"
+        label={t('campos.placa')}
         value={placa}
         onChangeText={(v) => setPlaca(maskPlaca(v))}
         leftIcon="document-outline"
@@ -367,8 +370,8 @@ export default function PerfilScreen() {
         error={errors.placa}
       />
       <Input
-        label="Capacidade de passageiros"
-        placeholder="Ex.: 15"
+        label={t('campos.capacidade')}
+        placeholder={t('campos.capacidadePlaceholder')}
         value={capacidade}
         onChangeText={(v) => setCapacidade(v.replace(/\D/g, '').slice(0, 3))}
         leftIcon="people-outline"
@@ -376,29 +379,40 @@ export default function PerfilScreen() {
         error={errors.capacidade}
       />
 
-      <Button title="Salvar alterações" onPress={save} loading={loading} style={styles.save} />
+      <Button title={t('salvar.botao')} onPress={save} loading={loading} style={styles.save} />
 
       <TouchableOpacity
         style={styles.lembretesCard}
         activeOpacity={0.85}
         onPress={() => router.push('/(app)/perfil/lembretes')}
         accessibilityRole="button"
-        accessibilityLabel="Abrir lembretes de manutenção e documentos do veículo"
+        accessibilityLabel={t('cartaoLembretes.a11y')}
       >
         <View style={styles.lembretesIcon}>
           <Ionicons name="build-outline" size={20} color={colors.primary} />
         </View>
         <View style={styles.lembretesInfo}>
-          <Text style={styles.lembretesTitle}>Manutenção e Documentos</Text>
-          <Text style={styles.lembretesDesc}>
-            Troca de óleo, vistoria escolar DETRAN, licenciamento e CNH
-          </Text>
+          <Text style={styles.lembretesTitle}>{t('cartaoLembretes.titulo')}</Text>
+          <Text style={styles.lembretesDesc}>{t('cartaoLembretes.descricao')}</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </TouchableOpacity>
 
+      <View style={styles.idiomaCard}>
+        <View style={styles.idiomaTopo}>
+          <View style={styles.lembretesIcon}>
+            <Ionicons name="language-outline" size={20} color={colors.primary} />
+          </View>
+          <View style={styles.lembretesInfo}>
+            <Text style={styles.lembretesTitle}>{t('comum:idioma.titulo')}</Text>
+            <Text style={styles.lembretesDesc}>{t('comum:idioma.descricao')}</Text>
+          </View>
+        </View>
+        <SeletorIdioma compacto style={styles.idiomaSeletor} />
+      </View>
+
       <TouchableOpacity style={styles.logout} onPress={logout}>
-        <Text style={styles.logoutText}>Sair da conta</Text>
+        <Text style={styles.logoutText}>{t('tela.sair')}</Text>
       </TouchableOpacity>
     </KeyboardScreen>
   );
@@ -455,6 +469,17 @@ const styles = StyleSheet.create({
   lembretesInfo: { flex: 1 },
   lembretesTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   lembretesDesc: { marginTop: 2, fontSize: 12, color: colors.textMuted },
+  idiomaCard: {
+    marginTop: 12,
+    padding: 14,
+    gap: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    backgroundColor: colors.white,
+  },
+  idiomaTopo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  idiomaSeletor: { alignSelf: 'flex-start', marginLeft: 52 },
   logout: { marginTop: 20, alignItems: 'center', paddingVertical: 12 },
   logoutText: { color: colors.error, fontWeight: '600' },
 });

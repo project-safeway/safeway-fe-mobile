@@ -1,3 +1,4 @@
+import { t } from '../i18n/traduzir';
 import { brToISO, isoToBR, maskCEP, maskMoney, maskPhone, parseMoney } from './formatters';
 import { isRequired, isValidEmail, isValidPhone } from './validators';
 
@@ -85,17 +86,18 @@ export function criarEstadoInicialAluno(aluno) {
 export function validarResponsavel(resp) {
   const errors = {};
   const end = resp?.endereco || {};
-  if (!isRequired(resp?.nome)) errors.nome = 'Obrigatório';
-  else if (resp.nome.trim().length > 45) errors.nome = 'Máximo de 45 caracteres';
-  if (!isValidPhone(resp?.tel1)) errors.tel1 = 'Telefone inválido';
-  if (resp?.tel2 && !isValidPhone(resp.tel2)) errors.tel2 = 'Telefone inválido';
-  if (resp?.email && !isValidEmail(resp.email)) errors.email = 'E-mail inválido';
-  if (String(end.cep || '').replace(/\D/g, '').length !== 8) errors.cep = 'CEP inválido';
-  if (!isRequired(end.logradouro)) errors.logradouro = 'Obrigatório';
-  if (!isRequired(end.numero)) errors.numero = 'Obrigatório';
-  if (!isRequired(end.bairro)) errors.bairro = 'Obrigatório';
-  if (!isRequired(end.cidade)) errors.cidade = 'Obrigatório';
-  if (String(end.uf || '').trim().length !== 2) errors.uf = 'Obrigatório';
+  const obrigatorio = t('alunos:validacao.obrigatorio');
+  if (!isRequired(resp?.nome)) errors.nome = obrigatorio;
+  else if (resp.nome.trim().length > 45) errors.nome = t('alunos:validacao.maximo45');
+  if (!isValidPhone(resp?.tel1)) errors.tel1 = t('alunos:validacao.telefoneInvalido');
+  if (resp?.tel2 && !isValidPhone(resp.tel2)) errors.tel2 = t('alunos:validacao.telefoneInvalido');
+  if (resp?.email && !isValidEmail(resp.email)) errors.email = t('alunos:validacao.emailInvalido');
+  if (String(end.cep || '').replace(/\D/g, '').length !== 8) errors.cep = t('alunos:validacao.cepInvalido');
+  if (!isRequired(end.logradouro)) errors.logradouro = obrigatorio;
+  if (!isRequired(end.numero)) errors.numero = obrigatorio;
+  if (!isRequired(end.bairro)) errors.bairro = obrigatorio;
+  if (!isRequired(end.cidade)) errors.cidade = obrigatorio;
+  if (String(end.uf || '').trim().length !== 2) errors.uf = obrigatorio;
   return errors;
 }
 
@@ -153,15 +155,15 @@ export function validarFormularioAluno(estado, hoje = hojeLocalISO()) {
   const monthlyFee = parseMoney(estado.mensalidade);
   const dueDate = Number(estado.vencimentoDia);
 
-  if (!isRequired(estado.nome)) errors.nome = 'Obrigatório';
+  if (!isRequired(estado.nome)) errors.nome = t('alunos:validacao.obrigatorio');
   if (estado.nascimento && (!birthdate || birthdate >= hoje)) {
-    errors.nascimento = 'Informe uma data válida no passado';
+    errors.nascimento = t('alunos:validacao.dataNoPassado');
   }
-  if (!isRequired(estado.professor)) errors.professor = 'Obrigatório';
-  if (!estado.escolaId) errors.escolaId = 'Selecione uma escola';
-  if (isNaN(monthlyFee) || monthlyFee <= 0) errors.mensalidade = 'Informe um valor maior que zero';
+  if (!isRequired(estado.professor)) errors.professor = t('alunos:validacao.obrigatorio');
+  if (!estado.escolaId) errors.escolaId = t('alunos:validacao.selecioneEscola');
+  if (isNaN(monthlyFee) || monthlyFee <= 0) errors.mensalidade = t('alunos:validacao.valorMaiorQueZero');
   if (!Number.isInteger(dueDate) || dueDate < 1 || dueDate > 31) {
-    errors.vencimentoDia = 'Informe um dia entre 1 e 31';
+    errors.vencimentoDia = t('alunos:validacao.diaVencimento');
   }
 
   (estado.responsaveis || []).forEach((resp, index) => {

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { BackHeader } from '../../../components/BackHeader';
 import { Button } from '../../../components/Button';
 import { Input } from '../../../components/Input';
@@ -19,13 +20,10 @@ import {
   validarNovaMensalidade,
 } from '../../../utils/mensalidadeForm';
 
-const STATUS_OPTIONS = [
-  { value: 'PENDENTE', label: 'Pendente' },
-  { value: 'ATRASADO', label: 'Atrasado' },
-  { value: 'PAGO', label: 'Pago' },
-];
+const STATUS_OPTIONS = ['PENDENTE', 'ATRASADO', 'PAGO'];
 
 export default function NovaMensalidadeScreen() {
+  const { t } = useTranslation('financeiro');
   const { criarMensalidade } = useFinanceiro();
   const { dados: alunos, erro: erroAlunos, recarregar } = useCarregar(listarAlunos);
 
@@ -81,22 +79,17 @@ export default function NovaMensalidadeScreen() {
 
   return (
     <KeyboardScreen edges={['top']}>
-      <BackHeader
-        title="Nova Mensalidade"
-        subtitle="Crie uma cobrança avulsa para um aluno"
-      />
+      <BackHeader title={t('mensalidade.titulo')} subtitle={t('mensalidade.subtitulo')} />
 
       {!alunos ? (
         <EstadoCarregamento erro={erroAlunos} onTentarNovamente={recarregar} />
       ) : alunos.length === 0 ? (
-        <Text style={styles.hint}>
-          Nenhum aluno cadastrado. Cadastre um aluno antes de gerar uma mensalidade.
-        </Text>
+        <Text style={styles.hint}>{t('mensalidade.semAlunos')}</Text>
       ) : (
         <>
           <Select
-            label="Aluno *"
-            placeholder="Selecione o aluno"
+            label={t('mensalidade.aluno')}
+            placeholder={t('mensalidade.selecioneAluno')}
             value={alunoId}
             options={opcoesAlunos}
             onChange={selecionarAluno}
@@ -106,7 +99,7 @@ export default function NovaMensalidadeScreen() {
           <View style={styles.row}>
             <View style={styles.col}>
               <Input
-                label="Valor (R$) *"
+                label={t('mensalidade.valor')}
                 placeholder="0,00"
                 value={valor}
                 onChangeText={(v) => setValor(maskMoney(v))}
@@ -116,8 +109,8 @@ export default function NovaMensalidadeScreen() {
             </View>
             <View style={styles.col}>
               <Input
-                label="Vencimento *"
-                placeholder="DD/MM/AAAA"
+                label={t('mensalidade.vencimento')}
+                placeholder={t('filtros.placeholderData')}
                 value={dataVencimento}
                 onChangeText={(v) => setDataVencimento(maskDate(v))}
                 keyboardType="number-pad"
@@ -127,9 +120,9 @@ export default function NovaMensalidadeScreen() {
           </View>
 
           <Select
-            label="Status *"
+            label={t('mensalidade.status')}
             value={status}
-            options={STATUS_OPTIONS}
+            options={STATUS_OPTIONS.map((value) => ({ value, label: t(`status.${value}`) }))}
             onChange={alterarStatus}
           />
 
@@ -137,7 +130,7 @@ export default function NovaMensalidadeScreen() {
             <View style={styles.row}>
               <View style={styles.col}>
                 <Input
-                  label="Valor Pago (R$) *"
+                  label={t('mensalidade.valorPago')}
                   placeholder="0,00"
                   value={valorPago}
                   onChangeText={(v) => setValorPago(maskMoney(v))}
@@ -147,8 +140,8 @@ export default function NovaMensalidadeScreen() {
               </View>
               <View style={styles.col}>
                 <Input
-                  label="Data do Pagamento *"
-                  placeholder="DD/MM/AAAA"
+                  label={t('mensalidade.dataPagamento')}
+                  placeholder={t('filtros.placeholderData')}
                   value={dataPagamento}
                   onChangeText={(v) => setDataPagamento(maskDate(v))}
                   keyboardType="number-pad"
@@ -159,8 +152,13 @@ export default function NovaMensalidadeScreen() {
           ) : null}
 
           <View style={styles.actions}>
-            <Button title="Cancelar" variant="outline" onPress={() => router.back()} style={styles.actionBtn} />
-            <Button title="Criar Mensalidade" onPress={salvar} loading={loading} style={styles.actionBtn} />
+            <Button
+              title={t('comum:acoes.cancelar')}
+              variant="outline"
+              onPress={() => router.back()}
+              style={styles.actionBtn}
+            />
+            <Button title={t('mensalidade.criar')} onPress={salvar} loading={loading} style={styles.actionBtn} />
           </View>
         </>
       )}

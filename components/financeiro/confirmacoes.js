@@ -1,24 +1,35 @@
 import { Alert } from 'react-native';
+import { t } from '../../i18n/traduzir';
 import { formatCurrency } from '../../utils/formatters';
 
 export function confirmarPagamentoMensalidade(mensalidade, pagar) {
   Alert.alert(
-    'Confirmar pagamento',
-    `Deseja marcar a mensalidade de ${mensalidade.nomeAluno} (${formatCurrency(mensalidade.valorMensalidade)}) como paga?`,
+    t('financeiro:confirmacoes.pagamentoTitulo'),
+    t('financeiro:confirmacoes.pagamentoMensagem', {
+      nome: mensalidade.nomeAluno,
+      valor: formatCurrency(mensalidade.valorMensalidade),
+    }),
     [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sim, marcar como paga', onPress: () => pagar(mensalidade.id) },
+      { text: t('comum:acoes.cancelar'), style: 'cancel' },
+      { text: t('financeiro:confirmacoes.pagamentoConfirmar'), onPress: () => pagar(mensalidade.id) },
     ]
   );
 }
 
 export function confirmarCancelamentoMensalidade(mensalidade, cancelar) {
   Alert.alert(
-    'Cancelar mensalidade',
-    `Tem certeza que deseja cancelar a mensalidade de ${mensalidade.nomeAluno} (${formatCurrency(mensalidade.valorMensalidade)})? Esta ação não poderá ser desfeita.`,
+    t('financeiro:confirmacoes.cancelamentoTitulo'),
+    t('financeiro:confirmacoes.cancelamentoMensagem', {
+      nome: mensalidade.nomeAluno,
+      valor: formatCurrency(mensalidade.valorMensalidade),
+    }),
     [
-      { text: 'Voltar', style: 'cancel' },
-      { text: 'Sim, cancelar', style: 'destructive', onPress: () => cancelar(mensalidade.id) },
+      { text: t('comum:acoes.voltar'), style: 'cancel' },
+      {
+        text: t('financeiro:confirmacoes.cancelamentoConfirmar'),
+        style: 'destructive',
+        onPress: () => cancelar(mensalidade.id),
+      },
     ]
   );
 }
@@ -26,20 +37,27 @@ export function confirmarCancelamentoMensalidade(mensalidade, cancelar) {
 /** Ações de uma mensalidade em aberto (pendente ou atrasada). */
 export function acoesMensalidade(mensalidade, pagar, cancelar) {
   Alert.alert(mensalidade.nomeAluno, `${formatCurrency(mensalidade.valorMensalidade)}`, [
-    { text: 'Voltar', style: 'cancel' },
-    { text: 'Cancelar mensalidade', style: 'destructive', onPress: () => confirmarCancelamentoMensalidade(mensalidade, cancelar) },
-    { text: 'Marcar como paga', onPress: () => confirmarPagamentoMensalidade(mensalidade, pagar) },
+    { text: t('comum:acoes.voltar'), style: 'cancel' },
+    {
+      text: t('financeiro:confirmacoes.cancelarMensalidade'),
+      style: 'destructive',
+      onPress: () => confirmarCancelamentoMensalidade(mensalidade, cancelar),
+    },
+    {
+      text: t('financeiro:confirmacoes.marcarComoPaga'),
+      onPress: () => confirmarPagamentoMensalidade(mensalidade, pagar),
+    },
   ]);
 }
 
 export function confirmarExclusaoPagamento(pagamento, excluir, onExcluido) {
   Alert.alert(
-    'Confirmar exclusão',
-    `Tem certeza que deseja excluir "${pagamento.descricao}"? Esta ação não poderá ser desfeita.`,
+    t('financeiro:confirmacoes.exclusaoTitulo'),
+    t('financeiro:confirmacoes.exclusaoMensagem', { descricao: pagamento.descricao }),
     [
-      { text: 'Cancelar', style: 'cancel' },
+      { text: t('comum:acoes.cancelar'), style: 'cancel' },
       {
-        text: 'Sim, excluir',
+        text: t('financeiro:confirmacoes.exclusaoConfirmar'),
         style: 'destructive',
         onPress: async () => {
           if (await excluir(pagamento.id)) onExcluido?.();

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Share, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { BackHeader } from '../../../components/BackHeader';
@@ -29,6 +30,7 @@ function InfoItem({ label, value }) {
 }
 
 export default function AlunoDetalheScreen() {
+  const { t } = useTranslation('alunos');
   const { id } = useLocalSearchParams();
   const { dados: aluno, erro, recarregar } = useCarregar(() => buscarAluno(id), [id]);
   const [alterandoPrincipalId, setAlterandoPrincipalId] = useState(null);
@@ -37,7 +39,11 @@ export default function AlunoDetalheScreen() {
   if (!aluno) {
     return (
       <KeyboardScreen>
-        <BackHeader title="Aluno" subtitle="Visualização completa do cadastro" onBack={() => router.back()} />
+        <BackHeader
+          title={t('detalhe.titulo')}
+          subtitle={t('detalhe.subtitulo')}
+          onBack={() => router.back()}
+        />
         <EstadoCarregamento erro={erro} onTentarNovamente={recarregar} />
       </KeyboardScreen>
     );
@@ -54,7 +60,7 @@ export default function AlunoDetalheScreen() {
       await definirResponsavelPrincipal(atualizacoes);
       recarregar();
     } catch (e) {
-      Alert.alert('Não foi possível definir como principal', e.message);
+      Alert.alert(t('detalhe.erroPrincipalTitulo'), e.message);
     } finally {
       setAlterandoPrincipalId(null);
     }
@@ -62,19 +68,19 @@ export default function AlunoDetalheScreen() {
 
   const confirmarDesvinculo = (responsavel) => {
     Alert.alert(
-      'Desvincular responsável',
-      `Remover o vínculo de "${responsavel.name}" com ${aluno.name}? O cadastro do responsável continuará salvo.`,
+      t('detalhe.desvincularTitulo'),
+      t('detalhe.desvincularMensagem', { responsavel: responsavel.name, aluno: aluno.name }),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('comum:acoes.cancelar'), style: 'cancel' },
         {
-          text: 'Desvincular',
+          text: t('detalhe.desvincular'),
           style: 'destructive',
           onPress: async () => {
             try {
               await desvincularResponsavel(aluno.id, responsavel.id);
               recarregar();
             } catch (e) {
-              Alert.alert('Não foi possível desvincular', e.message);
+              Alert.alert(t('detalhe.erroDesvincularTitulo'), e.message);
             }
           },
         },
@@ -95,7 +101,7 @@ export default function AlunoDetalheScreen() {
       });
       await Share.share({ title: `Convite SafeWay — ${aluno.name}`, message: mensagem });
     } catch (e) {
-      Alert.alert('Não foi possível gerar o convite', e.message);
+      Alert.alert(t('detalhe.erroConviteTitulo'), e.message);
     } finally {
       setGerandoConvite(false);
     }
@@ -105,19 +111,19 @@ export default function AlunoDetalheScreen() {
     <KeyboardScreen>
       <BackHeader
         title={aluno.name}
-        subtitle="Visualização completa do cadastro"
+        subtitle={t('detalhe.subtitulo')}
         onBack={() => router.back()}
       />
 
       <Button
-        title="Editar Cadastro"
+        title={t('detalhe.editarCadastro')}
         variant="outline"
         onPress={() => router.push(`/(app)/alunos/editar/${aluno.id}`)}
         style={styles.editBtn}
       />
 
       <Button
-        title="Convidar responsável para o App"
+        title={t('detalhe.convidarResponsavel')}
         variant="soft"
         onPress={gerarConviteApp}
         loading={gerandoConvite}
@@ -125,40 +131,45 @@ export default function AlunoDetalheScreen() {
       />
 
       <Card>
-        <Text style={styles.section}>Dados do Aluno</Text>
-        <InfoItem label="Nome" value={aluno.name} />
-        <InfoItem label="Nascimento" value={aluno.birthdate ? formatDate(aluno.birthdate) : null} />
-        <InfoItem label="Série" value={aluno.grade} />
-        <InfoItem label="Sala" value={aluno.classroom} />
-        <InfoItem label="Professor" value={aluno.professor} />
+        <Text style={styles.section}>{t('detalhe.secaoAluno')}</Text>
+        <InfoItem label={t('detalhe.nome')} value={aluno.name} />
+        <InfoItem
+          label={t('detalhe.nascimento')}
+          value={aluno.birthdate ? formatDate(aluno.birthdate) : null}
+        />
+        <InfoItem label={t('detalhe.serie')} value={aluno.grade} />
+        <InfoItem label={t('detalhe.sala')} value={aluno.classroom} />
+        <InfoItem label={t('detalhe.professor')} value={aluno.professor} />
       </Card>
 
       <Card>
-        <Text style={styles.section}>Escola</Text>
-        <InfoItem label="Nome" value={aluno.school?.name} />
-        <InfoItem label="Endereço" value={formatEndereco(aluno.school?.address)} />
+        <Text style={styles.section}>{t('detalhe.secaoEscola')}</Text>
+        <InfoItem label={t('detalhe.nome')} value={aluno.school?.name} />
+        <InfoItem label={t('detalhe.endereco')} value={formatEndereco(aluno.school?.address)} />
       </Card>
 
       <Card>
-        <Text style={styles.section}>Financeiro</Text>
-        <InfoItem label="Mensalidade" value={formatCurrency(aluno.monthlyFee)} />
-        <InfoItem label="Dia de vencimento" value={aluno.dueDate} />
+        <Text style={styles.section}>{t('detalhe.secaoFinanceiro')}</Text>
+        <InfoItem label={t('detalhe.mensalidade')} value={formatCurrency(aluno.monthlyFee)} />
+        <InfoItem label={t('detalhe.diaVencimento')} value={aluno.dueDate} />
       </Card>
 
       <View style={styles.respHeader}>
-        <Text style={styles.respTitle}>Responsáveis ({responsaveis.length})</Text>
+        <Text style={styles.respTitle}>
+          {t('detalhe.responsaveisTitulo', { total: responsaveis.length })}
+        </Text>
         <TouchableOpacity
           style={styles.addRespBtn}
           onPress={() => router.push(`/(app)/alunos/responsavel-adicionar/${aluno.id}`)}
         >
           <Ionicons name="add" size={16} color={colors.primaryDark} />
-          <Text style={styles.addRespText}>Adicionar</Text>
+          <Text style={styles.addRespText}>{t('comum:acoes.adicionar')}</Text>
         </TouchableOpacity>
       </View>
 
       {responsaveis.length === 0 ? (
         <Card>
-          <Text style={styles.emptyResp}>Nenhum responsável vinculado a este aluno.</Text>
+          <Text style={styles.emptyResp}>{t('detalhe.nenhumResponsavel')}</Text>
         </Card>
       ) : (
         responsaveis.map((responsavel, index) => {
@@ -168,12 +179,14 @@ export default function AlunoDetalheScreen() {
               <View style={styles.cardHeader}>
                 <View style={styles.cardHeaderLeft}>
                   <Text style={styles.sectionNoBorder}>
-                    {responsaveis.length > 1 ? `Responsável ${index + 1}` : 'Responsável'}
+                    {responsaveis.length > 1
+                      ? t('detalhe.responsavelNumero', { numero: index + 1 })
+                      : t('detalhe.responsavel')}
                   </Text>
                   {ehPrincipal ? (
                     <View style={styles.principalBadge}>
                       <Ionicons name="star" size={11} color={colors.success} />
-                      <Text style={styles.principalBadgeText}>Principal</Text>
+                      <Text style={styles.principalBadgeText}>{t('detalhe.principal')}</Text>
                     </View>
                   ) : null}
                 </View>
@@ -184,23 +197,23 @@ export default function AlunoDetalheScreen() {
                     hitSlop={8}
                   >
                     <Ionicons name="unlink-outline" size={14} color={colors.error} />
-                    <Text style={styles.unlinkText}>Desvincular</Text>
+                    <Text style={styles.unlinkText}>{t('detalhe.desvincular')}</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
-              <InfoItem label="Nome" value={responsavel.name} />
+              <InfoItem label={t('detalhe.nome')} value={responsavel.name} />
               <InfoItem
-                label="Telefone"
+                label={t('detalhe.telefone')}
                 value={responsavel.primaryPhoneNumber ? formatPhone(responsavel.primaryPhoneNumber) : null}
               />
               {responsavel.secondaryPhoneNumber ? (
                 <InfoItem
-                  label="Telefone secundário"
+                  label={t('detalhe.telefoneSecundario')}
                   value={formatPhone(responsavel.secondaryPhoneNumber)}
                 />
               ) : null}
-              <InfoItem label="E-mail" value={responsavel.email} />
-              <InfoItem label="Endereço" value={formatEndereco(responsavel.address)} />
+              <InfoItem label={t('detalhe.email')} value={responsavel.email} />
+              <InfoItem label={t('detalhe.endereco')} value={formatEndereco(responsavel.address)} />
               {responsaveis.length > 1 && !ehPrincipal && responsavel.address ? (
                 <TouchableOpacity
                   style={styles.setPrincipalBtn}
@@ -210,8 +223,8 @@ export default function AlunoDetalheScreen() {
                   <Ionicons name="star-outline" size={15} color={colors.primaryDark} />
                   <Text style={styles.setPrincipalText}>
                     {alterandoPrincipalId === responsavel.id
-                      ? 'Salvando endereço principal…'
-                      : 'Definir este endereço como principal'}
+                      ? t('detalhe.salvandoPrincipal')
+                      : t('detalhe.definirPrincipal')}
                   </Text>
                 </TouchableOpacity>
               ) : null}

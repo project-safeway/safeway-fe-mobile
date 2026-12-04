@@ -1,5 +1,6 @@
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../constants/colors';
 import { linkLocalizacao } from '../utils/mensagens';
 
@@ -12,7 +13,8 @@ const DELTA_BBOX = 0.005;
  * @param {number} props.longitude
  * @param {string} [props.titulo]
  */
-export function MapaVanAoVivo({ latitude, longitude, titulo = 'Localização da van escolar' }) {
+export function MapaVanAoVivo({ latitude, longitude, titulo }) {
+  const { t } = useTranslation('responsavel');
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
 
   const bbox = [
@@ -31,7 +33,7 @@ export function MapaVanAoVivo({ latitude, longitude, titulo = 'Localização da 
     <View style={styles.wrap}>
       <View style={styles.mapBox}>
         <iframe
-          title={titulo}
+          title={titulo || t('mapa.localizacaoVan')}
           src={embedUrl}
           style={{ width: '100%', height: '100%', border: 0 }}
           loading="lazy"
@@ -40,7 +42,7 @@ export function MapaVanAoVivo({ latitude, longitude, titulo = 'Localização da 
       </View>
       <TouchableOpacity style={styles.linkBtn} onPress={abrirNoMaps} activeOpacity={0.75}>
         <Ionicons name="map-outline" size={14} color={colors.info} />
-        <Text style={styles.linkText}>Abrir localização no Google Maps</Text>
+        <Text style={styles.linkText}>{t('mapa.abrirNoMaps')}</Text>
       </TouchableOpacity>
     </View>
   );

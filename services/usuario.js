@@ -1,5 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 import { apiCore, ErroApi } from './api';
+import { t } from '../i18n/traduzir';
 
 /** GET /users/me → { id, name, email, primaryPhoneNumber, secondaryPhoneNumber, transport, role, hasProfilePhoto, pixKey } */
 export function buscarUsuario() {
@@ -41,7 +42,7 @@ export function descartarFotoTemporaria(arquivo) {
 export async function atualizarFotoUsuario(asset) {
   const arquivo = new File(asset.uri);
   if (!arquivo.exists) {
-    throw new ErroApi('A foto selecionada não está mais disponível. Selecione a imagem novamente.', 0);
+    throw new ErroApi(t('componentes:usuario.fotoIndisponivel'), 0);
   }
   const body = new FormData();
   body.append('file', arquivo, asset.fileName || arquivo.name);

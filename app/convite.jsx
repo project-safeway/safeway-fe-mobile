@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { BackHeader } from '../components/BackHeader';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -16,16 +17,17 @@ import {
   validarAceiteConvite,
 } from '../utils/responsavel';
 
-function mensagemStatusIndisponivel(status) {
-  if (status === 'EXPIRED') return 'Este convite expirou. Peça um novo código ao motorista.';
-  if (status === 'CANCELLED') return 'Este convite foi cancelado pelo motorista.';
+function mensagemStatusIndisponivel(status, t) {
+  if (status === 'EXPIRED') return t('convite.statusExpirado');
+  if (status === 'CANCELLED') return t('convite.statusCancelado');
   if (status === 'COMPLETED' || status === 'AWAITING_APPROVAL') {
-    return 'Este convite já foi utilizado.';
+    return t('convite.statusUtilizado');
   }
   return null;
 }
 
 export default function ConviteResponsavelScreen() {
+  const { t } = useTranslation('auth');
   const { token: tokenParam } = useLocalSearchParams();
   const tokenDoLink = extrairTokenConvite(tokenParam);
 
@@ -56,10 +58,10 @@ export default function ConviteResponsavelScreen() {
     consultarConvitePublico(tokenDoLink)
       .then((dados) => {
         if (!ativo) return;
-        const indisponivel = mensagemStatusIndisponivel(dados?.status);
+        const indisponivel = mensagemStatusIndisponivel(dados?.status, t);
         if (indisponivel) {
           setErros({ token: indisponivel });
-          Alert.alert('Convite indisponível', indisponivel);
+          Alert.alert(t('convite.indisponivelTitulo'), indisponivel);
           return;
         }
         setConvite(dados);
@@ -67,7 +69,7 @@ export default function ConviteResponsavelScreen() {
       .catch((e) => {
         if (!ativo) return;
         setErros({ token: e.message });
-        Alert.alert('Convite inválido', e.message);
+        Alert.alert(t('convite.invalidoTitulo'), e.message);
       })
       .finally(() => {
         if (ativo) setConsultando(false);
@@ -89,7 +91,7 @@ export default function ConviteResponsavelScreen() {
   const buscarConvite = async () => {
     const limpo = extrairTokenConvite(token);
     if (!limpo) {
-      setErros({ token: 'Informe o código do convite recebido do motorista' });
+      setErros({ token: t('convite.informeCodigo') });
       return;
     }
     if (limpo !== token) setToken(limpo);
@@ -97,15 +99,15 @@ export default function ConviteResponsavelScreen() {
     setConsultando(true);
     try {
       const dados = await consultarConvitePublico(limpo);
-      const indisponivel = mensagemStatusIndisponivel(dados?.status);
+      const indisponivel = mensagemStatusIndisponivel(dados?.status, t);
       if (indisponivel) {
         setErros({ token: indisponivel });
-        Alert.alert('Convite indisponível', indisponivel);
+        Alert.alert(t('convite.indisponivelTitulo'), indisponivel);
         return;
       }
       setConvite(dados);
     } catch (e) {
-      Alert.alert('Convite inválido', e.message);
+      Alert.alert(t('convite.invalidoTitulo'), e.message);
     } finally {
       setConsultando(false);
     }
@@ -138,14 +140,12 @@ export default function ConviteResponsavelScreen() {
       const resposta = await aceitarConvitePublico(extrairTokenConvite(token), payload);
       const aguardando = resposta?.status === 'AWAITING_APPROVAL' || resposta?.awaitingApproval;
       Alert.alert(
-        aguardando ? 'Cadastro enviado!' : 'Conta ativada!',
-        aguardando
-          ? 'Seu cadastro foi enviado para aprovação do motorista. Assim que aprovado, seus filhos aparecerão no app.'
-          : 'Seu acesso de responsável já está pronto. Faça login com seu e-mail e senha.',
-        [{ text: 'Ir para o login', onPress: () => router.replace('/login') }]
+        aguardando ? t('convite.enviadoTitulo') : t('convite.ativadaTitulo'),
+        aguardando ? t('convite.enviadoMensagem') : t('convite.ativadaMensagem'),
+        [{ text: t('irParaLogin'), onPress: () => router.replace('/login') }]
       );
     } catch (e) {
-      Alert.alert('Não foi possível aceitar o convite', e.message);
+      Alert.alert(t('convite.erroAceitar'), e.message);
     } finally {
       setEnviando(false);
     }
@@ -154,16 +154,16 @@ export default function ConviteResponsavelScreen() {
   return (
     <KeyboardScreen edges={['top', 'bottom']}>
       <BackHeader
-        title="Acesso do Responsável"
-        subtitle="Use o código de convite enviado pelo motorista da van"
+        title={t('convite.titulo')}
+        subtitle={t('convite.subtitulo')}
         onBack={voltar}
       />
 
       {!convite ? (
         <Card>
           <Input
-            label="Código do convite *"
-            placeholder="Cole aqui o código ou link recebido"
+            label={t('convite.codigo')}
+            placeholder={t('convite.codigoPlaceholder')}
             value={token}
             onChangeText={setToken}
             leftIcon="ticket-outline"
@@ -171,31 +171,31 @@ export default function ConviteResponsavelScreen() {
             autoCorrect={false}
             error={erros.token}
           />
-          <Button title="Validar convite" onPress={buscarConvite} loading={consultando} />
+          <Button title={t('convite.validar')} onPress={buscarConvite} loading={consultando} />
         </Card>
       ) : (
         <>
           <Card style={styles.infoCard}>
-            <Text style={styles.infoLabel}>Convite validado</Text>
-            <Text style={styles.infoTitle}>{convite.driverName || 'Transporte Escolar SafeWay'}</Text>
+            <Text style={styles.infoLabel}>{t('convite.validado')}</Text>
+            <Text style={styles.infoTitle}>{convite.driverName || t('convite.motoristaPadrao')}</Text>
             {convite.studentName ? (
-              <Text style={styles.infoMeta}>Aluno vinculado: {convite.studentName}</Text>
-            ) : (
               <Text style={styles.infoMeta}>
-                Convite aberto — após o cadastro, o motorista aprovará o vínculo com seu(s) filho(s).
+                {t('convite.alunoVinculado', { nome: convite.studentName })}
               </Text>
+            ) : (
+              <Text style={styles.infoMeta}>{t('convite.conviteAberto')}</Text>
             )}
           </Card>
 
           <Input
-            label="Seu nome completo *"
+            label={t('convite.nome')}
             value={nome}
             onChangeText={setNome}
             leftIcon="person-outline"
             error={erros.nome}
           />
           <Input
-            label="E-mail *"
+            label={t('convite.email')}
             value={email}
             onChangeText={setEmail}
             leftIcon="mail-outline"
@@ -205,8 +205,8 @@ export default function ConviteResponsavelScreen() {
             error={erros.email}
           />
           <Input
-            label="Telefone (WhatsApp) *"
-            placeholder="(11) 99999-9999"
+            label={t('convite.telefone')}
+            placeholder={t('campos.telefonePlaceholder')}
             value={telefone}
             onChangeText={(v) => setTelefone(maskPhone(v))}
             leftIcon="call-outline"
@@ -214,7 +214,7 @@ export default function ConviteResponsavelScreen() {
             error={erros.telefone}
           />
           <Input
-            label="Crie uma senha (mín. 8 caracteres) *"
+            label={t('convite.senha')}
             value={senha}
             onChangeText={setSenha}
             leftIcon="lock-closed-outline"
@@ -224,9 +224,9 @@ export default function ConviteResponsavelScreen() {
 
           {ehGenerico ? (
             <Card style={styles.enderecoCard}>
-              <Text style={styles.sectionTitle}>Endereço de embarque/desembarque</Text>
+              <Text style={styles.sectionTitle}>{t('convite.enderecoTitulo')}</Text>
               <Input
-                label="CEP *"
+                label={t('convite.cep')}
                 placeholder="00000-000"
                 value={endereco.cep}
                 onChangeText={(v) => setCampoEndereco('cep', maskCEP(v))}
@@ -234,8 +234,8 @@ export default function ConviteResponsavelScreen() {
                 error={erros.cep}
               />
               <Input
-                label="Logradouro *"
-                placeholder="Rua, Avenida..."
+                label={t('convite.logradouro')}
+                placeholder={t('convite.logradouroPlaceholder')}
                 value={endereco.logradouro}
                 onChangeText={(v) => setCampoEndereco('logradouro', v)}
                 error={erros.logradouro}
@@ -243,7 +243,7 @@ export default function ConviteResponsavelScreen() {
               <View style={styles.row}>
                 <View style={styles.colSmall}>
                   <Input
-                    label="Número *"
+                    label={t('convite.numero')}
                     value={endereco.numero}
                     onChangeText={(v) => setCampoEndereco('numero', v)}
                     error={erros.numero}
@@ -251,15 +251,15 @@ export default function ConviteResponsavelScreen() {
                 </View>
                 <View style={styles.colLarge}>
                   <Input
-                    label="Complemento"
-                    placeholder="Apto, bloco..."
+                    label={t('convite.complemento')}
+                    placeholder={t('convite.complementoPlaceholder')}
                     value={endereco.complemento}
                     onChangeText={(v) => setCampoEndereco('complemento', v)}
                   />
                 </View>
               </View>
               <Input
-                label="Bairro *"
+                label={t('convite.bairro')}
                 value={endereco.bairro}
                 onChangeText={(v) => setCampoEndereco('bairro', v)}
                 error={erros.bairro}
@@ -267,7 +267,7 @@ export default function ConviteResponsavelScreen() {
               <View style={styles.row}>
                 <View style={styles.colLarge}>
                   <Input
-                    label="Cidade *"
+                    label={t('convite.cidade')}
                     value={endereco.cidade}
                     onChangeText={(v) => setCampoEndereco('cidade', v)}
                     error={erros.cidade}
@@ -275,7 +275,7 @@ export default function ConviteResponsavelScreen() {
                 </View>
                 <View style={styles.colSmall}>
                   <Input
-                    label="UF *"
+                    label={t('convite.uf')}
                     placeholder="SP"
                     value={endereco.uf}
                     onChangeText={(v) => setCampoEndereco('uf', v.toUpperCase().slice(0, 2))}
@@ -289,7 +289,7 @@ export default function ConviteResponsavelScreen() {
 
           <View style={styles.actions}>
             <Button
-              title="Trocar código"
+              title={t('convite.trocarCodigo')}
               variant="outline"
               onPress={() => {
                 setConvite(null);
@@ -299,7 +299,7 @@ export default function ConviteResponsavelScreen() {
               style={styles.btn}
             />
             <Button
-              title="Concluir cadastro"
+              title={t('convite.concluir')}
               onPress={concluirCadastro}
               loading={enviando}
               style={styles.btn}

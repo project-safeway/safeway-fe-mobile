@@ -1,6 +1,6 @@
 # AGENTS.md — SafeWay Mobile
 
-> **Expo mudou.** Antes de escrever código, leia a documentação da versão exata: https://docs.expo.dev/versions/v57.0.0/. APIs de versões antigas (SDK 50–54) que você conhece de memória podem estar erradas aqui.
+> **Expo mudou.** Antes de escrever código, leia a documentação da versão exata: https://docs.expo.dev/versions/v58.0.0/. APIs de versões antigas (SDK 50–57) que você conhece de memória podem estar erradas aqui.
 
 Responda sempre em **português**.
 
@@ -18,16 +18,17 @@ App mobile do SafeWay para o **motorista de transporte escolar** (projeto integr
 
 | Camada | Tecnologia |
 | --- | --- |
-| Base | Expo SDK 57 (`expo ~57.0.31`), React Native 0.86.3, React 19.2.3, JavaScript/JSX (sem TypeScript) |
-| Navegação | `expo-router ~57.0.29`: Stack na raiz, Tabs em `app/(app)/`, Stack aninhado por aba |
+| Base | Expo SDK 58 (`expo ~58.1.1`), React Native 0.88.1, React 19.3.0, JavaScript/JSX (sem TypeScript) |
+| Navegação | `expo-router ~58.0.34`: Stack na raiz, Tabs em `app/(app)/`, Stack aninhado por aba (`unstable_settings.anchor = 'index'` + `router.push(href, { withAnchor: true })` quando outra aba abre uma tela interna) |
+| Idiomas (i18n) | `i18next ^27`, `react-i18next ^18`, `expo-localization ~58.0.5`: pt (padrão/fallback), en e es; idioma do aparelho na 1ª abertura, escolha salva com `expo-secure-store` (`safeway_idioma`) |
 | Mapa | `react-native-maps 1.27.2` (Google Maps) + Routes API via `fetch` |
 | Localização | `expo-location` |
 | Voz | `expo-speech-recognition ^57.1.1` (fala → texto, `pt-BR`) e `expo-speech ~57.0.3` (leitura da resposta) |
 | Gráficos | `react-native-svg 15.15.4` (rosca); barras feitas com `View` |
-| Animação/gestos | `react-native-reanimated 4.5.1`, `react-native-worklets`, `react-native-gesture-handler`, `react-native-sortables` |
+| Animação/gestos | `react-native-reanimated 4.7.1`, `react-native-worklets 0.13.0`, `react-native-gesture-handler`, `react-native-sortables` |
 | Ícones | `@expo/vector-icons` (Ionicons) |
 | Build | EAS (`eas.json`: `development`, `preview`, `production`), `expo-dev-client` |
-| Projeto EAS | `@safewaysptech/safeway-fe-mobile` (organização do time), projectId `2b22f798-bcaf-477f-8f48-c6b74a3a9f76`. O antigo `@gustavosptech/...` era pessoal e não aceitava membros |
+| Projeto EAS | `@gustavosptechs-team/safeway-mobile` (time do Gustavo), projectId `26162c75-f262-40cd-8657-ddcb2691795a`; por isso o `slug` é `safeway-mobile`. O antigo `@safewaysptech/safeway-fe-mobile` (`2b22f798-...`) ficou sem acesso para a conta `gustavosptech` |
 
 ## Comandos operacionais
 
@@ -59,7 +60,7 @@ app/                         Rotas (Expo Router: cada arquivo é uma tela)
     _layout.jsx              Tabs + BarraRotaAtiva + FinanceiroProvider + ChamadaProvider
     index.jsx                Início
     alunos/                  index (escolas colapsáveis), [id], cadastrar, editar/[id], responsavel-adicionar/[id], escola-cadastrar, escola-editar/[id]
-    itinerarios/             index, cadastrar, editar/[id], historico/[id], rota/[id] (mapa + chamada + modo direção)
+    itinerarios/             index, cadastrar, editar/[id], historico/[id], rota/[id] (mapa + chamada; "Direção" abre as paradas pendentes no Google Maps ou a próxima no Waze)
     assistente.jsx           Chat com IA (voz + texto, rascunhos de WhatsApp/despesa, briefing, postos, leitura em voz alta)
     financeiro/              index (dashboard), mensalidades, mensalidade, despesas, despesa, lucratividade
     perfil/                  index (dados/foto/Pix), lembretes (manutenção e documentos do veículo)
@@ -76,6 +77,8 @@ services/                    api.js (cliente HTTP, token em memória, erros), au
                              itinerarios, chamadas, financeiro, rotas.js (Routes API), localizacao.js,
                              ia.js (ia-api ou mock), iaMock.js
 data/mock.js                 Mocks antigos, só referência (nenhuma tela importa)
+i18n/                        index.js (init, IDIOMAS, trocarIdioma, carregarIdiomaSalvo), traduzir.js (t e localeAtual
+                             fora de componentes), recursos.js, locales/{pt,en,es}/<namespace>.json
 utils/                       formatters, validators, financeiro (KPIs, séries), trajeto, polyline,
                              mensagens (telefone, WhatsApp, mapa, confirmação por voz), presenca
 constants/colors.js          Paleta (única fonte de cores)
@@ -96,7 +99,8 @@ Repositórios irmãos (mesma pasta `../`): `front-end` (web React), `safeway-cor
 - **Telas:** `SafeAreaView` com `edges` explícito; cabeçalho com `ScreenHeader` (abas) ou `BackHeader` (telas internas); formulários dentro de `KeyboardScreen`.
 - **Chamadas à API:** sempre por uma função em `services/<domínio>.js` (com o endpoint no JSDoc) usando `apiCore` ou `apiFinanceiro` de `services/api.js`; telas não usam `fetch` direto. Leitura de tela com `useCarregar` + `EstadoCarregamento`; erro de ação vira `Alert.alert(título, erro.message)`. Não há fallback para mock (exceto o assistente, com `IA_API_URL` vazio).
 - **Formatos da API core:** ids UUID (string), horários `"HH:mm:ss"`, datas `"YYYY-MM-DD"`, enums em inglês (`TO_SCHOOL`/`FROM_SCHOOL`, `PRESENT`/`ABSENT`/`DELIVERED`, `IN_PROGRESS`/`FINISHED`/`CANCELLED`, `DAYCARE_CENTER`...). Erros vêm em texto puro. A presença fica em português no app (`ChamadaContext` traduz), porque a IA e o contrato da ia-api usam `PRESENTE`/`AUSENTE`/`ENTREGUE`.
-- **Textos de UI:** português, com acentuação correta. Ações destrutivas pedem confirmação com `Alert.alert`.
+- **Textos de UI:** nunca fixos no código. Ficam em `i18n/locales/{pt,en,es}/<namespace>.json` (mesmas chaves nos 3; namespaces `comum`, `auth`, `componentes`, `inicio`, `alunos`, `itinerarios`, `assistente`, `financeiro`, `perfil`, `responsavel`). Em componentes, `const { t } = useTranslation('<ns>')`; em utils/services/contexts, `t('<ns>:chave')` de `i18n/traduzir.js`, sempre dentro de função (constantes de módulo com texto viram getter, ex. `get label() { ... }`). Plural com `count` e `_one`/`_other` (+ `_zero` quando o 0 aparece). O texto pt é a referência dos testes (`tests/helpers/i18n.cjs`). Acentuação correta. Ações destrutivas pedem confirmação com `Alert.alert`.
+- **Fica em português em qualquer idioma:** conversa com a IA (texto enviado, respostas, `services/iaMock.js`, chips que enviam texto), voz (`pt-BR`), mensagens de WhatsApp/convite aos responsáveis, termos que inferem categoria de despesa, mensagens vindas do back-end. Moeda sempre BRL (`formatCurrency`) e datas numéricas DD/MM/YYYY; nomes de mês/dia vêm do `comum` ou de `localeAtual()`.
 - **Comentários:** só para restrições que o código não mostra. Nada de comentário narrando a linha seguinte.
 - **Commits:** conventional commits em português (`feat: tela de chat com IA`, `fix: ...`).
 

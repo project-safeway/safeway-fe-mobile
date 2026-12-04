@@ -1,18 +1,20 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../../constants/colors';
 import { useNotificacoesPush } from '../../hooks/useNotificacoesPush';
 
 const tabs = [
-  { name: 'index', title: 'Hoje', icon: 'bus-outline', iconFocused: 'bus' },
-  { name: 'frequencia', title: 'Frequência', icon: 'calendar-outline', iconFocused: 'calendar' },
-  { name: 'mensalidades', title: 'Mensalidades', icon: 'wallet-outline', iconFocused: 'wallet' },
-  { name: 'perfil', title: 'Perfil', icon: 'person-outline', iconFocused: 'person' },
+  { name: 'index', titulo: 'abas.hoje', icon: 'bus-outline', iconFocused: 'bus' },
+  { name: 'frequencia', titulo: 'abas.frequencia', icon: 'calendar-outline', iconFocused: 'calendar' },
+  { name: 'mensalidades', titulo: 'abas.mensalidades', icon: 'wallet-outline', iconFocused: 'wallet' },
+  { name: 'perfil', titulo: 'abas.perfil', icon: 'person-outline', iconFocused: 'person' },
 ];
 
 export default function ResponsavelLayout() {
   useNotificacoesPush();
+  const { t } = useTranslation('responsavel');
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 8);
 
@@ -46,7 +48,7 @@ export default function ResponsavelLayout() {
           key={tab.name}
           name={tab.name}
           options={{
-            title: tab.title,
+            title: t(tab.titulo),
             tabBarIcon: ({ color, focused, size }) => (
               <Ionicons
                 name={focused ? tab.iconFocused : tab.icon}

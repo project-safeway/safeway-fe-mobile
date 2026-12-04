@@ -1,3 +1,5 @@
+import { t } from '../i18n/traduzir';
+
 /**
  * Formata valor como moeda brasileira
  * @param {number|string} value
@@ -122,9 +124,9 @@ export function formatDate(date) {
   if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) return isoToBR(date);
   try {
     const dateObj = date instanceof Date ? date : new Date(date);
-    if (isNaN(dateObj.getTime())) return 'Data inválida';
+    if (isNaN(dateObj.getTime())) return t('comum:dataInvalida');
     return new Intl.DateTimeFormat('pt-BR').format(dateObj);
   } catch {
-    return 'Data inválida';
+    return t('comum:dataInvalida');
   }
 }

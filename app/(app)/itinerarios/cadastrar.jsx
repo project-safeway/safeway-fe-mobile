@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, StyleSheet, Alert } from 'react-native';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Input } from '../../../components/Input';
 import { Select } from '../../../components/Select';
 import { Button } from '../../../components/Button';
@@ -11,6 +12,7 @@ import { HORARIO_OPTIONS, TIPO_VIAGEM_OPTIONS } from '../../../utils/constants';
 import { criarItinerario } from '../../../services/itinerarios';
 
 export default function CadastrarItinerarioScreen() {
+  const { t } = useTranslation('itinerarios');
   const [nome, setNome] = useState('');
   const [horarioInicio, setHorarioInicio] = useState('');
   const [horarioFim, setHorarioFim] = useState('');
@@ -20,11 +22,11 @@ export default function CadastrarItinerarioScreen() {
 
   const submit = async () => {
     const next = {};
-    if (!isRequired(nome)) next.nome = 'Nome é obrigatório';
-    if (!horarioInicio) next.horarioInicio = 'Horário de início é obrigatório';
-    if (!horarioFim) next.horarioFim = 'Horário de fim é obrigatório';
+    if (!isRequired(nome)) next.nome = t('formulario.erroNome');
+    if (!horarioInicio) next.horarioInicio = t('formulario.erroHorarioInicio');
+    if (!horarioFim) next.horarioFim = t('formulario.erroHorarioFim');
     if (horarioInicio && horarioFim && horarioFim <= horarioInicio) {
-      next.horarioFim = 'Horário de fim deve ser maior que o início';
+      next.horarioFim = t('formulario.erroHorarioFimMenor');
     }
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -37,11 +39,11 @@ export default function CadastrarItinerarioScreen() {
         endTime: `${horarioFim}:00`,
         routeType: tipoViagem,
       });
-      Alert.alert('Itinerário criado', 'Itinerário criado com sucesso!', [
-        { text: 'OK', onPress: () => router.back() },
+      Alert.alert(t('cadastro.sucessoTitulo'), t('cadastro.sucessoMensagem'), [
+        { text: t('comum:acoes.ok'), onPress: () => router.back() },
       ]);
     } catch (e) {
-      Alert.alert('Não foi possível criar', e.message);
+      Alert.alert(t('cadastro.erroCriar'), e.message);
     } finally {
       setLoading(false);
     }
@@ -49,11 +51,11 @@ export default function CadastrarItinerarioScreen() {
 
   return (
     <KeyboardScreen>
-      <BackHeader title="Cadastrar Itinerário" subtitle="Nova rota de transporte" />
+      <BackHeader title={t('cadastro.titulo')} subtitle={t('cadastro.subtitulo')} />
 
       <Input
-        label="Nome *"
-        placeholder="Ex: Rota Escolar da Manhã"
+        label={t('cadastro.nome')}
+        placeholder={t('cadastro.nomePlaceholder')}
         value={nome}
         onChangeText={setNome}
         error={errors.nome}
@@ -62,7 +64,7 @@ export default function CadastrarItinerarioScreen() {
       <View style={styles.row}>
         <View style={styles.col}>
           <Select
-            label="Horário Início *"
+            label={t('formulario.horarioInicio')}
             placeholder="--:--"
             value={horarioInicio}
             options={HORARIO_OPTIONS}
@@ -72,7 +74,7 @@ export default function CadastrarItinerarioScreen() {
         </View>
         <View style={styles.col}>
           <Select
-            label="Horário Fim *"
+            label={t('formulario.horarioFim')}
             placeholder="--:--"
             value={horarioFim}
             options={HORARIO_OPTIONS}
@@ -83,13 +85,13 @@ export default function CadastrarItinerarioScreen() {
       </View>
 
       <Select
-        label="Tipo de Viagem *"
+        label={t('formulario.tipoViagem')}
         value={tipoViagem}
         options={TIPO_VIAGEM_OPTIONS}
         onChange={setTipoViagem}
       />
 
-      <Button title="Salvar Itinerário" onPress={submit} loading={loading} style={styles.submit} />
+      <Button title={t('cadastro.salvar')} onPress={submit} loading={loading} style={styles.submit} />
     </KeyboardScreen>
   );
 }

@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet } from 'react-native';
 import { colors } from '../constants/colors';
+import '../i18n';
 
 export default function RootLayout() {
   return (

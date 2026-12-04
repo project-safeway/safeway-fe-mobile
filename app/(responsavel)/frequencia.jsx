@@ -3,6 +3,7 @@ import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/Card';
 import { EstadoCarregamento } from '../../components/EstadoCarregamento';
 import { RodapePaginacao } from '../../components/RodapePaginacao';
@@ -13,6 +14,7 @@ import { TIPO_VIAGEM_LABELS } from '../../utils/constants';
 import { infoPresenca, statusPresencaDaApi } from '../../utils/presenca';
 
 export default function ResponsavelFrequenciaScreen() {
+  const { t } = useTranslation('responsavel');
   const [filhos, setFilhos] = useState(null);
   const [alunoSelecionado, setAlunoSelecionado] = useState(null);
   const [registros, setRegistros] = useState([]);
@@ -75,12 +77,12 @@ export default function ResponsavelFrequenciaScreen() {
       setPaginacao(estado);
       setRegistros((prev) => [...prev, ...res.itens]);
     } catch (e) {
-      Alert.alert('Não foi possível carregar mais registros', e.message);
+      Alert.alert(t('frequencia.erroCarregarMais'), e.message);
     } finally {
       carregandoMaisRef.current = false;
       setCarregandoMais(false);
     }
-  }, [alunoSelecionado]);
+  }, [alunoSelecionado, t]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -93,9 +95,9 @@ export default function ResponsavelFrequenciaScreen() {
         ListHeaderComponent={
           <>
             <ScreenHeader
-              eyebrow="Histórico Escolar"
-              title="Frequência"
-              subtitle="Registros de embarque, entrega e ausências"
+              eyebrow={t('frequencia.eyebrow')}
+              title={t('frequencia.titulo')}
+              subtitle={t('frequencia.subtitulo')}
             />
             {filhos && filhos.length > 1 ? (
               <View style={styles.chips}>
@@ -132,10 +134,8 @@ export default function ResponsavelFrequenciaScreen() {
           ) : (
             <Card style={styles.emptyCard}>
               <Ionicons name="calendar-outline" size={38} color={colors.border} />
-              <Text style={styles.emptyTitle}>Nenhum registro de frequência</Text>
-              <Text style={styles.emptyText}>
-                Assim que o motorista realizar chamadas com seu filho, o histórico aparecerá aqui.
-              </Text>
+              <Text style={styles.emptyTitle}>{t('frequencia.vazioTitulo')}</Text>
+              <Text style={styles.emptyText}>{t('frequencia.vazioTexto')}</Text>
             </Card>
           )
         }
@@ -152,7 +152,7 @@ export default function ResponsavelFrequenciaScreen() {
             <Card style={styles.card}>
               <View style={styles.rowTop}>
                 <Text style={styles.rotaNome} numberOfLines={1}>
-                  {item.routeName || 'Itinerário'}
+                  {item.routeName || t('frequencia.itinerarioPadrao')}
                 </Text>
                 <View style={[styles.badge, { backgroundColor: info.fundo }]}>
                   <Text style={[styles.badgeText, { color: info.cor }]}>{info.rotulo}</Text>
@@ -160,7 +160,7 @@ export default function ResponsavelFrequenciaScreen() {
               </View>
               <Text style={styles.meta}>
                 {TIPO_VIAGEM_LABELS[item.routeType] ?? item.routeType ?? ''} • {dataTexto}
-                {horaTexto ? ` às ${horaTexto}` : ''}
+                {horaTexto ? ` ${t('frequencia.asHora', { hora: horaTexto })}` : ''}
               </Text>
             </Card>
           );

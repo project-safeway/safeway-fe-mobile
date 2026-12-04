@@ -1,0 +1,65 @@
+{
+  "acoes": {
+    "salvar": "Salvar",
+    "cancelar": "Cancelar",
+    "voltar": "Voltar",
+    "confirmar": "Confirmar",
+    "continuar": "Continuar",
+    "excluir": "Excluir",
+    "editar": "Editar",
+    "fechar": "Fechar",
+    "enviar": "Enviar",
+    "adicionar": "Adicionar",
+    "buscar": "Buscar",
+    "limpar": "Limpar",
+    "verTodos": "Ver todos",
+    "tentarNovamente": "Tentar novamente",
+    "ok": "OK",
+    "sim": "Sim",
+    "nao": "Não",
+    "entendi": "Entendi"
+  },
+  "estados": {
+    "carregando": "Carregando...",
+    "salvando": "Salvando...",
+    "semDados": "Nenhum dado encontrado."
+  },
+  "erros": {
+    "titulo": "Erro",
+    "generico": "Algo deu errado. Tente novamente."
+  },
+  "dataInvalida": "Data inválida",
+  "presenca": {
+    "PRESENTE": "Presente",
+    "AUSENTE": "Ausente",
+    "ENTREGUE": "Entregue"
+  },
+  "tipoViagem": {
+    "TO_SCHOOL": "Ida",
+    "FROM_SCHOOL": "Volta"
+  },
+  "statusChamada": {
+    "IN_PROGRESS": "Em Andamento",
+    "FINISHED": "Finalizada",
+    "CANCELLED": "Cancelada"
+  },
+  "validacao": {
+    "REQUIRED": "Este campo é obrigatório",
+    "INVALID_EMAIL": "E-mail inválido",
+    "INVALID_CPF": "CPF inválido",
+    "INVALID_PHONE": "Telefone inválido. Informe DDD + número (10 ou 11 dígitos)",
+    "PASSWORD_TOO_SHORT": "Senha muito curta",
+    "PASSWORD_MISSING_NUMBER": "Senha deve conter pelo menos um número",
+    "PASSWORD_MISSING_SPECIAL": "Senha deve conter pelo menos um caractere especial",
+    "INVALID_PLACA": "Placa inválida. Use AAA-0000 ou AAA-0A00",
+    "TERMS_REQUIRED": "Você precisa concordar com os Termos de Uso",
+    "INVALID_CAPACITY": "Capacidade deve ser um número entre 1 e 100"
+  },
+  "mesesCurtos": ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"],
+  "mesesLongos": ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"],
+  "diasSemanaCurtos": ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
+  "idioma": {
+    "titulo": "Idioma",
+    "descricao": "Escolha o idioma do aplicativo."
+  }
+}

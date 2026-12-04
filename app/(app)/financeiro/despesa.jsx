@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BackHeader } from '../../../components/BackHeader';
 import { Button } from '../../../components/Button';
 import { Input } from '../../../components/Input';
@@ -14,6 +15,7 @@ import { categoriaDaDespesa, hojeISO } from '../../../utils/financeiro';
 import { isRequired } from '../../../utils/validators';
 
 export default function DespesaFormScreen() {
+  const { t } = useTranslation('financeiro');
   const { id } = useLocalSearchParams();
   const { pagamentos, criarPagamento, atualizarPagamento, excluirPagamento } = useFinanceiro();
   const editando = pagamentos.find((p) => String(p.id) === String(id));
@@ -30,9 +32,9 @@ export default function DespesaFormScreen() {
     const valorPagamento = parseMoney(valor);
     const dataPagamento = brToISO(data);
     const next = {};
-    if (!isRequired(descricao)) next.descricao = 'Descrição é obrigatória';
-    if (isNaN(valorPagamento) || valorPagamento <= 0) next.valor = 'Informe um valor maior que zero';
-    if (!dataPagamento) next.data = 'Informe uma data válida (DD/MM/AAAA)';
+    if (!isRequired(descricao)) next.descricao = t('validacao.descricaoObrigatoria');
+    if (isNaN(valorPagamento) || valorPagamento <= 0) next.valor = t('validacao.valorMaiorQueZero');
+    if (!dataPagamento) next.data = t('validacao.dataValida');
     setErrors(next);
     if (Object.keys(next).length) return;
 
@@ -46,13 +48,13 @@ export default function DespesaFormScreen() {
   return (
     <KeyboardScreen edges={['top']}>
       <BackHeader
-        title={editando ? 'Editar Despesa' : 'Nova Despesa'}
-        subtitle={editando ? 'Altere os dados do pagamento' : 'Registre um pagamento do transporte'}
+        title={editando ? t('despesa.tituloEditar') : t('despesa.tituloNova')}
+        subtitle={editando ? t('despesa.subtituloEditar') : t('despesa.subtituloNova')}
       />
 
       <Input
-        label="Descrição *"
-        placeholder="Ex: Combustível (Van)"
+        label={t('despesa.descricao')}
+        placeholder={t('despesa.descricaoPlaceholder')}
         value={descricao}
         onChangeText={setDescricao}
         error={errors.descricao}
@@ -60,14 +62,16 @@ export default function DespesaFormScreen() {
       {categoria ? (
         <View style={styles.categoria}>
           <View style={[styles.categoriaDot, { backgroundColor: categoria.color }]} />
-          <Text style={styles.categoriaText}>Categoria no gráfico: {categoria.label}</Text>
+          <Text style={styles.categoriaText}>
+            {t('despesa.categoriaGrafico', { categoria: t(`categorias.${categoria.key}`) })}
+          </Text>
         </View>
       ) : null}
 
       <View style={styles.row}>
         <View style={styles.col}>
           <Input
-            label="Valor (R$) *"
+            label={t('despesa.valor')}
             placeholder="0,00"
             value={valor}
             onChangeText={(v) => setValor(maskMoney(v))}
@@ -77,8 +81,8 @@ export default function DespesaFormScreen() {
         </View>
         <View style={styles.col}>
           <Input
-            label="Data *"
-            placeholder="DD/MM/AAAA"
+            label={t('despesa.data')}
+            placeholder={t('filtros.placeholderData')}
             value={data}
             onChangeText={(v) => setData(maskDate(v))}
             keyboardType="number-pad"
@@ -88,9 +92,14 @@ export default function DespesaFormScreen() {
       </View>
 
       <View style={styles.actions}>
-        <Button title="Cancelar" variant="outline" onPress={() => router.back()} style={styles.actionBtn} />
         <Button
-          title={editando ? 'Atualizar' : 'Registrar'}
+          title={t('comum:acoes.cancelar')}
+          variant="outline"
+          onPress={() => router.back()}
+          style={styles.actionBtn}
+        />
+        <Button
+          title={editando ? t('despesa.atualizar') : t('despesa.registrar')}
           onPress={salvar}
           loading={loading}
           style={styles.actionBtn}
@@ -103,7 +112,7 @@ export default function DespesaFormScreen() {
           onPress={() => confirmarExclusaoPagamento(editando, excluirPagamento, () => router.back())}
         >
           <Ionicons name="trash-outline" size={18} color={colors.error} />
-          <Text style={styles.excluirText}>Excluir despesa</Text>
+          <Text style={styles.excluirText}>{t('despesa.excluir')}</Text>
         </TouchableOpacity>
       ) : null}
     </KeyboardScreen>

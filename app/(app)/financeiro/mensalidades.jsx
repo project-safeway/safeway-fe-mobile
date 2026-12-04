@@ -15,6 +15,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BackHeader } from '../../../components/BackHeader';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
@@ -38,11 +39,7 @@ import { brToISO, formatCurrency, isoToBR, maskDate, maskMoney } from '../../../
 import { STATUS_MENSALIDADE, dentroDoPeriodo, periodoAtalho } from '../../../utils/financeiro';
 import { validarDesconto } from '../../../utils/mensalidadeForm';
 
-const ATALHOS = [
-  { key: 'mes', label: 'Mês Atual' },
-  { key: 'hoje', label: 'Hoje' },
-  { key: 'ano', label: 'Ano Atual' },
-];
+const ATALHOS = ['mes', 'hoje', 'ano'];
 const STATUS_FILTRO = ['PENDENTE', 'PAGO', 'ATRASADO', 'CANCELADO'];
 
 function filtrosDoAtalho(atalho) {
@@ -66,6 +63,7 @@ function filtrosDosParams({ status, periodo }) {
 }
 
 export default function MensalidadesScreen() {
+  const { t } = useTranslation('financeiro');
   const params = useLocalSearchParams();
   const {
     mensalidades,
@@ -138,16 +136,13 @@ export default function MensalidadesScreen() {
       nomeMotorista: motorista?.name,
     });
     if (!link) {
-      Alert.alert(
-        'Telefone inválido',
-        'Não foi possível montar o link do WhatsApp com o telefone cadastrado para o responsável.'
-      );
+      Alert.alert(t('mensalidades.telefoneInvalidoTitulo'), t('mensalidades.telefoneInvalidoMensagem'));
       return;
     }
     try {
       await Linking.openURL(link);
     } catch {
-      Alert.alert('WhatsApp indisponível', 'Não foi possível abrir o WhatsApp neste aparelho.');
+      Alert.alert(t('mensalidades.whatsappIndisponivelTitulo'), t('mensalidades.whatsappIndisponivelMensagem'));
     }
   };
 
@@ -155,23 +150,22 @@ export default function MensalidadesScreen() {
     const contato = contatoResponsavel(mensalidade.alunoId);
     if (!contato?.telefone) {
       Alert.alert(
-        'Responsável sem telefone',
-        `Cadastre um telefone válido para o responsável de ${mensalidade.nomeAluno} na ficha do aluno para cobrar pelo WhatsApp.`
+        t('mensalidades.semTelefoneTitulo'),
+        t('mensalidades.semTelefoneMensagem', { nome: mensalidade.nomeAluno })
       );
       return;
     }
 
     const temPix = Boolean(motorista?.pixKey?.trim());
     if (!temPix) {
-      Alert.alert(
-        'Chave Pix não cadastrada',
-        'Você ainda não cadastrou sua chave Pix no perfil. Deseja cadastrar agora ou enviar a cobrança sem chave Pix?',
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          { text: 'Cadastrar Pix', onPress: () => router.push('/(app)/perfil') },
-          { text: 'Enviar sem Pix', onPress: () => abrirWhatsAppCobranca(mensalidade, contato, false) },
-        ]
-      );
+      Alert.alert(t('mensalidades.semPixTitulo'), t('mensalidades.semPixCobranca'), [
+        { text: t('comum:acoes.cancelar'), style: 'cancel' },
+        { text: t('mensalidades.cadastrarPix'), onPress: () => router.push('/(app)/perfil') },
+        {
+          text: t('mensalidades.enviarSemPix'),
+          onPress: () => abrirWhatsAppCobranca(mensalidade, contato, false),
+        },
+      ]);
       return;
     }
 
@@ -181,14 +175,10 @@ export default function MensalidadesScreen() {
   const abrirModalPix = (mensalidade) => {
     const chave = motorista?.pixKey?.trim();
     if (!chave) {
-      Alert.alert(
-        'Chave Pix não cadastrada',
-        'Cadastre sua chave Pix no perfil para gerar o QR Code e o Pix Copia e Cola.',
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          { text: 'Cadastrar Pix', onPress: () => router.push('/(app)/perfil') },
-        ]
-      );
+      Alert.alert(t('mensalidades.semPixTitulo'), t('mensalidades.semPixQr'), [
+        { text: t('comum:acoes.cancelar'), style: 'cancel' },
+        { text: t('mensalidades.cadastrarPix'), onPress: () => router.push('/(app)/perfil') },
+      ]);
       return;
     }
     const brCode = gerarPixMensalidade({
@@ -280,28 +270,28 @@ export default function MensalidadesScreen() {
   const header = (
     <>
       <BackHeader
-        title="Mensalidades"
-        subtitle="Receitas por aluno"
+        title={t('mensalidades.titulo')}
+        subtitle={t('mensalidades.subtitulo')}
         right={
           <TouchableOpacity
             style={styles.novaBtn}
             onPress={() => router.push('/(app)/financeiro/mensalidade')}
           >
             <Ionicons name="add" size={18} color={colors.white} />
-            <Text style={styles.novaText}>Nova</Text>
+            <Text style={styles.novaText}>{t('mensalidades.nova')}</Text>
           </TouchableOpacity>
         }
       />
 
       <View style={styles.resumo}>
         <Card style={styles.resumoCard}>
-          <Text style={styles.resumoLabel}>Recebido</Text>
+          <Text style={styles.resumoLabel}>{t('mensalidades.recebido')}</Text>
           <Text style={[styles.resumoValor, { color: colors.success }]} numberOfLines={1} adjustsFontSizeToFit>
             {formatCurrency(totalRecebido)}
           </Text>
         </Card>
         <Card style={styles.resumoCard}>
-          <Text style={styles.resumoLabel}>A receber</Text>
+          <Text style={styles.resumoLabel}>{t('mensalidades.aReceber')}</Text>
           <Text style={[styles.resumoValor, { color: colors.warning }]} numberOfLines={1} adjustsFontSizeToFit>
             {formatCurrency(totalAReceber)}
           </Text>
@@ -310,8 +300,8 @@ export default function MensalidadesScreen() {
 
       <FiltrosCard ativos={filtrosAtivos} onLimpar={() => setFiltros(filtrosIniciais())}>
         <Input
-          label="Buscar por nome"
-          placeholder="Digite o nome do aluno"
+          label={t('mensalidades.buscarNome')}
+          placeholder={t('mensalidades.buscarPlaceholder')}
           value={filtros.texto}
           onChangeText={(v) => setFiltro('texto', v)}
           leftIcon="search-outline"
@@ -319,8 +309,8 @@ export default function MensalidadesScreen() {
         <View style={styles.row}>
           <View style={styles.col}>
             <Input
-              label="Data Início"
-              placeholder="DD/MM/AAAA"
+              label={t('filtros.dataInicio')}
+              placeholder={t('filtros.placeholderData')}
               value={filtros.dataInicio}
               onChangeText={(v) => setData('dataInicio', v)}
               keyboardType="number-pad"
@@ -328,26 +318,26 @@ export default function MensalidadesScreen() {
           </View>
           <View style={styles.col}>
             <Input
-              label="Data Fim"
-              placeholder="DD/MM/AAAA"
+              label={t('filtros.dataFim')}
+              placeholder={t('filtros.placeholderData')}
               value={filtros.dataFim}
               onChangeText={(v) => setData('dataFim', v)}
               keyboardType="number-pad"
             />
           </View>
         </View>
-        <Text style={styles.filtroLabel}>Atalhos</Text>
+        <Text style={styles.filtroLabel}>{t('filtros.atalhos')}</Text>
         <View style={styles.chips}>
           {ATALHOS.map((a) => (
-            <FiltroChip key={a.key} label={a.label} active={filtros.atalho === a.key} onPress={() => aplicarAtalho(a.key)} />
+            <FiltroChip key={a} label={t(`atalhos.${a}`)} active={filtros.atalho === a} onPress={() => aplicarAtalho(a)} />
           ))}
         </View>
-        <Text style={styles.filtroLabel}>Status</Text>
+        <Text style={styles.filtroLabel}>{t('filtros.status')}</Text>
         <View style={styles.chips}>
           {STATUS_FILTRO.map((s) => (
             <FiltroChip
               key={s}
-              label={STATUS_MENSALIDADE[s].label}
+              label={t(`status.${s}`)}
               active={filtros.status.includes(s)}
               color={STATUS_MENSALIDADE[s].color}
               onPress={() => toggleStatus(s)}
@@ -356,9 +346,7 @@ export default function MensalidadesScreen() {
         </View>
       </FiltrosCard>
 
-      <Text style={styles.contagem}>
-        {filtradas.length} {filtradas.length === 1 ? 'mensalidade' : 'mensalidades'}
-      </Text>
+      <Text style={styles.contagem}>{t('mensalidades.contagem', { count: filtradas.length })}</Text>
     </>
   );
 
@@ -390,8 +378,8 @@ export default function MensalidadesScreen() {
             carregado ? (
               <Card style={styles.emptyCard}>
                 <Ionicons name="cash-outline" size={40} color={colors.border} />
-                <Text style={styles.emptyTitle}>Nenhuma mensalidade encontrada</Text>
-                <Text style={styles.emptyText}>Tente ajustar os filtros.</Text>
+                <Text style={styles.emptyTitle}>{t('mensalidades.vazioTitulo')}</Text>
+                <Text style={styles.emptyText}>{t('mensalidades.vazioTexto')}</Text>
               </Card>
             ) : (
               <EstadoCarregamento erro={erro} onTentarNovamente={recarregar} />
@@ -408,10 +396,14 @@ export default function MensalidadesScreen() {
                   </Text>
                   <StatusBadge status={item.status} />
                 </View>
-                {responsavel ? <Text style={styles.meta}>Responsável: {responsavel}</Text> : null}
+                {responsavel ? (
+                  <Text style={styles.meta}>{t('mensalidades.responsavel', { nome: responsavel })}</Text>
+                ) : null}
                 <Text style={styles.meta}>
-                  Vencimento: {isoToBR(item.dataVencimento)}
-                  {item.dataPagamento ? ` • Pago em ${isoToBR(item.dataPagamento)}` : ''}
+                  {t('mensalidades.vencimento', { data: isoToBR(item.dataVencimento) })}
+                  {item.dataPagamento
+                    ? ` • ${t('mensalidades.pagoEm', { data: isoToBR(item.dataPagamento) })}`
+                    : ''}
                 </Text>
                 <View style={styles.cardBottom}>
                   <Text style={styles.valor}>{formatCurrency(item.valorMensalidade)}</Text>
@@ -421,41 +413,41 @@ export default function MensalidadesScreen() {
                         style={styles.cobrarBtn}
                         onPress={() => cobrarNoWhatsApp(item)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Cobrar ${item.nomeAluno} no WhatsApp`}
+                        accessibilityLabel={t('mensalidades.cobrarAcessivel', { nome: item.nomeAluno })}
                       >
                         <Ionicons name="logo-whatsapp" size={15} color={colors.white} />
-                        <Text style={styles.cobrarText}>Cobrar</Text>
+                        <Text style={styles.cobrarText}>{t('mensalidades.cobrar')}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.pixQrBtn}
                         onPress={() => abrirModalPix(item)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Exibir QR Code Pix de ${item.nomeAluno}`}
+                        accessibilityLabel={t('mensalidades.qrPixAcessivel', { nome: item.nomeAluno })}
                       >
                         <Ionicons name="qr-code-outline" size={15} color={colors.info} />
-                        <Text style={styles.pixQrText}>QR Pix</Text>
+                        <Text style={styles.pixQrText}>{t('mensalidades.qrPix')}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.descontoBtn}
                         onPress={() => abrirModalDesconto(item)}
-                        accessibilityLabel={`Aplicar desconto para ${item.nomeAluno}`}
+                        accessibilityLabel={t('mensalidades.descontoAcessivel', { nome: item.nomeAluno })}
                       >
                         <Ionicons name="pricetag-outline" size={15} color={colors.primaryDark} />
-                        <Text style={styles.descontoText}>Desconto</Text>
+                        <Text style={styles.descontoText}>{t('mensalidades.desconto')}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.cancelarBtn}
                         onPress={() => confirmarCancelamentoMensalidade(item, cancelarMensalidade)}
                       >
                         <Ionicons name="close-circle-outline" size={16} color={colors.error} />
-                        <Text style={styles.cancelarText}>Cancelar</Text>
+                        <Text style={styles.cancelarText}>{t('mensalidades.cancelar')}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.pagarBtn}
                         onPress={() => confirmarPagamentoMensalidade(item, pagarMensalidade)}
                       >
                         <Ionicons name="checkmark-circle" size={16} color={colors.white} />
-                        <Text style={styles.pagarText}>Pagar</Text>
+                        <Text style={styles.pagarText}>{t('mensalidades.pagar')}</Text>
                       </TouchableOpacity>
                     </View>
                   ) : null}
@@ -478,15 +470,18 @@ export default function MensalidadesScreen() {
               style={[styles.sheet, { paddingBottom: 20 + insets.bottom }]}
               onPress={(e) => e.stopPropagation()}
             >
-              <Text style={styles.sheetTitle}>Aplicar Desconto</Text>
+              <Text style={styles.sheetTitle}>{t('mensalidades.descontoModal.titulo')}</Text>
               {descontoAlvo ? (
                 <Text style={styles.sheetSubtitle}>
-                  {descontoAlvo.nomeAluno} • Valor atual: {formatCurrency(descontoAlvo.valorMensalidade)}
+                  {t('mensalidades.descontoModal.valorAtual', {
+                    nome: descontoAlvo.nomeAluno,
+                    valor: formatCurrency(descontoAlvo.valorMensalidade),
+                  })}
                 </Text>
               ) : null}
 
               <Input
-                label="Valor do desconto (R$) *"
+                label={t('mensalidades.descontoModal.label')}
                 placeholder="0,00"
                 value={valorDescontoTexto}
                 onChangeText={(v) => {
@@ -499,20 +494,21 @@ export default function MensalidadesScreen() {
 
               {novoValorPreview !== null ? (
                 <Text style={styles.preview}>
-                  Novo valor: <Text style={styles.previewBold}>{formatCurrency(novoValorPreview)}</Text>
+                  {t('mensalidades.descontoModal.novoValor')}{' '}
+                  <Text style={styles.previewBold}>{formatCurrency(novoValorPreview)}</Text>
                 </Text>
               ) : null}
 
               <View style={styles.sheetActions}>
                 <Button
-                  title="Voltar"
+                  title={t('comum:acoes.voltar')}
                   variant="outline"
                   onPress={fecharModalDesconto}
                   disabled={salvandoDesconto}
                   style={styles.sheetBtn}
                 />
                 <Button
-                  title="Aplicar"
+                  title={t('mensalidades.descontoModal.aplicar')}
                   onPress={confirmarDesconto}
                   loading={salvandoDesconto}
                   style={styles.sheetBtn}

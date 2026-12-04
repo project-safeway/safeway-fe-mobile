@@ -1,5 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
 import { colors } from '../constants/colors';
 
@@ -10,6 +11,8 @@ import { colors } from '../constants/colors';
  * @param {() => void} [props.onTentarNovamente]
  */
 export function EstadoCarregamento({ erro, onTentarNovamente }) {
+  const { t } = useTranslation('componentes');
+
   if (!erro) {
     return (
       <View style={styles.box}>
@@ -21,9 +24,9 @@ export function EstadoCarregamento({ erro, onTentarNovamente }) {
   return (
     <View style={styles.box}>
       <Ionicons name="cloud-offline-outline" size={40} color={colors.textMuted} />
-      <Text style={styles.texto}>{erro.message || 'Não foi possível carregar os dados.'}</Text>
+      <Text style={styles.texto}>{erro.message || t('estadoCarregamento.erroPadrao')}</Text>
       {onTentarNovamente ? (
-        <Button title="Tentar novamente" variant="outline" onPress={onTentarNovamente} style={styles.botao} />
+        <Button title={t('comum:acoes.tentarNovamente')} variant="outline" onPress={onTentarNovamente} style={styles.botao} />
       ) : null}
     </View>
   );

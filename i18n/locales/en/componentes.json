@@ -1,0 +1,101 @@
+{
+  "documentoLegal": {
+    "termos": {
+      "titulo": "Terms of Use",
+      "atualizacao": "Last updated: November 2026",
+      "secoes": [
+        {
+          "titulo": "1. About SafeWay",
+          "texto": "SafeWay is a platform that supports the daily management of school transportation, designed for drivers to manage students, schools, itineraries, attendance and finances."
+        },
+        {
+          "titulo": "2. Account and responsibility",
+          "texto": "By creating your account, you declare that you provide true identification data and true data about the vehicle used for transportation. Keeping your password safe and using the registered information correctly are the sole responsibility of the driver."
+        },
+        {
+          "titulo": "3. Routes, map and voice assistant",
+          "texto": "Route order suggestions, distance/time estimates and voice assistant answers are support tools and do not replace the driver's attention or traffic laws. Messages prepared for guardians are only drafts: sending them always depends on your confirmation in WhatsApp."
+        },
+        {
+          "titulo": "4. Proper use",
+          "texto": "Using the app for unlawful purposes, sharing access credentials or entering data without the authorization of the guardians of the transported students is prohibited."
+        }
+      ]
+    },
+    "privacidade": {
+      "titulo": "Privacy Policy",
+      "atualizacao": "In compliance with the LGPD (Brazilian Law No. 13,709/2018)",
+      "secoes": [
+        {
+          "titulo": "1. Data processed",
+          "texto": "The app processes registration data of the driver and the vehicle, an optional profile photo, data about schools, students, guardians, addresses, attendance records and financial entries (monthly fees and expenses)."
+        },
+        {
+          "titulo": "2. Isolation and data of minors",
+          "texto": "All records of students, routes and attendance are restricted to the transportation of the authenticated driver, preventing cross-access between different accounts."
+        },
+        {
+          "titulo": "3. Location, camera and microphone",
+          "texto": "Location is used only while the app is in use to show the route on the map, calculate routes and help the assistant with delay notices or gas station searches. The camera/gallery is used only when you choose to change your profile photo, and the microphone only when you activate the assistant."
+        },
+        {
+          "titulo": "4. Session and security",
+          "texto": "Authentication uses a JWT token kept only in the device's memory while in use: after closing the app, you need to sign in again. You can update your data or remove your profile photo at any time in the Profile tab."
+        }
+      ]
+    }
+  },
+  "estadoCarregamento": {
+    "erroPadrao": "Couldn't load the data."
+  },
+  "rodapePaginacao": {
+    "carregandoMais": "Loading more...",
+    "carregarMais": "Load more",
+    "contagem": "({{carregados}} of {{total}})"
+  },
+  "input": {
+    "ocultarSenha": "Hide password",
+    "mostrarSenha": "Show password"
+  },
+  "select": {
+    "placeholder": "Select"
+  },
+  "validacao": {
+    "senhaObrigatoria": "Password is required",
+    "senhaMinimo": "At least {{min}} characters",
+    "senhaMaiuscula": "One uppercase letter",
+    "senhaMinuscula": "One lowercase letter",
+    "senhaEspecial": "At least one special character (#@$%&*!?^)",
+    "senhaValida": "Valid password",
+    "senhaFaltando": "Missing: {{itens}}",
+    "placaObrigatoria": "License plate is required",
+    "placaAntiga": "Valid license plate (old format)",
+    "placaMercosul": "Valid license plate (Mercosur format)"
+  },
+  "api": {
+    "enderecoNaoLocalizado": "Couldn't find the address on the map. Check the street, number, neighborhood, city and ZIP code.",
+    "credenciaisInvalidas": "Invalid email or password.",
+    "naoEncontrado": "Record not found.",
+    "conflito": "Email or license plate already registered.",
+    "erroServidor": "Server error. Please try again shortly.",
+    "erroStatus": "The API responded with error {{status}}.",
+    "semUrl": "Set CORE_API_URL/FINANCIAL_API_URL (or API_HOST for a local network) in .env and restart Expo.",
+    "tempoLimite": "The 15-second timeout was exceeded. Please try again.",
+    "semConexao": "Couldn't connect to the server at {{url}}. Check that the back end is running and the connection is available.",
+    "financeiraRecusou": "The financial API rejected the login. It must use the same RSA key pair as the core API.",
+    "sessaoExpirada": "Your session has expired. Please sign in again."
+  },
+  "usuario": {
+    "fotoIndisponivel": "The selected photo is no longer available. Please select the image again."
+  },
+  "rotas": {
+    "chaveAusente": "GOOGLE_MAPS_API_KEY is not configured",
+    "poucosPontos": "At least 2 points are required",
+    "muitasParadas": "The Routes API accepts at most {{max}} intermediate stops",
+    "erroStatus": "Routes API responded {{status}}",
+    "semRota": "No route found"
+  },
+  "notificacoes": {
+    "canal": "SafeWay alerts"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "acoes": {
+    "salvar": "Guardar",
+    "cancelar": "Cancelar",
+    "voltar": "Volver",
+    "confirmar": "Confirmar",
+    "continuar": "Continuar",
+    "excluir": "Eliminar",
+    "editar": "Editar",
+    "fechar": "Cerrar",
+    "enviar": "Enviar",
+    "adicionar": "Agregar",
+    "buscar": "Buscar",
+    "limpar": "Limpiar",
+    "verTodos": "Ver todos",
+    "tentarNovamente": "Intentar de nuevo",
+    "ok": "OK",
+    "sim": "Sí",
+    "nao": "No",
+    "entendi": "Entendido"
+  },
+  "estados": {
+    "carregando": "Cargando...",
+    "salvando": "Guardando...",
+    "semDados": "No se encontraron datos."
+  },
+  "erros": {
+    "titulo": "Error",
+    "generico": "Algo salió mal. Inténtalo de nuevo."
+  },
+  "dataInvalida": "Fecha inválida",
+  "presenca": {
+    "PRESENTE": "Presente",
+    "AUSENTE": "Ausente",
+    "ENTREGUE": "Entregado"
+  },
+  "tipoViagem": {
+    "TO_SCHOOL": "Ida",
+    "FROM_SCHOOL": "Vuelta"
+  },
+  "statusChamada": {
+    "IN_PROGRESS": "En curso",
+    "FINISHED": "Finalizada",
+    "CANCELLED": "Cancelada"
+  },
+  "validacao": {
+    "REQUIRED": "Este campo es obligatorio",
+    "INVALID_EMAIL": "Correo electrónico inválido",
+    "INVALID_CPF": "CPF inválido",
+    "INVALID_PHONE": "Teléfono inválido. Ingresa el código de área + número (10 u 11 dígitos)",
+    "PASSWORD_TOO_SHORT": "Contraseña demasiado corta",
+    "PASSWORD_MISSING_NUMBER": "La contraseña debe contener al menos un número",
+    "PASSWORD_MISSING_SPECIAL": "La contraseña debe contener al menos un carácter especial",
+    "INVALID_PLACA": "Matrícula inválida. Usa AAA-0000 o AAA-0A00",
+    "TERMS_REQUIRED": "Debes aceptar los Términos de Uso",
+    "INVALID_CAPACITY": "La capacidad debe ser un número entre 1 y 100"
+  },
+  "mesesCurtos": ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
+  "mesesLongos": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+  "diasSemanaCurtos": ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
+  "idioma": {
+    "titulo": "Idioma",
+    "descricao": "Elige el idioma de la aplicación."
+  }
+}

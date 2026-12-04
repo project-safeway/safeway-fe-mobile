@@ -1,10 +1,11 @@
 import { colors } from '../constants/colors';
+import { t } from '../i18n/traduzir';
 
 /** Rótulo, ícone e cores de cada `StatusPresencaEnum` da core-api. */
 export const STATUS_PRESENCA_INFO = {
-  PRESENTE: { rotulo: 'Presente', icone: 'checkmark-circle', cor: colors.success, fundo: colors.successBg },
-  AUSENTE: { rotulo: 'Ausente', icone: 'close-circle', cor: colors.error, fundo: colors.errorBg },
-  ENTREGUE: { rotulo: 'Entregue', icone: 'flag', cor: colors.info, fundo: colors.infoBg },
+  PRESENTE: { get rotulo() { return t('comum:presenca.PRESENTE'); }, icone: 'checkmark-circle', cor: colors.success, fundo: colors.successBg },
+  AUSENTE: { get rotulo() { return t('comum:presenca.AUSENTE'); }, icone: 'close-circle', cor: colors.error, fundo: colors.errorBg },
+  ENTREGUE: { get rotulo() { return t('comum:presenca.ENTREGUE'); }, icone: 'flag', cor: colors.info, fundo: colors.infoBg },
 };
 
 const DA_API = {

@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
+import { t } from '../i18n/traduzir';
 
 const PORTA_CORE = 8080;
 const PORTA_FINANCEIRO = 8081;
@@ -66,13 +67,13 @@ function detalheDoErro(texto) {
 
 function mensagemDeErro(status, detalhe) {
   if (/coordinates|address could not be found/i.test(detalhe)) {
-    return 'Não foi possível localizar o endereço no mapa. Confira rua, número, bairro, cidade e CEP.';
+    return t('componentes:api.enderecoNaoLocalizado');
   }
-  if (status === 401) return 'E-mail ou senha inválidos.';
-  if (status === 404) return 'Registro não encontrado.';
-  if (status === 409) return 'E-mail ou placa já cadastrados.';
-  if (status >= 500) return 'Erro no servidor. Tente novamente em instantes.';
-  return detalhe || `A API respondeu com erro ${status}.`;
+  if (status === 401) return t('componentes:api.credenciaisInvalidas');
+  if (status === 404) return t('componentes:api.naoEncontrado');
+  if (status === 409) return t('componentes:api.conflito');
+  if (status >= 500) return t('componentes:api.erroServidor');
+  return detalhe || t('componentes:api.erroStatus', { status });
 }
 
 async function requisicao(
@@ -82,10 +83,7 @@ async function requisicao(
 ) {
   const baseUrl = resolverBaseUrl(servico);
   if (!baseUrl) {
-    throw new ErroApi(
-      'Configure CORE_API_URL/FINANCIAL_API_URL (ou API_HOST para rede local) no .env e reinicie o Expo.',
-      0
-    );
+    throw new ErroApi(t('componentes:api.semUrl'), 0);
   }
 
   const controller = new AbortController();
@@ -106,12 +104,9 @@ async function requisicao(
   } catch (erro) {
     console.warn(`[api] ${method} ${caminho} → falha no envio`, erro?.name, erro?.message);
     if (controller.signal.aborted) {
-      throw new ErroApi('O tempo limite de 15 segundos foi excedido. Tente novamente.', 0);
+      throw new ErroApi(t('componentes:api.tempoLimite'), 0);
     }
-    throw new ErroApi(
-      `Não foi possível conectar ao servidor em ${baseUrl}. Confira se o back-end está ativo e a conexão está disponível.`,
-      0
-    );
+    throw new ErroApi(t('componentes:api.semConexao', { url: baseUrl }), 0);
   } finally {
     clearTimeout(timer);
   }
@@ -138,15 +133,12 @@ async function requisicao(
       }
     }
     if (response.status === 401 && autenticado && servico === 'financial') {
-      throw new ErroApi(
-        'A API financeira recusou o login. Ela precisa usar o mesmo par de chaves RSA da API core.',
-        401
-      );
+      throw new ErroApi(t('componentes:api.financeiraRecusou'), 401);
     }
     if (response.status === 401 && autenticado) {
       definirToken(null);
       router.replace('/login');
-      throw new ErroApi('Sua sessão expirou. Entre novamente.', 401);
+      throw new ErroApi(t('componentes:api.sessaoExpirada'), 401);
     }
     throw new ErroApi(mensagemDeErro(response.status, detalheDoErro(texto)), response.status);
   }

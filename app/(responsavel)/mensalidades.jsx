@@ -3,6 +3,7 @@ import { Alert, FlatList, ScrollView, Share, StyleSheet, Text, TouchableOpacity,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/Card';
 import { EstadoCarregamento } from '../../components/EstadoCarregamento';
 import { RodapePaginacao } from '../../components/RodapePaginacao';
@@ -20,6 +21,7 @@ import { opcoesAnosMensalidade } from '../../utils/responsavel';
 const TAMANHO_PAGINA = 20;
 
 export default function ResponsavelMensalidadesScreen() {
+  const { t } = useTranslation('responsavel');
   const anosDisponiveis = useMemo(() => opcoesAnosMensalidade(), []);
   const [anoSelecionado, setAnoSelecionado] = useState(null);
   const [mensalidades, setMensalidades] = useState(null);
@@ -70,11 +72,11 @@ export default function ResponsavelMensalidadesScreen() {
       setTemMais(res.temMais);
       setTotalItens(res.totalItens);
     } catch (e) {
-      Alert.alert('Não foi possível carregar mais mensalidades', e.message);
+      Alert.alert(t('mensalidades.erroCarregarMais'), e.message);
     } finally {
       if (requisicaoIdRef.current === reqId) setCarregandoMais(false);
     }
-  }, [anoSelecionado, carregandoMais, temMais, mensalidades, pagina]);
+  }, [anoSelecionado, carregandoMais, temMais, mensalidades, pagina, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -102,11 +104,13 @@ export default function ResponsavelMensalidadesScreen() {
     if (!payload) return;
     try {
       await Share.share({
-        title: `Pix Copia e Cola — ${item.nomeAluno || 'Mensalidade SafeWay'}`,
+        title: t('mensalidades.compartilharTitulo', {
+          nome: item.nomeAluno || t('mensalidades.mensalidadePadrao'),
+        }),
         message: payload,
       });
     } catch {
-      Alert.alert(brCode ? 'Pix Copia e Cola' : 'Chave Pix', payload);
+      Alert.alert(brCode ? t('mensalidades.pixCopiaECola') : t('mensalidades.chavePix'), payload);
     }
   };
 
@@ -131,9 +135,9 @@ export default function ResponsavelMensalidadesScreen() {
         ListHeaderComponent={
           <>
             <ScreenHeader
-              eyebrow="Financeiro"
-              title="Mensalidades"
-              subtitle="Acompanhe vencimentos, comprovantes e pague via Pix"
+              eyebrow={t('mensalidades.eyebrow')}
+              title={t('mensalidades.titulo')}
+              subtitle={t('mensalidades.subtitulo')}
             />
             <ScrollView
               horizontal
@@ -141,7 +145,7 @@ export default function ResponsavelMensalidadesScreen() {
               contentContainerStyle={styles.filtrosAno}
             >
               <FiltroChip
-                label="Todos os anos"
+                label={t('mensalidades.todosAnos')}
                 active={anoSelecionado === null}
                 onPress={() => setAnoSelecionado(null)}
               />
@@ -156,8 +160,8 @@ export default function ResponsavelMensalidadesScreen() {
             </ScrollView>
             {mensalidades ? (
               <Text style={styles.contagem}>
-                {totalExibido} {totalExibido === 1 ? 'mensalidade' : 'mensalidades'}
-                {anoSelecionado ? ` em ${anoSelecionado}` : ''}
+                {t('mensalidades.contagem', { count: totalExibido })}
+                {anoSelecionado ? ` ${t('mensalidades.emAno', { ano: anoSelecionado })}` : ''}
               </Text>
             ) : null}
           </>
@@ -177,11 +181,11 @@ export default function ResponsavelMensalidadesScreen() {
           ) : (
             <Card style={styles.emptyCard}>
               <Ionicons name="wallet-outline" size={38} color={colors.border} />
-              <Text style={styles.emptyTitle}>Nenhuma mensalidade encontrada</Text>
+              <Text style={styles.emptyTitle}>{t('mensalidades.vazioTitulo')}</Text>
               <Text style={styles.emptyText}>
                 {anoSelecionado
-                  ? `Não há mensalidades registradas em ${anoSelecionado}.`
-                  : 'As mensalidades e comprovantes dos seus filhos aparecerão aqui.'}
+                  ? t('mensalidades.vazioAno', { ano: anoSelecionado })
+                  : t('mensalidades.vazioTexto')}
               </Text>
             </Card>
           )
@@ -199,15 +203,19 @@ export default function ResponsavelMensalidadesScreen() {
 
               <Text style={styles.valor}>{formatCurrency(item.valorMensalidade)}</Text>
               <Text style={styles.meta}>
-                Vencimento: {isoToBR(item.dataVencimento)}
-                {item.dataPagamento ? ` • Pago em ${isoToBR(item.dataPagamento)}` : ''}
+                {t('mensalidades.vencimento', { data: isoToBR(item.dataVencimento) })}
+                {item.dataPagamento
+                  ? ` • ${t('mensalidades.pagoEm', { data: isoToBR(item.dataPagamento) })}`
+                  : ''}
               </Text>
 
               {item.status === 'PAGO' ? (
                 <View style={styles.recibo}>
                   <Ionicons name="checkmark-circle" size={16} color={colors.successAlt} />
                   <Text style={styles.reciboTexto}>
-                    Pagamento confirmado ({formatCurrency(item.valorPago ?? item.valorMensalidade)})
+                    {t('mensalidades.pagamentoConfirmado', {
+                      valor: formatCurrency(item.valorPago ?? item.valorMensalidade),
+                    })}
                   </Text>
                 </View>
               ) : null}
@@ -216,7 +224,9 @@ export default function ResponsavelMensalidadesScreen() {
                 <View style={styles.pixBox}>
                   <View style={styles.pixInfo}>
                     <Text style={styles.pixLabel}>
-                      Pix ({item.motoristaNome || 'Motorista'})
+                      {t('mensalidades.pixDe', {
+                        nome: item.motoristaNome || t('mensalidades.motoristaPadrao'),
+                      })}
                     </Text>
                     <Text style={styles.pixChave} selectable>
                       {item.motoristaChavePix}
@@ -227,19 +237,19 @@ export default function ResponsavelMensalidadesScreen() {
                       style={styles.pixBtn}
                       onPress={() => compartilharPixCopiaECola(item)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Copiar Pix Copia e Cola de ${item.nomeAluno}`}
+                      accessibilityLabel={t('mensalidades.copiarA11y', { nome: item.nomeAluno })}
                     >
                       <Ionicons name="copy-outline" size={14} color={colors.primaryDark} />
-                      <Text style={styles.pixBtnTexto}>Copia e Cola</Text>
+                      <Text style={styles.pixBtnTexto}>{t('mensalidades.copiaECola')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.pixQrBtn}
                       onPress={() => abrirQrPix(item)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Exibir QR Code Pix de ${item.nomeAluno}`}
+                      accessibilityLabel={t('mensalidades.qrA11y', { nome: item.nomeAluno })}
                     >
                       <Ionicons name="qr-code-outline" size={14} color={colors.white} />
-                      <Text style={styles.pixQrBtnTexto}>QR Code</Text>
+                      <Text style={styles.pixQrBtnTexto}>{t('mensalidades.qrCode')}</Text>
                     </TouchableOpacity>
                   </View>
                 </View>

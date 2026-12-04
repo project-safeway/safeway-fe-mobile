@@ -3,6 +3,7 @@ import { Animated, View, Text, StyleSheet, Pressable } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { BarraRotaAtiva } from '../../components/BarraRotaAtiva';
 import { colors } from '../../constants/colors';
 import { ChamadaProvider } from '../../contexts/ChamadaContext';
@@ -10,14 +11,15 @@ import { FinanceiroProvider } from '../../contexts/FinanceiroContext';
 import { useNotificacoesPush } from '../../hooks/useNotificacoesPush';
 
 const tabs = [
-  { name: 'index', title: 'Início', icon: 'home-outline', iconFocused: 'home' },
-  { name: 'itinerarios', title: 'Rotas', icon: 'map-outline', iconFocused: 'map' },
-  { name: 'assistente', title: 'IA', icon: 'mic-outline', iconFocused: 'mic', central: true },
-  { name: 'alunos', title: 'Alunos', icon: 'school-outline', iconFocused: 'school' },
-  { name: 'financeiro', title: 'Financeiro', icon: 'wallet-outline', iconFocused: 'wallet' },
+  { name: 'index', chaveTitulo: 'abas.inicio', icon: 'home-outline', iconFocused: 'home' },
+  { name: 'itinerarios', chaveTitulo: 'abas.rotas', icon: 'map-outline', iconFocused: 'map' },
+  { name: 'assistente', chaveTitulo: 'abas.ia', icon: 'mic-outline', iconFocused: 'mic', central: true },
+  { name: 'alunos', chaveTitulo: 'abas.alunos', icon: 'school-outline', iconFocused: 'school' },
+  { name: 'financeiro', chaveTitulo: 'abas.financeiro', icon: 'wallet-outline', iconFocused: 'wallet' },
 ];
 
 function BotaoCentralIA({ onPress, accessibilityState, accessibilityLabel }) {
+  const { t } = useTranslation('inicio');
   const focado = Boolean(accessibilityState?.selected);
   const scale = useRef(new Animated.Value(1)).current;
 
@@ -37,21 +39,22 @@ function BotaoCentralIA({ onPress, accessibilityState, accessibilityLabel }) {
       onPressIn={() => animar(0.9)}
       onPressOut={() => animar(1)}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel || 'Assistente IA'}
+      accessibilityLabel={accessibilityLabel || t('abas.assistenteA11y')}
       accessibilityState={accessibilityState}
     >
-      <Animated.View style={[styles.centralHalo, focado && styles.centralHaloAtivo, { transform: [{ scale }] }]}>
-        <View style={[styles.centralCirculo, focado && styles.centralCirculoAtivo]}>
-          <Ionicons name="mic" size={24} color={colors.white} />
-        </View>
+      <Animated.View
+        style={[styles.centralCirculo, focado && styles.centralCirculoAtivo, { transform: [{ scale }] }]}
+      >
+        <Ionicons name="mic" size={20} color={colors.white} />
       </Animated.View>
-      <Text style={[styles.centralLabel, focado && styles.centralLabelAtivo]}>IA</Text>
+      <Text style={[styles.centralLabel, focado && styles.centralLabelAtivo]}>{t('abas.ia')}</Text>
     </Pressable>
   );
 }
 
 export default function AppLayout() {
   useNotificacoesPush();
+  const { t } = useTranslation('inicio');
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 10);
   const tabBarHeight = 62 + bottomPad;
@@ -90,7 +93,7 @@ export default function AppLayout() {
                 key={tab.name}
                 name={tab.name}
                 options={{
-                  title: tab.title,
+                  title: t(tab.chaveTitulo),
                   ...(tab.central
                     ? {
                         tabBarButton: (props) => <BotaoCentralIA {...props} />,
@@ -110,7 +113,7 @@ export default function AppLayout() {
             <Tabs.Screen
               name="perfil"
               options={{
-                title: 'Perfil',
+                title: t('abas.perfil'),
                 tabBarButton: () => null,
                 tabBarItemStyle: { display: 'none' },
               }}
@@ -128,33 +131,20 @@ const styles = StyleSheet.create({
   centralWrap: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    top: -16,
-  },
-  centralHalo: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    backgroundColor: colors.background,
-    alignItems: 'center',
     justifyContent: 'center',
-    padding: 4,
-  },
-  centralHaloAtivo: {
-    backgroundColor: colors.primaryHalo,
   },
   centralCirculo: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: colors.primaryDark,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
   },
   centralCirculoAtivo: {
     backgroundColor: colors.primaryDark,

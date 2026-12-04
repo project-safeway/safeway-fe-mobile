@@ -1,4 +1,5 @@
 import { VALIDATION_MESSAGES } from './constants';
+import { t } from '../i18n/traduzir';
 
 /**
  * Valida formato de email
@@ -32,34 +33,34 @@ export function validatePassword(password, options = {}) {
 
   if (!password || typeof password !== 'string') {
     result.isValid = false;
-    result.errors.push('Senha é obrigatória');
+    result.errors.push(t('componentes:validacao.senhaObrigatoria'));
     result.message = result.errors[0];
     return result;
   }
 
   if (password.length < minLength) {
     result.isValid = false;
-    result.errors.push(`Mínimo ${minLength} caracteres`);
+    result.errors.push(t('componentes:validacao.senhaMinimo', { min: minLength }));
   }
 
   if (requireUppercase && !/[A-Z]/.test(password)) {
     result.isValid = false;
-    result.errors.push('Uma letra maiúscula');
+    result.errors.push(t('componentes:validacao.senhaMaiuscula'));
   }
 
   if (requireLowercase && !/[a-z]/.test(password)) {
     result.isValid = false;
-    result.errors.push('Uma letra minúscula');
+    result.errors.push(t('componentes:validacao.senhaMinuscula'));
   }
 
   if (requireSpecialChars && !/[#@$%&*!?^]/.test(password)) {
     result.isValid = false;
-    result.errors.push('Pelo menos um caractere especial (#@$%&*!?^)');
+    result.errors.push(t('componentes:validacao.senhaEspecial'));
   }
 
   result.message = result.isValid
-    ? 'Senha válida'
-    : `Faltando: ${result.errors.join(', ')}`;
+    ? t('componentes:validacao.senhaValida')
+    : t('componentes:validacao.senhaFaltando', { itens: result.errors.join(', ') });
 
   return result;
 }
@@ -112,7 +113,7 @@ export function isInRange(value, min, max) {
  */
 export function validatePlaca(placa) {
   if (!placa || typeof placa !== 'string') {
-    return { isValid: false, type: null, message: 'Placa é obrigatória' };
+    return { isValid: false, type: null, message: t('componentes:validacao.placaObrigatoria') };
   }
 
   const cleanPlaca = placa.replace(/[-\s]/g, '').toUpperCase();
@@ -120,11 +121,11 @@ export function validatePlaca(placa) {
   const padraoMercosul = /^[A-Z]{3}[0-9]{1}[A-Z]{1}[0-9]{2}$/;
 
   if (padraoAntigo.test(cleanPlaca)) {
-    return { isValid: true, type: 'antiga', message: 'Placa válida (padrão antigo)' };
+    return { isValid: true, type: 'antiga', message: t('componentes:validacao.placaAntiga') };
   }
 
   if (padraoMercosul.test(cleanPlaca)) {
-    return { isValid: true, type: 'mercosul', message: 'Placa válida (padrão Mercosul)' };
+    return { isValid: true, type: 'mercosul', message: t('componentes:validacao.placaMercosul') };
   }
 
   return {

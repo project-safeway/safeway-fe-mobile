@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import qrcode from 'qrcode-generator';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../../constants/colors';
 
 const MARGEM_MODULOS = 4;
@@ -14,6 +15,7 @@ const MARGEM_MODULOS = 4;
  * @param {'L'|'M'|'Q'|'H'} [props.nivelCorrecao] Nível de correção de erro (padrão: 'M')
  */
 export function QrCodePix({ valor, size = 208, nivelCorrecao = 'M' }) {
+  const { t } = useTranslation('financeiro');
   const matriz = useMemo(() => {
     const texto = String(valor || '').trim();
     if (!texto) return null;
@@ -50,7 +52,7 @@ export function QrCodePix({ valor, size = 208, nivelCorrecao = 'M' }) {
   if (!matriz) return null;
 
   return (
-    <View style={[styles.wrap, { width: size, height: size }]} accessible accessibilityLabel="QR Code Pix">
+    <View style={[styles.wrap, { width: size, height: size }]} accessible accessibilityLabel={t('pix.qrCodeAcessivel')}>
       <Svg width={size} height={size} viewBox={`0 0 ${matriz.total} ${matriz.total}`}>
         <Rect x={0} y={0} width={matriz.total} height={matriz.total} fill={colors.white} />
         <Path d={matriz.d} fill={colors.drivingBg} />

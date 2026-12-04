@@ -1,16 +1,25 @@
 import { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Input } from './Input';
 import { Button } from './Button';
 import { colors } from '../constants/colors';
+import { t as traduzir } from '../i18n/traduzir';
 import { maskCEP } from '../utils/formatters';
 import { isRequired } from '../utils/validators';
 
+const opcaoNivelEnsino = (value) => ({
+  value,
+  get label() {
+    return traduzir(`alunos:niveisEnsino.${value}`);
+  },
+});
+
 export const NIVEIS_ENSINO = [
-  { value: 'DAYCARE_CENTER', label: 'Creche' },
-  { value: 'KINDERGARTEN', label: 'Pré-escola' },
-  { value: 'MIDDLE_SCHOOL', label: 'Ensino Fundamental' },
-  { value: 'HIGH_SCHOOL', label: 'Ensino Médio' },
+  opcaoNivelEnsino('DAYCARE_CENTER'),
+  opcaoNivelEnsino('KINDERGARTEN'),
+  opcaoNivelEnsino('MIDDLE_SCHOOL'),
+  opcaoNivelEnsino('HIGH_SCHOOL'),
 ];
 
 /**
@@ -22,6 +31,7 @@ export const NIVEIS_ENSINO = [
  * @param {() => void} [props.onCancel] exibe o botão Cancelar ao lado do envio
  */
 export function EscolaForm({ initialValues, submitLabel, onSubmit, onCancel }) {
+  const { t } = useTranslation('alunos');
   const [nome, setNome] = useState(initialValues?.name ?? '');
   const [nivelEnsino, setNivelEnsino] = useState(initialValues?.educationLevel ?? '');
   const [endereco, setEndereco] = useState(() => {
@@ -43,14 +53,15 @@ export function EscolaForm({ initialValues, submitLabel, onSubmit, onCancel }) {
 
   const submit = async () => {
     const next = {};
-    if (!isRequired(nome)) next.nome = 'Obrigatório';
-    if (!isRequired(nivelEnsino)) next.nivelEnsino = 'Selecione o nível';
-    if (!isRequired(endereco.cep)) next.cep = 'Obrigatório';
-    if (!isRequired(endereco.logradouro)) next.logradouro = 'Obrigatório';
-    if (!isRequired(endereco.numero)) next.numero = 'Obrigatório';
-    if (!isRequired(endereco.bairro)) next.bairro = 'Obrigatório';
-    if (!isRequired(endereco.cidade)) next.cidade = 'Obrigatório';
-    if (!isRequired(endereco.uf)) next.uf = 'Obrigatório';
+    const obrigatorio = t('validacao.obrigatorio');
+    if (!isRequired(nome)) next.nome = obrigatorio;
+    if (!isRequired(nivelEnsino)) next.nivelEnsino = t('validacao.selecioneNivel');
+    if (!isRequired(endereco.cep)) next.cep = obrigatorio;
+    if (!isRequired(endereco.logradouro)) next.logradouro = obrigatorio;
+    if (!isRequired(endereco.numero)) next.numero = obrigatorio;
+    if (!isRequired(endereco.bairro)) next.bairro = obrigatorio;
+    if (!isRequired(endereco.cidade)) next.cidade = obrigatorio;
+    if (!isRequired(endereco.uf)) next.uf = obrigatorio;
     setErrors(next);
     if (Object.keys(next).length) return;
 
@@ -78,16 +89,16 @@ export function EscolaForm({ initialValues, submitLabel, onSubmit, onCancel }) {
 
   return (
     <>
-      <Text style={styles.section}>Dados da Escola</Text>
+      <Text style={styles.section}>{t('escolaForm.secaoEscola')}</Text>
       <Input
-        label="Nome da Escola *"
-        placeholder="Digite o nome da escola"
+        label={t('escolaForm.nome')}
+        placeholder={t('escolaForm.nomePlaceholder')}
         value={nome}
         onChangeText={setNome}
         error={errors.nome}
       />
 
-      <Text style={styles.label}>Nível de Ensino *</Text>
+      <Text style={styles.label}>{t('escolaForm.nivelEnsino')}</Text>
       <View style={styles.chips}>
         {NIVEIS_ENSINO.map((n) => (
           <Button
@@ -101,9 +112,9 @@ export function EscolaForm({ initialValues, submitLabel, onSubmit, onCancel }) {
       </View>
       {errors.nivelEnsino ? <Text style={styles.error}>{errors.nivelEnsino}</Text> : null}
 
-      <Text style={styles.section}>Endereço</Text>
+      <Text style={styles.section}>{t('escolaForm.secaoEndereco')}</Text>
       <Input
-        label="CEP *"
+        label={t('campos.cep')}
         placeholder="00000-000"
         value={endereco.cep}
         onChangeText={(v) => setEnd('cep', maskCEP(v))}
@@ -111,41 +122,41 @@ export function EscolaForm({ initialValues, submitLabel, onSubmit, onCancel }) {
         error={errors.cep}
       />
       <Input
-        label="Logradouro *"
-        placeholder="Rua / Avenida"
+        label={t('campos.logradouro')}
+        placeholder={t('campos.logradouroPlaceholder')}
         value={endereco.logradouro}
         onChangeText={(v) => setEnd('logradouro', v)}
         error={errors.logradouro}
       />
       <Input
-        label="Número *"
-        placeholder="Ex: 123"
+        label={t('campos.numero')}
+        placeholder={t('escolaForm.numeroPlaceholder')}
         value={endereco.numero}
         onChangeText={(v) => setEnd('numero', v)}
         error={errors.numero}
       />
       <Input
-        label="Complemento"
-        placeholder="Apartamento, bloco..."
+        label={t('campos.complemento')}
+        placeholder={t('campos.complementoPlaceholder')}
         value={endereco.complemento}
         onChangeText={(v) => setEnd('complemento', v)}
       />
       <Input
-        label="Bairro *"
-        placeholder="Digite o bairro"
+        label={t('campos.bairro')}
+        placeholder={t('escolaForm.bairroPlaceholder')}
         value={endereco.bairro}
         onChangeText={(v) => setEnd('bairro', v)}
         error={errors.bairro}
       />
       <Input
-        label="Cidade *"
-        placeholder="Digite a cidade"
+        label={t('campos.cidade')}
+        placeholder={t('escolaForm.cidadePlaceholder')}
         value={endereco.cidade}
         onChangeText={(v) => setEnd('cidade', v)}
         error={errors.cidade}
       />
       <Input
-        label="UF *"
+        label={t('campos.uf')}
         placeholder="SP"
         value={endereco.uf}
         onChangeText={(v) => setEnd('uf', v.toUpperCase().slice(0, 2))}
@@ -155,7 +166,7 @@ export function EscolaForm({ initialValues, submitLabel, onSubmit, onCancel }) {
 
       {onCancel ? (
         <View style={styles.actions}>
-          <Button title="Cancelar" variant="outline" onPress={onCancel} style={styles.actionBtn} />
+          <Button title={t('comum:acoes.cancelar')} variant="outline" onPress={onCancel} style={styles.actionBtn} />
           <Button title={submitLabel} onPress={submit} loading={loading} style={styles.actionBtn} />
         </View>
       ) : (

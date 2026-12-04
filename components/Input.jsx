@@ -8,6 +8,7 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../constants/colors';
 
 /**
@@ -38,6 +39,7 @@ export function Input({
   variant = 'default',
   ...rest
 }) {
+  const { t } = useTranslation('componentes');
   const [showPassword, setShowPassword] = useState(false);
   const isPill = variant === 'pill';
 
@@ -76,7 +78,7 @@ export function Input({
           <TouchableOpacity
             onPress={() => setShowPassword((prev) => !prev)}
             hitSlop={8}
-            accessibilityLabel={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+            accessibilityLabel={showPassword ? t('input.ocultarSenha') : t('input.mostrarSenha')}
           >
             <Ionicons
               name={showPassword ? 'eye-outline' : 'eye-off-outline'}

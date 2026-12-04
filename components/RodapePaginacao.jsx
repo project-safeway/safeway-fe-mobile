@@ -1,7 +1,10 @@
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../constants/colors';
 
 export function RodapePaginacao({ carregando, temMais, carregados = 0, total = 0, onCarregarMais }) {
+  const { t } = useTranslation('componentes');
+
   if (!carregando && !temMais) return null;
 
   return (
@@ -9,14 +12,14 @@ export function RodapePaginacao({ carregando, temMais, carregados = 0, total = 0
       {carregando ? (
         <View style={styles.loadingRow}>
           <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={styles.info}>Carregando mais...</Text>
+          <Text style={styles.info}>{t('rodapePaginacao.carregandoMais')}</Text>
         </View>
       ) : (
         <TouchableOpacity style={styles.botao} onPress={onCarregarMais} activeOpacity={0.7}>
-          <Text style={styles.botaoTexto}>Carregar mais</Text>
+          <Text style={styles.botaoTexto}>{t('rodapePaginacao.carregarMais')}</Text>
           {total > carregados ? (
             <Text style={styles.subtitulo}>
-              ({carregados} de {total})
+              {t('rodapePaginacao.contagem', { carregados, total })}
             </Text>
           ) : null}
         </TouchableOpacity>

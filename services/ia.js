@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
+import { t } from '../i18n/traduzir';
 import { ErroApi, definirToken, obterToken } from './api';
 import { responderMock } from './iaMock';
 
@@ -87,7 +88,7 @@ export async function enviarMensagem(body, contextoLocal) {
     });
   } catch (erro) {
     throw new ErroApi(
-      erro.name === 'AbortError' ? 'O assistente demorou para responder.' : 'Sem conexão com o assistente.',
+      erro.name === 'AbortError' ? t('assistente:erros.demorou') : t('assistente:erros.semConexao'),
       0
     );
   } finally {
@@ -98,9 +99,14 @@ export async function enviarMensagem(body, contextoLocal) {
   if (response.status === 401) {
     definirToken(null);
     router.replace('/login');
-    throw new ErroApi('Sua sessão expirou. Entre novamente.', 401);
+    throw new ErroApi(t('assistente:erros.sessaoExpirada'), 401);
   }
-  if (!response.ok) throw new ErroApi(data?.detail || `API da IA respondeu ${response.status}`, response.status);
+  if (!response.ok) {
+    throw new ErroApi(
+      data?.detail || t('assistente:erros.apiRespondeu', { status: response.status }),
+      response.status
+    );
+  }
 
   return {
     conversaId: data.conversaId ?? body.conversaId,

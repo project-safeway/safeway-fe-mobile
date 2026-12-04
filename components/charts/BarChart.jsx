@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, View, Text, StyleSheet, Pressable } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../../constants/colors';
 
 const LINHAS_GRADE = 4;
@@ -21,6 +22,7 @@ function topoDaEscala(maximo) {
  * @param {number} [props.height]
  */
 export function BarChart({ data, selectedKey, onSelect, height = 150 }) {
+  const { t } = useTranslation('financeiro');
   const topo = topoDaEscala(Math.max(0, ...data.flatMap((d) => [d.receita, d.despesas])));
   const altura = (valor) => (valor > 0 ? Math.max(3, (valor / topo) * height) : 0);
   const progresso = useRef(new Animated.Value(0)).current;
@@ -60,7 +62,11 @@ export function BarChart({ data, selectedKey, onSelect, height = 150 }) {
               style={[styles.group, !ativo && styles.groupInativo]}
               onPress={() => onSelect?.(d.key)}
               accessibilityRole="button"
-              accessibilityLabel={`${d.label}: receita ${d.receita}, despesas ${d.despesas}`}
+              accessibilityLabel={t('graficos.barraAcessivel', {
+                mes: d.label,
+                receita: d.receita,
+                despesas: d.despesas,
+              })}
             >
               <Animated.View style={[styles.bar, styles.receita, { height: hReceita }]} />
               <Animated.View style={[styles.bar, styles.despesa, { height: hDespesa }]} />

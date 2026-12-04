@@ -1,0 +1,110 @@
+{
+  "abas": {
+    "inicio": "Início",
+    "rotas": "Rotas",
+    "ia": "IA",
+    "alunos": "Alunos",
+    "financeiro": "Financeiro",
+    "perfil": "Perfil",
+    "assistenteA11y": "Assistente IA"
+  },
+  "barraRota": {
+    "sync": {
+      "sincronizado": "Sincronizado",
+      "sincronizando": "Sincronizando",
+      "offline": "Offline",
+      "erro": "Falha de rede"
+    },
+    "voltarA11y": "Voltar para rota ativa {{nome}}. {{proximo}}. {{progresso}}",
+    "pendentes_one": "{{count}} presença aguardando sincronização. Toque para tentar agora.",
+    "pendentes_other": "{{count}} presenças aguardando sincronização. Toque para tentar agora.",
+    "vozA11y": "Acionar Assistente IA por voz"
+  },
+  "cabecalho": {
+    "saudacao": "Olá, {{nome}}",
+    "saudacaoSemNome": "Olá!",
+    "notificacoesA11y": "Abrir central de notificações",
+    "perfilA11y": "Abrir perfil do motorista"
+  },
+  "foto": {
+    "erroTitulo": "Não foi possível carregar a foto",
+    "erroDica": "Abra o perfil para tentar novamente."
+  },
+  "heroi": {
+    "rotaAtiva": "ROTA ATIVA • AO VIVO",
+    "naVan": "{{aBordo}}/{{total}} na van",
+    "emAndamento": "Em andamento",
+    "entreguesAusentes": "{{entregues}} entregues • {{ausentes}} ausentes",
+    "chamadaAberta": "Chamada aberta",
+    "continuarA11y": "Continuar rota {{nome}}",
+    "continuar": "Continuar Rota Agora",
+    "proximaRota": "PRÓXIMA ROTA • {{tipo}}",
+    "rotaPadrao": "Rota",
+    "itinerarios_one": "{{count}} itinerário ativo configurado",
+    "itinerarios_other": "{{count}} itinerários disponíveis hoje",
+    "iniciarA11y": "Iniciar rota {{nome}}",
+    "iniciar": "Iniciar Rota Agora",
+    "prontoParaComecar": "PRONTO PARA COMEÇAR",
+    "configureTitulo": "Configure seu primeiro itinerário",
+    "configureDescricao": "Organize escolas, paradas e faça a chamada ao vivo pelo app ou por voz.",
+    "cadastrarA11y": "Cadastrar primeiro itinerário",
+    "cadastrar": "Cadastrar Itinerário"
+  },
+  "briefing": {
+    "a11y": "Ouvir briefing matinal por voz",
+    "titulo": "Briefing do dia por voz",
+    "descricao": "Ouça rota, mensalidades de hoje e gasolina mais barata"
+  },
+  "resumo": {
+    "naVan": "NA VAN",
+    "alunos": "ALUNOS",
+    "emRota": "Em rota",
+    "cadastrados": "Cadastrados",
+    "emAberto": "EM ABERTO",
+    "carregando": "Carregando",
+    "emAtraso": "{{quantidade}} em atraso",
+    "venceHoje": "{{quantidade}} vence hoje",
+    "tudoEmDia": "Tudo em dia",
+    "veiculo": "VEÍCULO",
+    "ok": "OK",
+    "verificando": "Verificando",
+    "atencao": "Atenção",
+    "emDia": "Em dia"
+  },
+  "atencao": {
+    "titulo": "Atenção Hoje",
+    "financeiroA11y": "Alertas financeiros: {{resumo}}",
+    "totalEmAberto": "Total em aberto: {{valor}}",
+    "cobrar": "Cobrar",
+    "vencemHoje": "Vencem hoje ({{quantidade}})",
+    "emAtraso": "Em atraso ({{quantidade}})",
+    "manutencaoA11y": "Manutenção e documentos: {{resumo}}",
+    "manutencao": "Manutenção e documentos"
+  },
+  "atalhos": {
+    "titulo": "Acesso Rápido",
+    "convites": "Convites",
+    "convitesPendentes": "{{quantidade}} pendente(s)",
+    "aprovarPais": "Aprovar pais",
+    "lucratividade": "Lucratividade",
+    "margemPorRota": "Margem por rota",
+    "assistente": "Assistente IA",
+    "vozEPostos": "Voz e postos",
+    "lembretes": "Lembretes",
+    "lembretesUrgentes": "{{quantidade}} urgente(s)",
+    "veiculoECnh": "Veículo e CNH"
+  },
+  "notificacoes": {
+    "eyebrow": "CENTRAL DE AVISOS",
+    "titulo": "Notificações",
+    "fecharA11y": "Fechar notificações",
+    "vazioTitulo": "Tudo em dia por aqui!",
+    "vazioDescricao": "Nenhum alerta financeiro, convite pendente ou manutenção urgente no momento.",
+    "financeiro": "Alertas financeiros",
+    "manutencao": "Manutenção e documentos",
+    "convitesTitulo": "Convites aguardando aprovação",
+    "convites_one": "{{count}} responsável aguardando vínculo",
+    "convites_other": "{{count}} responsáveis aguardando vínculo",
+    "gerenciarLembretes": "Gerenciar lembretes do veículo"
+  }
+}

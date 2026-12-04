@@ -1,0 +1,158 @@
+{
+  "abas": {
+    "hoje": "Today",
+    "frequencia": "Attendance",
+    "mensalidades": "Monthly Fees",
+    "perfil": "Profile"
+  },
+  "statusViagem": {
+    "WAITING": {
+      "rotulo": "Waiting for pickup",
+      "descricao": "The van has not recorded today's pickup yet."
+    },
+    "PRESENT": {
+      "rotulo": "On the van",
+      "descricao": "The student is on board the school van now."
+    },
+    "DELIVERED": {
+      "rotulo": "Safely dropped off",
+      "descricao": "Drop-off confirmed by the driver."
+    },
+    "ABSENT": {
+      "rotulo": "Not going today (Absent)",
+      "descricao": "Absence recorded for today's trip."
+    }
+  },
+  "eta": {
+    "emTrajeto": "On the way",
+    "vanACaminho": "Van on its way",
+    "aoVivo": "{{prefixo}} live"
+  },
+  "aceiteConvite": {
+    "nome": "Name is required",
+    "email": "Invalid email",
+    "telefone": "Invalid phone",
+    "senha": "The password must be at least 8 characters long",
+    "cep": "Invalid ZIP code",
+    "logradouro": "Street is required",
+    "numero": "Number is required",
+    "bairro": "Neighborhood is required",
+    "cidade": "City is required",
+    "uf": "State is required"
+  },
+  "aprovacao": {
+    "selecioneAluno": "Select at least one student to link to the guardian."
+  },
+  "mapa": {
+    "vanEscolar": "School van",
+    "posicaoAtual": "Current van position",
+    "localizacaoVan": "School van location",
+    "abrirNoMaps": "Open location in Google Maps"
+  },
+  "hoje": {
+    "eyebrow": "Guardian Portal",
+    "titulo": "Today's Trip",
+    "subtitulo": "Follow pickup, the live van and report absences",
+    "etapas": {
+      "emCasa": "At home",
+      "aguardando": "Waiting",
+      "naVan": "On the van",
+      "emTrajeto": "On the way",
+      "concluido": "Done",
+      "proximo": "Next",
+      "naEscola": "At school",
+      "entregue": "Dropped off",
+      "destino": "Destination"
+    },
+    "selo": {
+      "WAITING": "WAITING",
+      "PRESENT": "ON THE VAN",
+      "DELIVERED": "DROPPED OFF",
+      "ABSENT": "ABSENT"
+    },
+    "erroDataInvalida": "Enter a valid date (DD/MM/YYYY).",
+    "erroDataPassado": "The absence date cannot be in the past.",
+    "faltaInformadaTitulo": "Absence reported",
+    "faltaInformadaMensagem": "The driver has been notified that {{nome}} will not go on {{data}}.",
+    "erroFaltaTitulo": "Could not report the absence",
+    "cancelarFaltaTitulo": "Cancel absence notice",
+    "cancelarFaltaMensagem": "Do you want to cancel the absence notice for {{data}}?",
+    "simCancelar": "Yes, cancel",
+    "erroCancelarTitulo": "Could not cancel",
+    "telefoneIndisponivelTitulo": "Phone unavailable",
+    "telefoneIndisponivelMensagem": "The driver's phone is not available at the moment.",
+    "whatsIndisponivelTitulo": "WhatsApp unavailable",
+    "whatsIndisponivelMensagem": "Could not open WhatsApp on this device.",
+    "todos": "All ({{total}})",
+    "vazioTitulo": "No students linked yet",
+    "vazioTexto": "If you have just accepted an invitation, wait for the driver to approve the link with your child.",
+    "escolaNaoInformada": "School not provided",
+    "sala": "Room {{sala}}",
+    "atualizadoAs": "Updated at {{hora}}",
+    "aoVivo": "LIVE",
+    "sinalVan": "Van signal at {{hora}}",
+    "vanDe": "{{nome}}'s van",
+    "motorista": "Driver",
+    "falarMotoristaA11y": "Talk to driver {{nome}} on WhatsApp",
+    "conversar": "Chat",
+    "avisarFaltaA11y": "Report absence for {{nome}}",
+    "avisarFalta": "Report Absence",
+    "ausenciaAntecipada": "Advance notice",
+    "mensalidadesA11y": "View monthly fees and Pix",
+    "mensalidades": "Monthly Fees",
+    "boletosPix": "Bills and Pix",
+    "faltasAvisadas": "Reported absences",
+    "modalTitulo": "Report absence in advance",
+    "modalDescricao": "{{nome}} will be automatically marked as absent in that day's roll call.",
+    "atalhoHoje": "Today",
+    "atalhoAmanha": "Tomorrow",
+    "dataFalta": "Absence date *",
+    "dataPlaceholder": "DD/MM/YYYY",
+    "motivo": "Reason (optional)",
+    "motivoPlaceholder": "E.g.: Doctor's appointment, trip...",
+    "confirmarFalta": "Confirm absence"
+  },
+  "frequencia": {
+    "eyebrow": "School History",
+    "titulo": "Attendance",
+    "subtitulo": "Pickup, drop-off and absence records",
+    "erroCarregarMais": "Could not load more records",
+    "vazioTitulo": "No attendance records",
+    "vazioTexto": "As soon as the driver takes roll calls with your child, the history will show up here.",
+    "itinerarioPadrao": "Route",
+    "asHora": "at {{hora}}"
+  },
+  "mensalidades": {
+    "eyebrow": "Finances",
+    "titulo": "Monthly Fees",
+    "subtitulo": "Track due dates, receipts and pay via Pix",
+    "erroCarregarMais": "Could not load more monthly fees",
+    "compartilharTitulo": "Pix Copy and Paste — {{nome}}",
+    "mensalidadePadrao": "SafeWay monthly fee",
+    "pixCopiaECola": "Pix Copy and Paste",
+    "chavePix": "Pix key",
+    "todosAnos": "All years",
+    "contagem_zero": "{{count}} monthly fees",
+    "contagem_one": "{{count}} monthly fee",
+    "contagem_other": "{{count}} monthly fees",
+    "emAno": "in {{ano}}",
+    "vazioTitulo": "No monthly fees found",
+    "vazioAno": "There are no monthly fees recorded in {{ano}}.",
+    "vazioTexto": "Your children's monthly fees and receipts will show up here.",
+    "vencimento": "Due: {{data}}",
+    "pagoEm": "Paid on {{data}}",
+    "pagamentoConfirmado": "Payment confirmed ({{valor}})",
+    "pixDe": "Pix ({{nome}})",
+    "motoristaPadrao": "Driver",
+    "copiarA11y": "Copy Pix Copy and Paste for {{nome}}",
+    "copiaECola": "Copy and Paste",
+    "qrA11y": "Show Pix QR Code for {{nome}}",
+    "qrCode": "QR Code"
+  },
+  "perfil": {
+    "eyebrow": "Account",
+    "titulo": "My Profile",
+    "subtitulo": "SafeWay guardian access",
+    "sair": "Sign out"
+  }
+}

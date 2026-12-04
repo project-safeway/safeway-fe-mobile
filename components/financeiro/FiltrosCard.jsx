@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Card } from '../Card';
 import { colors } from '../../constants/colors';
 
@@ -12,13 +13,14 @@ import { colors } from '../../constants/colors';
  * @param {React.ReactNode} props.children
  */
 export function FiltrosCard({ ativos, onLimpar, children }) {
+  const { t } = useTranslation('financeiro');
   const [aberto, setAberto] = useState(false);
 
   return (
     <Card>
       <TouchableOpacity style={styles.head} onPress={() => setAberto((v) => !v)}>
         <Ionicons name="options-outline" size={18} color={colors.text} />
-        <Text style={styles.title}>Filtros</Text>
+        <Text style={styles.title}>{t('filtros.titulo')}</Text>
         {ativos > 0 ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{ativos}</Text>
@@ -34,7 +36,7 @@ export function FiltrosCard({ ativos, onLimpar, children }) {
           {ativos > 0 ? (
             <TouchableOpacity onPress={onLimpar} style={styles.limpar}>
               <Ionicons name="close-circle-outline" size={16} color={colors.primary} />
-              <Text style={styles.limparText}>Limpar filtros</Text>
+              <Text style={styles.limparText}>{t('filtros.limpar')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>

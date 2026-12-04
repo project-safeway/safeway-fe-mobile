@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../../constants/colors';
 import { formatPhone } from '../../utils/formatters';
 
-const MOTIVO = { ATRASO_GERAL: 'Aviso de atraso', ATRASO_ALUNO: 'Aviso sobre o aluno' };
+const MOTIVOS = ['ATRASO_GERAL', 'ATRASO_ALUNO'];
 const primeiroNome = (nome) => String(nome || '').split(' ')[0];
 
 /**
@@ -17,6 +18,7 @@ const primeiroNome = (nome) => String(nome || '').split(' ')[0];
  * @param {() => void} props.onDescartar
  */
 export function CartaoMensagem({ rascunho, onEnviar, onSalvarEdicao, onDescartar }) {
+  const { t } = useTranslation('assistente');
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState(rascunho.mensagem);
   const { acao, status } = rascunho;
@@ -35,19 +37,21 @@ export function CartaoMensagem({ rascunho, onEnviar, onSalvarEdicao, onDescartar
         <View style={styles.whatsIconBox}>
           <Ionicons name="logo-whatsapp" size={15} color={colors.whatsapp} />
         </View>
-        <Text style={styles.motivo}>{MOTIVO[acao.motivo] ?? 'Mensagem pronta'}</Text>
+        <Text style={styles.motivo}>
+          {MOTIVOS.includes(acao.motivo) ? t(`cartaoMensagem.motivos.${acao.motivo}`) : t('cartaoMensagem.mensagemPronta')}
+        </Text>
         {status === 'aberto' ? (
-          <Text style={[styles.selo, styles.seloAberto]}>Aberta no WhatsApp</Text>
+          <Text style={[styles.selo, styles.seloAberto]}>{t('cartaoMensagem.abertaNoWhatsApp')}</Text>
         ) : descartado ? (
-          <Text style={[styles.selo, styles.seloDescartado]}>Descartada</Text>
+          <Text style={[styles.selo, styles.seloDescartado]}>{t('cartaoMensagem.descartada')}</Text>
         ) : (
-          <Text style={[styles.selo, styles.seloPendente]}>Não enviada</Text>
+          <Text style={[styles.selo, styles.seloPendente]}>{t('cartaoMensagem.naoEnviada')}</Text>
         )}
       </View>
 
       <Text style={styles.para} numberOfLines={2}>
-        Para <Text style={styles.forte}>{acao.responsavelNome}</Text>
-        {acao.nomeAluno ? ` · responsável por ${primeiroNome(acao.nomeAluno)}` : ''}
+        {t('cartaoMensagem.para')} <Text style={styles.forte}>{acao.responsavelNome}</Text>
+        {acao.nomeAluno ? ` · ${t('cartaoMensagem.responsavelPor', { nome: primeiroNome(acao.nomeAluno) })}` : ''}
       </Text>
       <Text style={styles.telefone}>{formatPhone(String(acao.telefone || '').replace(/^55/, ''))}</Text>
 
@@ -60,7 +64,7 @@ export function CartaoMensagem({ rascunho, onEnviar, onSalvarEdicao, onDescartar
           autoFocus
           maxLength={1000}
           placeholderTextColor={colors.textMuted}
-          accessibilityLabel="Texto da mensagem"
+          accessibilityLabel={t('cartaoMensagem.textoDaMensagem')}
         />
       ) : (
         <Text style={[styles.mensagem, descartado && styles.riscado]}>{rascunho.mensagem}</Text>
@@ -69,7 +73,7 @@ export function CartaoMensagem({ rascunho, onEnviar, onSalvarEdicao, onDescartar
       {descartado ? null : editando ? (
         <View style={styles.botoes}>
           <TouchableOpacity style={[styles.botao, styles.botaoPrincipal]} onPress={salvar}>
-            <Text style={styles.botaoPrincipalTexto}>Salvar</Text>
+            <Text style={styles.botaoPrincipalTexto}>{t('comum:acoes.salvar')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.botao}
@@ -78,7 +82,7 @@ export function CartaoMensagem({ rascunho, onEnviar, onSalvarEdicao, onDescartar
               setEditando(false);
             }}
           >
-            <Text style={styles.botaoTexto}>Cancelar</Text>
+            <Text style={styles.botaoTexto}>{t('comum:acoes.cancelar')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -86,20 +90,20 @@ export function CartaoMensagem({ rascunho, onEnviar, onSalvarEdicao, onDescartar
           <TouchableOpacity
             style={[styles.botao, styles.botaoWhatsapp]}
             onPress={onEnviar}
-            accessibilityLabel={`Abrir WhatsApp para ${acao.responsavelNome}`}
+            accessibilityLabel={t('cartaoMensagem.abrirWhatsAppPara', { nome: acao.responsavelNome })}
           >
             <Ionicons name="logo-whatsapp" size={15} color={colors.white} />
             <Text style={styles.botaoPrincipalTexto}>
-              {status === 'aberto' ? 'Abrir de novo' : 'Abrir no WhatsApp'}
+              {status === 'aberto' ? t('cartaoMensagem.abrirDeNovo') : t('cartaoMensagem.abrirNoWhatsApp')}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.botao} onPress={() => setEditando(true)}>
             <Ionicons name="create-outline" size={15} color={colors.text} />
-            <Text style={styles.botaoTexto}>Editar</Text>
+            <Text style={styles.botaoTexto}>{t('comum:acoes.editar')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.botao} onPress={onDescartar}>
             <Ionicons name="trash-outline" size={15} color={colors.error} />
-            <Text style={[styles.botaoTexto, styles.textoErro]}>Descartar</Text>
+            <Text style={[styles.botaoTexto, styles.textoErro]}>{t('cartaoMensagem.descartar')}</Text>
           </TouchableOpacity>
         </View>
       )}

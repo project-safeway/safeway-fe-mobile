@@ -1,0 +1,139 @@
+{
+  "tela": {
+    "titulo": "My Profile",
+    "subtituloCarregando": "Driver and vehicle details",
+    "subtitulo": "Edit your details, Pix, vehicle and profile photo",
+    "sair": "Log out"
+  },
+  "foto": {
+    "erroCarregar": "Couldn't load the photo",
+    "tenteNovamente": "Try loading the photo again.",
+    "muitoGrandeTitulo": "Photo too large",
+    "muitoGrandeMensagem": "Choose an image up to 5 MB.",
+    "permissaoTitulo": "Permission required",
+    "permissaoGaleria": "Allow access to the gallery to change the photo.",
+    "permissaoCamera": "Allow access to the camera to take the photo.",
+    "titulo": "Profile photo",
+    "escolhaOpcao": "Choose an option",
+    "tirar": "Take photo",
+    "galeria": "Choose from gallery",
+    "remover": "Remove photo",
+    "alterarA11y": "Change profile photo",
+    "dicaAlterar": "Tap to change the photo",
+    "recarregar": "Try loading the photo again"
+  },
+  "campos": {
+    "nome": "Full name",
+    "email": "Email",
+    "telefone": "Phone",
+    "telefoneSecundario": "Secondary phone",
+    "chavePix": "Pix key (for charges)",
+    "chavePixPlaceholder": "CPF, mobile, email or random key",
+    "veiculo": "Vehicle model",
+    "placa": "License plate",
+    "capacidade": "Passenger capacity",
+    "capacidadePlaceholder": "E.g.: 15"
+  },
+  "erros": {
+    "nome": "Name is required",
+    "email": "Invalid email",
+    "telefone": "Invalid phone number",
+    "chavePix": "Pix key must have at most 140 characters",
+    "veiculo": "Model is required",
+    "placa": "Invalid license plate",
+    "capacidade": "Enter a capacity between 1 and 100"
+  },
+  "salvar": {
+    "botao": "Save changes",
+    "sucessoTitulo": "Profile updated",
+    "sucessoMensagem": "Your details have been saved.",
+    "erroFoto": "Details saved, but there was an error with the photo",
+    "erro": "Couldn't save"
+  },
+  "cartaoLembretes": {
+    "a11y": "Open vehicle maintenance and document reminders",
+    "titulo": "Maintenance and Documents",
+    "descricao": "Oil change, DETRAN school inspection, licensing and driver's license"
+  },
+  "lembretes": {
+    "categorias": {
+      "OIL_CHANGE": "Oil change",
+      "MAINTENANCE": "Service / Maintenance",
+      "SCHOOL_INSPECTION": "School inspection (DETRAN)",
+      "LICENSING": "Licensing / IPVA",
+      "DRIVER_LICENSE": "Driver's license (CNH) / School course",
+      "INSURANCE": "Van insurance",
+      "OTHER": "Other"
+    },
+    "urgencia": {
+      "porKm": "By mileage",
+      "vencidoHa_one": "Overdue by {{count}} day",
+      "vencidoHa_other": "Overdue by {{count}} days",
+      "venceHoje": "Due today",
+      "venceAmanha": "Due tomorrow",
+      "venceEm": "Due in {{dias}} days",
+      "emDias": "In {{dias}} days"
+    },
+    "resumo": {
+      "vencidos_one": "{{count}} overdue",
+      "vencidos_other": "{{count}} overdue",
+      "proximos_one": "{{count}} due soon",
+      "proximos_other": "{{count}} due soon",
+      "itensVencidos_one": "{{count}} overdue item",
+      "itensVencidos_other": "{{count}} overdue items",
+      "itensProximos_one": "{{count}} item due soon",
+      "itensProximos_other": "{{count}} items due soon"
+    },
+    "validacao": {
+      "categoria": "Select the category",
+      "titulo": "Enter the reminder title",
+      "dataOuKm": "Enter the due date or the mileage",
+      "dataInvalida": "Invalid date (DD/MM/YYYY)",
+      "kmInvalida": "Invalid mileage",
+      "recorrencia": "Enter between 1 and 60 months"
+    },
+    "tela": {
+      "titulo": "Maintenance and Docs",
+      "subtitulo": "Oil change, school inspection, licensing and driver's license",
+      "novo": "New",
+      "vazioTitulo": "No reminders yet",
+      "vazioTexto": "Add oil changes, the DETRAN six-month inspection, licensing and your driver's license expiration.",
+      "criarPrimeiro": "Create first reminder",
+      "vencimento": "Due date: {{data}}",
+      "kmAlvo": "Target mileage: {{km}} km",
+      "recorrencia_one": "Recurrence: every {{count}} month",
+      "recorrencia_other": "Recurrence: every {{count}} months",
+      "ultimaRealizacao": "Last done: {{data}}",
+      "concluir": "Complete"
+    },
+    "concluir": {
+      "titulo": "Complete reminder",
+      "comRecorrencia_one": "Mark \"{{titulo}}\" as completed? The next due date will be automatically rescheduled to {{count}} month from now.",
+      "comRecorrencia_other": "Mark \"{{titulo}}\" as completed? The next due date will be automatically rescheduled to {{count}} months from now.",
+      "semRecorrencia": "Mark \"{{titulo}}\" as completed today?",
+      "botao": "Complete",
+      "erro": "Couldn't complete"
+    },
+    "excluir": {
+      "titulo": "Delete reminder",
+      "mensagem": "Do you want to remove \"{{titulo}}\"?",
+      "erro": "Couldn't delete"
+    },
+    "erroSalvar": "Couldn't save",
+    "form": {
+      "tituloEditar": "Edit reminder",
+      "tituloNovo": "New vehicle reminder",
+      "categoria": "Category *",
+      "titulo": "Title *",
+      "tituloPlaceholder": "E.g.: DETRAN six-month inspection",
+      "vencimento": "Due date",
+      "vencimentoPlaceholder": "DD/MM/YYYY",
+      "km": "Mileage (km)",
+      "kmPlaceholder": "E.g.: 120000",
+      "recorrencia": "Recurrence in months (optional)",
+      "recorrenciaPlaceholder": "E.g.: 6 (reschedules when completed)",
+      "observacoes": "Notes (optional)",
+      "observacoesPlaceholder": "E.g.: Repair shop, required documents..."
+    }
+  }
+}

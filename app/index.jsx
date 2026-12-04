@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../constants/colors';
+import { carregarIdiomaSalvo } from '../i18n';
 import { restaurarSessao } from '../services/auth';
 import { buscarUsuario } from '../services/usuario';
 import { rotaInicialPorPerfil } from '../utils/responsavel';
@@ -12,6 +13,7 @@ export default function Index() {
     let ativo = true;
 
     async function verificarSessao() {
+      await carregarIdiomaSalvo();
       try {
         const sessao = await restaurarSessao();
         if (!ativo) return;

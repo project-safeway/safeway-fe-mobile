@@ -229,6 +229,16 @@ Se você esquecer, o app costuma mostrar um erro do tipo `Cannot find native mod
 
 > **APK novo necessário para P4.2:** entraram `expo-notifications`, `expo-secure-store` e `expo-updates`. Num APK antigo o app **não quebra** (usa carregamento opcional seguro), mas só ativa push, sessão persistente criptografada e OTA após gerar um novo build EAS.
 
+> **APK novo necessário para os idiomas:** entrou o `expo-localization`. Num APK antigo o app **não quebra**: abre em português e a troca de idioma (PT/EN/ES no login e nos perfis) funciona normalmente; só a detecção automática do idioma do aparelho espera o novo build.
+
+## Idiomas (pt, en, es)
+
+O app está traduzido com `i18next`, `react-i18next` e `expo-localization`. Na primeira abertura ele segue o idioma do aparelho (português se não for pt, en ou es). A escolha feita no seletor **PT / EN / ES** (tela de login, Perfil do motorista e Perfil do responsável) fica salva no aparelho com `expo-secure-store`.
+
+- Os textos ficam em `i18n/locales/{pt,en,es}/<namespace>.json`, com as mesmas chaves nos três idiomas.
+- Continuam em português em qualquer idioma: a conversa e a voz do assistente, as mensagens de WhatsApp e de convite para os responsáveis e as mensagens que vêm do back-end.
+- Valores seguem em reais (R$) e datas numéricas em DD/MM/AAAA.
+
 ## Assistente por voz (IA)
 
 A aba **Assistente** deixa o motorista falar ou digitar pedidos como "o Enzo entrou na van", "deixei a Valentina na escola", "tô parado no trânsito", "onde tem gasolina mais barata?" ou "como está meu financeiro este mês?".
@@ -284,6 +294,7 @@ hooks/                   Carregamento de dados (useCarregar), teclado, transcri�
 services/                api.js (cliente HTTP, token, erros), um arquivo por domínio (auth, alunos,
                          escolas, itinerarios, chamadas, financeiro, usuario), Routes API, localização e IA
 data/mock.js             Mocks antigos, mantidos só como referência (as telas não usam mais)
+i18n/                    Configuração dos idiomas e textos em locales/{pt,en,es}
 utils/                   Formatadores, máscaras, validações e regras de negócio
 constants/colors.js      Paleta de cores
 app.config.js            Configuração do Expo (lê o .env)

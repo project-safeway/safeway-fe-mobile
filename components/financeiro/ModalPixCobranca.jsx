@@ -1,6 +1,7 @@
 import { Alert, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Button } from '../Button';
 import { QrCodePix } from './QrCodePix';
 import { colors } from '../../constants/colors';
@@ -28,17 +29,18 @@ export function ModalPixCobranca({
   nomeRecebedor,
   dataVencimento,
 }) {
+  const { t } = useTranslation('financeiro');
   const insets = useSafeAreaInsets();
 
   const compartilharBrCode = async () => {
     if (!brCode) return;
     try {
       await Share.share({
-        title: `Pix Copia e Cola — ${nomeAluno || 'Mensalidade SafeWay'}`,
+        title: t('pix.compartilharTitulo', { nome: nomeAluno || t('pix.mensalidadePadrao') }),
         message: brCode,
       });
     } catch {
-      Alert.alert('Pix Copia e Cola', brCode);
+      Alert.alert(t('pix.copiaECola'), brCode);
     }
   };
 
@@ -51,9 +53,9 @@ export function ModalPixCobranca({
         >
           <View style={styles.header}>
             <View style={styles.flex}>
-              <Text style={styles.title}>Pagamento via Pix</Text>
+              <Text style={styles.title}>{t('pix.titulo')}</Text>
               <Text style={styles.subtitle}>
-                {[nomeAluno, dataVencimento ? `Venc. ${isoToBR(dataVencimento)}` : null]
+                {[nomeAluno, dataVencimento ? t('pix.vencimentoCurto', { data: isoToBR(dataVencimento) }) : null]
                   .filter(Boolean)
                   .join(' • ')}
               </Text>
@@ -70,15 +72,13 @@ export function ModalPixCobranca({
               <>
                 <View style={styles.qrArea}>
                   <QrCodePix valor={brCode} size={208} />
-                  <Text style={styles.qrHint}>
-                    Escaneie no app do banco para pagar com o valor já preenchido.
-                  </Text>
+                  <Text style={styles.qrHint}>{t('pix.dicaQr')}</Text>
                 </View>
 
                 <View style={styles.codigoBox}>
                   <View style={styles.codigoHeader}>
                     <Ionicons name="qr-code-outline" size={14} color={colors.primaryDark} />
-                    <Text style={styles.codigoLabel}>Pix Copia e Cola (BR Code)</Text>
+                    <Text style={styles.codigoLabel}>{t('pix.copiaEColaBrCode')}</Text>
                   </View>
                   <Text style={styles.codigoValor} selectable>
                     {brCode}
@@ -90,7 +90,7 @@ export function ModalPixCobranca({
             {chavePix ? (
               <View style={styles.chaveBox}>
                 <Text style={styles.chaveLabel}>
-                  Chave Pix{nomeRecebedor ? ` (${nomeRecebedor})` : ''}
+                  {nomeRecebedor ? t('pix.chavePixDe', { nome: nomeRecebedor }) : t('pix.chavePix')}
                 </Text>
                 <Text style={styles.chaveValor} selectable>
                   {chavePix}
@@ -100,10 +100,10 @@ export function ModalPixCobranca({
           </ScrollView>
 
           <View style={styles.actions}>
-            <Button title="Fechar" variant="outline" onPress={onClose} style={styles.btn} />
+            <Button title={t('comum:acoes.fechar')} variant="outline" onPress={onClose} style={styles.btn} />
             {brCode ? (
               <Button
-                title="Copiar / Enviar"
+                title={t('pix.copiarEnviar')}
                 onPress={compartilharBrCode}
                 style={styles.btn}
               />

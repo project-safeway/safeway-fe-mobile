@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
+import { t } from '../i18n/traduzir';
 import * as apiChamadas from '../services/chamadas';
 import { carregarFilaOffline, salvarFilaOffline } from '../services/filaOfflineStorage';
 import {
@@ -213,7 +214,7 @@ export function ChamadaProvider({ children }) {
             return;
           }
           alterar(anterior, estavaMarcado);
-          Alert.alert('Presença não registrada', erro.message);
+          Alert.alert(t('itinerarios:chamada.presencaNaoRegistrada'), erro.message);
         });
     },
     [enfileirar, setChamada, setFilaOffline, sincronizarFilaOffline]

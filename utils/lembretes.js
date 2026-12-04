@@ -1,19 +1,32 @@
 import { brToISO } from './formatters';
 import { hojeISO } from './financeiro';
+import { t } from '../i18n/traduzir';
+
+function categoria(chave, icone, recorrenciaSugerida) {
+  return {
+    get label() {
+      return t(`perfil:lembretes.categorias.${chave}`);
+    },
+    icone,
+    recorrenciaSugerida,
+  };
+}
 
 export const CATEGORIAS_LEMBRETE = {
-  OIL_CHANGE: { label: 'Troca de óleo', icone: 'water-outline', recorrenciaSugerida: 6 },
-  MAINTENANCE: { label: 'Revisão / Manutenção', icone: 'build-outline', recorrenciaSugerida: 6 },
-  SCHOOL_INSPECTION: { label: 'Vistoria escolar (DETRAN)', icone: 'shield-checkmark-outline', recorrenciaSugerida: 6 },
-  LICENSING: { label: 'Licenciamento / IPVA', icone: 'document-text-outline', recorrenciaSugerida: 12 },
-  DRIVER_LICENSE: { label: 'CNH / Curso escolar', icone: 'card-outline', recorrenciaSugerida: 60 },
-  INSURANCE: { label: 'Seguro da van', icone: 'umbrella-outline', recorrenciaSugerida: 12 },
-  OTHER: { label: 'Outro', icone: 'notifications-outline', recorrenciaSugerida: null },
+  OIL_CHANGE: categoria('OIL_CHANGE', 'water-outline', 6),
+  MAINTENANCE: categoria('MAINTENANCE', 'build-outline', 6),
+  SCHOOL_INSPECTION: categoria('SCHOOL_INSPECTION', 'shield-checkmark-outline', 6),
+  LICENSING: categoria('LICENSING', 'document-text-outline', 12),
+  DRIVER_LICENSE: categoria('DRIVER_LICENSE', 'card-outline', 60),
+  INSURANCE: categoria('INSURANCE', 'umbrella-outline', 12),
+  OTHER: categoria('OTHER', 'notifications-outline', null),
 };
 
 export const OPCOES_CATEGORIA_LEMBRETE = Object.entries(CATEGORIAS_LEMBRETE).map(([value, info]) => ({
   value,
-  label: info.label,
+  get label() {
+    return info.label;
+  },
 }));
 
 function diasEntreISO(inicioIso, fimIso) {
@@ -32,7 +45,7 @@ function diasEntreISO(inicioIso, fimIso) {
  */
 export function classificarUrgenciaLembrete(lembrete, dataHojeIso = hojeISO()) {
   if (!lembrete?.dueDate) {
-    return { nivel: 'em_dia', diasRestantes: null, rotulo: 'Por quilometragem' };
+    return { nivel: 'em_dia', diasRestantes: null, rotulo: t('perfil:lembretes.urgencia.porKm') };
   }
   const dias = diasEntreISO(dataHojeIso, lembrete.dueDate);
   if (dias < 0) {
@@ -40,20 +53,23 @@ export function classificarUrgenciaLembrete(lembrete, dataHojeIso = hojeISO()) {
     return {
       nivel: 'vencido',
       diasRestantes: dias,
-      rotulo: atraso === 1 ? 'Vencido há 1 dia' : `Vencido há ${atraso} dias`,
+      rotulo: t('perfil:lembretes.urgencia.vencidoHa', { count: atraso }),
     };
   }
   if (dias === 0) {
-    return { nivel: 'proximo', diasRestantes: 0, rotulo: 'Vence hoje' };
+    return { nivel: 'proximo', diasRestantes: 0, rotulo: t('perfil:lembretes.urgencia.venceHoje') };
   }
   if (dias <= 15) {
     return {
       nivel: 'proximo',
       diasRestantes: dias,
-      rotulo: dias === 1 ? 'Vence amanhã' : `Vence em ${dias} dias`,
+      rotulo:
+        dias === 1
+          ? t('perfil:lembretes.urgencia.venceAmanha')
+          : t('perfil:lembretes.urgencia.venceEm', { dias }),
     };
   }
-  return { nivel: 'em_dia', diasRestantes: dias, rotulo: `Em ${dias} dias` };
+  return { nivel: 'em_dia', diasRestantes: dias, rotulo: t('perfil:lembretes.urgencia.emDias', { dias }) };
 }
 
 /** Resume quantos lembretes estão vencidos ou vencendo nos próximos 15 dias. */
@@ -68,11 +84,11 @@ export function resumirLembretesUrgentes(lembretes = [], dataHojeIso = hojeISO()
   const totalUrgentes = vencidos + proximos;
   let resumo = null;
   if (vencidos > 0 && proximos > 0) {
-    resumo = `${vencidos} ${vencidos === 1 ? 'vencido' : 'vencidos'} • ${proximos} ${proximos === 1 ? 'vence em breve' : 'vencem em breve'}`;
+    resumo = `${t('perfil:lembretes.resumo.vencidos', { count: vencidos })} • ${t('perfil:lembretes.resumo.proximos', { count: proximos })}`;
   } else if (vencidos > 0) {
-    resumo = `${vencidos} ${vencidos === 1 ? 'item vencido' : 'itens vencidos'}`;
+    resumo = t('perfil:lembretes.resumo.itensVencidos', { count: vencidos });
   } else if (proximos > 0) {
-    resumo = `${proximos} ${proximos === 1 ? 'item vence em breve' : 'itens vencem em breve'}`;
+    resumo = t('perfil:lembretes.resumo.itensProximos', { count: proximos });
   }
   return { vencidos, proximos, totalUrgentes, resumo };
 }
@@ -80,26 +96,26 @@ export function resumirLembretesUrgentes(lembretes = [], dataHojeIso = hojeISO()
 /** Valida formulário de lembrete de manutenção/documento. */
 export function validarLembreteForm({ category, title, dueDate, dueMileage, recurrenceMonths }) {
   const erros = {};
-  if (!category || !(category in CATEGORIAS_LEMBRETE)) erros.category = 'Selecione a categoria';
-  if (!String(title || '').trim()) erros.title = 'Informe o título do lembrete';
+  if (!category || !(category in CATEGORIAS_LEMBRETE)) erros.category = t('perfil:lembretes.validacao.categoria');
+  if (!String(title || '').trim()) erros.title = t('perfil:lembretes.validacao.titulo');
 
   const temData = Boolean(String(dueDate || '').trim());
   const temKm = Boolean(String(dueMileage || '').trim());
   if (!temData && !temKm) {
-    erros.dueDate = 'Informe a data de vencimento ou a quilometragem';
+    erros.dueDate = t('perfil:lembretes.validacao.dataOuKm');
   } else if (temData && !brToISO(dueDate)) {
-    erros.dueDate = 'Data inválida (DD/MM/AAAA)';
+    erros.dueDate = t('perfil:lembretes.validacao.dataInvalida');
   }
 
   if (temKm) {
     const km = Number(String(dueMileage).replace(/\D/g, ''));
-    if (!Number.isFinite(km) || km < 0) erros.dueMileage = 'Quilometragem inválida';
+    if (!Number.isFinite(km) || km < 0) erros.dueMileage = t('perfil:lembretes.validacao.kmInvalida');
   }
 
   if (String(recurrenceMonths || '').trim()) {
     const meses = Number(recurrenceMonths);
     if (!Number.isInteger(meses) || meses < 1 || meses > 60) {
-      erros.recurrenceMonths = 'Informe entre 1 e 60 meses';
+      erros.recurrenceMonths = t('perfil:lembretes.validacao.recorrencia');
     }
   }
 

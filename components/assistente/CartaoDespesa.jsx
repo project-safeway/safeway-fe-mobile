@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../../constants/colors';
 import { categoriaDaDespesa } from '../../utils/financeiro';
 import { brToISO, formatCurrency, isoToBR, maskDate, maskMoney, parseMoney } from '../../utils/formatters';
@@ -17,6 +18,7 @@ import { brToISO, formatCurrency, isoToBR, maskDate, maskMoney, parseMoney } fro
  * @param {() => void} props.onDescartar
  */
 export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
+  const { t } = useTranslation('assistente');
   const { acao, status, salvando } = rascunho;
   const [editando, setEditando] = useState(false);
   const [descricao, setDescricao] = useState(acao.descricao || '');
@@ -33,15 +35,15 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
     const valorNum = parseMoney(valorTexto);
     const dataIso = brToISO(dataTexto);
     if (descLimpa.length < 2) {
-      setErroEdicao('Informe uma descrição para a despesa.');
+      setErroEdicao(t('cartaoDespesa.erroDescricao'));
       return;
     }
     if (!Number.isFinite(valorNum) || valorNum <= 0) {
-      setErroEdicao('Informe um valor maior que zero.');
+      setErroEdicao(t('cartaoDespesa.erroValor'));
       return;
     }
     if (!dataIso) {
-      setErroEdicao('Data inválida. Use DD/MM/AAAA.');
+      setErroEdicao(t('cartaoDespesa.erroData'));
       return;
     }
     setErroEdicao(null);
@@ -60,13 +62,13 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
         <View style={styles.iconBox}>
           <Ionicons name="receipt-outline" size={15} color={colors.primaryDark} />
         </View>
-        <Text style={styles.titulo}>Registrar despesa</Text>
+        <Text style={styles.titulo}>{t('cartaoDespesa.titulo')}</Text>
         {salva ? (
-          <Text style={[styles.selo, styles.seloSalva]}>Salva</Text>
+          <Text style={[styles.selo, styles.seloSalva]}>{t('cartaoDespesa.salva')}</Text>
         ) : descartado ? (
-          <Text style={[styles.selo, styles.seloDescartado]}>Descartada</Text>
+          <Text style={[styles.selo, styles.seloDescartado]}>{t('cartaoDespesa.descartada')}</Text>
         ) : (
-          <Text style={[styles.selo, styles.seloPendente]}>Aguardando confirmação</Text>
+          <Text style={[styles.selo, styles.seloPendente]}>{t('cartaoDespesa.aguardandoConfirmacao')}</Text>
         )}
       </View>
 
@@ -79,7 +81,7 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
               setDescricao(v);
               if (erroEdicao) setErroEdicao(null);
             }}
-            placeholder="Descrição da despesa"
+            placeholder={t('cartaoDespesa.descricaoPlaceholder')}
             placeholderTextColor={colors.textMuted}
             maxLength={200}
           />
@@ -102,7 +104,7 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
                 setDataTexto(maskDate(v));
                 if (erroEdicao) setErroEdicao(null);
               }}
-              placeholder="DD/MM/AAAA"
+              placeholder={t('cartaoDespesa.dataPlaceholder')}
               placeholderTextColor={colors.textMuted}
               keyboardType="number-pad"
             />
@@ -110,7 +112,7 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
           {erroEdicao ? <Text style={styles.erro}>{erroEdicao}</Text> : null}
           <View style={styles.botoes}>
             <TouchableOpacity style={[styles.botao, styles.botaoPrincipal]} onPress={confirmarEdicao}>
-              <Text style={styles.botaoPrincipalTexto}>Aplicar</Text>
+              <Text style={styles.botaoPrincipalTexto}>{t('cartaoDespesa.aplicar')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.botao}
@@ -122,7 +124,7 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
                 setEditando(false);
               }}
             >
-              <Text style={styles.botaoTexto}>Cancelar</Text>
+              <Text style={styles.botaoTexto}>{t('comum:acoes.cancelar')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -137,7 +139,9 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
             </View>
           </View>
           <Text style={[styles.descricao, descartado && styles.riscado]}>{acao.descricao}</Text>
-          <Text style={styles.data}>Data: {isoToBR(acao.dataPagamento) || acao.dataPagamento}</Text>
+          <Text style={styles.data}>
+            {t('cartaoDespesa.data', { data: isoToBR(acao.dataPagamento) || acao.dataPagamento })}
+          </Text>
 
           {descartado || salva ? null : (
             <View style={styles.botoes}>
@@ -146,7 +150,7 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
                 onPress={onSalvar}
                 disabled={salvando}
                 accessibilityRole="button"
-                accessibilityLabel={`Salvar despesa de ${formatCurrency(acao.valorPagamento)}`}
+                accessibilityLabel={t('cartaoDespesa.salvarDespesaDe', { valor: formatCurrency(acao.valorPagamento) })}
               >
                 {salvando ? (
                   <ActivityIndicator size="small" color={colors.white} />
@@ -154,7 +158,7 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
                   <Ionicons name="checkmark-circle" size={15} color={colors.white} />
                 )}
                 <Text style={styles.botaoPrincipalTexto}>
-                  {salvando ? 'Salvando…' : 'Salvar no Financeiro'}
+                  {salvando ? t('cartaoDespesa.salvando') : t('cartaoDespesa.salvarNoFinanceiro')}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -163,11 +167,11 @@ export function CartaoDespesa({ rascunho, onSalvar, onEditar, onDescartar }) {
                 disabled={salvando}
               >
                 <Ionicons name="create-outline" size={15} color={colors.text} />
-                <Text style={styles.botaoTexto}>Editar</Text>
+                <Text style={styles.botaoTexto}>{t('comum:acoes.editar')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.botao} onPress={onDescartar} disabled={salvando}>
                 <Ionicons name="trash-outline" size={15} color={colors.error} />
-                <Text style={[styles.botaoTexto, styles.textoErro]}>Descartar</Text>
+                <Text style={[styles.botaoTexto, styles.textoErro]}>{t('cartaoDespesa.descartar')}</Text>
               </TouchableOpacity>
             </View>
           )}

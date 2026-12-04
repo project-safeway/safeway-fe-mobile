@@ -1,0 +1,110 @@
+{
+  "abas": {
+    "inicio": "Home",
+    "rotas": "Routes",
+    "ia": "AI",
+    "alunos": "Students",
+    "financeiro": "Finance",
+    "perfil": "Profile",
+    "assistenteA11y": "AI Assistant"
+  },
+  "barraRota": {
+    "sync": {
+      "sincronizado": "Synced",
+      "sincronizando": "Syncing",
+      "offline": "Offline",
+      "erro": "Network failure"
+    },
+    "voltarA11y": "Back to active route {{nome}}. {{proximo}}. {{progresso}}",
+    "pendentes_one": "{{count}} attendance record waiting to sync. Tap to try now.",
+    "pendentes_other": "{{count}} attendance records waiting to sync. Tap to try now.",
+    "vozA11y": "Activate AI Assistant by voice"
+  },
+  "cabecalho": {
+    "saudacao": "Hi, {{nome}}",
+    "saudacaoSemNome": "Hi!",
+    "notificacoesA11y": "Open notification center",
+    "perfilA11y": "Open driver profile"
+  },
+  "foto": {
+    "erroTitulo": "Couldn't load the photo",
+    "erroDica": "Open your profile to try again."
+  },
+  "heroi": {
+    "rotaAtiva": "ACTIVE ROUTE • LIVE",
+    "naVan": "{{aBordo}}/{{total}} in the van",
+    "emAndamento": "In progress",
+    "entreguesAusentes": "{{entregues}} dropped off • {{ausentes}} absent",
+    "chamadaAberta": "Attendance open",
+    "continuarA11y": "Continue route {{nome}}",
+    "continuar": "Continue Route Now",
+    "proximaRota": "NEXT ROUTE • {{tipo}}",
+    "rotaPadrao": "Route",
+    "itinerarios_one": "{{count}} active itinerary set up",
+    "itinerarios_other": "{{count}} itineraries available today",
+    "iniciarA11y": "Start route {{nome}}",
+    "iniciar": "Start Route Now",
+    "prontoParaComecar": "READY TO START",
+    "configureTitulo": "Set up your first itinerary",
+    "configureDescricao": "Organize schools and stops, and take live attendance in the app or by voice.",
+    "cadastrarA11y": "Create first itinerary",
+    "cadastrar": "Create Itinerary"
+  },
+  "briefing": {
+    "a11y": "Listen to the morning briefing by voice",
+    "titulo": "Daily voice briefing",
+    "descricao": "Hear your route, today's tuition fees and the cheapest gas"
+  },
+  "resumo": {
+    "naVan": "IN THE VAN",
+    "alunos": "STUDENTS",
+    "emRota": "On route",
+    "cadastrados": "Registered",
+    "emAberto": "OUTSTANDING",
+    "carregando": "Loading",
+    "emAtraso": "{{quantidade}} overdue",
+    "venceHoje": "{{quantidade}} due today",
+    "tudoEmDia": "All up to date",
+    "veiculo": "VEHICLE",
+    "ok": "OK",
+    "verificando": "Checking",
+    "atencao": "Attention",
+    "emDia": "Up to date"
+  },
+  "atencao": {
+    "titulo": "Attention Today",
+    "financeiroA11y": "Financial alerts: {{resumo}}",
+    "totalEmAberto": "Total outstanding: {{valor}}",
+    "cobrar": "Charge",
+    "vencemHoje": "Due today ({{quantidade}})",
+    "emAtraso": "Overdue ({{quantidade}})",
+    "manutencaoA11y": "Maintenance and documents: {{resumo}}",
+    "manutencao": "Maintenance and documents"
+  },
+  "atalhos": {
+    "titulo": "Quick Access",
+    "convites": "Invitations",
+    "convitesPendentes": "{{quantidade}} pending",
+    "aprovarPais": "Approve parents",
+    "lucratividade": "Profitability",
+    "margemPorRota": "Margin per route",
+    "assistente": "AI Assistant",
+    "vozEPostos": "Voice and gas stations",
+    "lembretes": "Reminders",
+    "lembretesUrgentes": "{{quantidade}} urgent",
+    "veiculoECnh": "Vehicle and license"
+  },
+  "notificacoes": {
+    "eyebrow": "NOTICE CENTER",
+    "titulo": "Notifications",
+    "fecharA11y": "Close notifications",
+    "vazioTitulo": "All up to date here!",
+    "vazioDescricao": "No financial alerts, pending invitations or urgent maintenance right now.",
+    "financeiro": "Financial alerts",
+    "manutencao": "Maintenance and documents",
+    "convitesTitulo": "Invitations awaiting approval",
+    "convites_one": "{{count}} guardian awaiting link",
+    "convites_other": "{{count}} guardians awaiting link",
+    "gerenciarLembretes": "Manage vehicle reminders"
+  }
+}

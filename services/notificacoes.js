@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { requireOptionalNativeModule } from 'expo';
 import { colors } from '../constants/colors';
 import { registrarPushToken } from './pushToken';
+import { t } from '../i18n/traduzir';
 
 let handlerConfigurado = false;
 
@@ -53,7 +54,7 @@ export async function registrarDispositivoParaPush() {
   try {
     if (Platform.OS === 'android' && Notifications.setNotificationChannelAsync) {
       await Notifications.setNotificationChannelAsync('default', {
-        name: 'Avisos SafeWay',
+        name: t('componentes:notificacoes.canal'),
         importance: Notifications.AndroidImportance?.HIGH ?? 4,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: colors.primary,

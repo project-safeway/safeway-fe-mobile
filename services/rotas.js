@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { decodePolyline } from '../utils/polyline';
+import { t } from '../i18n/traduzir';
 
 const ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 const MAX_INTERMEDIARIOS = 25;
@@ -14,10 +15,10 @@ const waypoint = ({ latitude, longitude }) => ({ location: { latLng: { latitude,
  */
 export async function buscarCaminhoPelasRuas(pontos) {
   const { apiKey, androidCertSha1 } = Constants.expoConfig?.extra?.googleMaps ?? {};
-  if (typeof apiKey !== 'string' || !apiKey) throw new Error('GOOGLE_MAPS_API_KEY não configurada');
-  if (pontos.length < 2) throw new Error('São necessários ao menos 2 pontos');
+  if (typeof apiKey !== 'string' || !apiKey) throw new Error(t('componentes:rotas.chaveAusente'));
+  if (pontos.length < 2) throw new Error(t('componentes:rotas.poucosPontos'));
   if (pontos.length - 2 > MAX_INTERMEDIARIOS) {
-    throw new Error(`A Routes API aceita no máximo ${MAX_INTERMEDIARIOS} paradas intermediárias`);
+    throw new Error(t('componentes:rotas.muitasParadas', { max: MAX_INTERMEDIARIOS }));
   }
 
   const headers = {
@@ -47,11 +48,11 @@ export async function buscarCaminhoPelasRuas(pontos) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data?.error?.message || `Routes API respondeu ${response.status}`);
+    throw new Error(data?.error?.message || t('componentes:rotas.erroStatus', { status: response.status }));
   }
 
   const rota = data.routes?.[0];
-  if (!rota?.polyline?.encodedPolyline) throw new Error('Nenhuma rota encontrada');
+  if (!rota?.polyline?.encodedPolyline) throw new Error(t('componentes:rotas.semRota'));
 
   return {
     coordenadas: decodePolyline(rota.polyline.encodedPolyline),

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { PontoPulsante } from './Animacoes';
 import { colors } from '../constants/colors';
 import { useChamada } from '../contexts/ChamadaContext';
@@ -13,10 +14,10 @@ import {
 } from '../utils/rotaAtiva';
 
 const SYNC_INFO = {
-  sincronizado: { icone: 'cloud-done-outline', cor: colors.success, rotulo: 'Sincronizado' },
-  sincronizando: { icone: 'sync-outline', cor: colors.warningText, rotulo: 'Sincronizando' },
-  offline: { icone: 'cloud-offline-outline', cor: colors.warningText, rotulo: 'Offline' },
-  erro: { icone: 'cloud-offline-outline', cor: colors.error, rotulo: 'Falha de rede' },
+  sincronizado: { icone: 'cloud-done-outline', cor: colors.success, chaveRotulo: 'barraRota.sync.sincronizado' },
+  sincronizando: { icone: 'sync-outline', cor: colors.warningText, chaveRotulo: 'barraRota.sync.sincronizando' },
+  offline: { icone: 'cloud-offline-outline', cor: colors.warningText, chaveRotulo: 'barraRota.sync.offline' },
+  erro: { icone: 'cloud-offline-outline', cor: colors.error, chaveRotulo: 'barraRota.sync.erro' },
 };
 
 /**
@@ -25,6 +26,7 @@ const SYNC_INFO = {
  * @param {{ bottomOffset: number }} props
  */
 export function BarraRotaAtiva({ bottomOffset }) {
+  const { t } = useTranslation('inicio');
   const { chamada, statusSincronizacao, pendentesOffline, sincronizarFilaOffline } = useChamada();
   const pathname = usePathname();
   const [tecladoAberto, setTecladoAberto] = useState(false);
@@ -66,14 +68,18 @@ export function BarraRotaAtiva({ bottomOffset }) {
   };
 
   return (
-    <View style={[styles.wrap, { bottom: bottomOffset + 22 }]} pointerEvents="box-none">
+    <View style={[styles.wrap, { bottom: bottomOffset + 10 }]} pointerEvents="box-none">
       <View style={styles.barra}>
         <TouchableOpacity
           style={styles.conteudo}
           onPress={abrirRota}
           activeOpacity={0.85}
           accessibilityRole="button"
-          accessibilityLabel={`Voltar para rota ativa ${chamada.nomeItinerario}. ${proximo.rotulo}. ${progresso.texto}`}
+          accessibilityLabel={t('barraRota.voltarA11y', {
+            nome: chamada.nomeItinerario,
+            proximo: proximo.rotulo,
+            progresso: progresso.texto,
+          })}
         >
           <View style={styles.topo}>
             <View style={styles.liveBadge}>
@@ -89,8 +95,8 @@ export function BarraRotaAtiva({ bottomOffset }) {
               disabled={pendentesOffline === 0}
               accessibilityLabel={
                 pendentesOffline > 0
-                  ? `${pendentesOffline} presenças aguardando sincronização. Toque para tentar agora.`
-                  : sync.rotulo
+                  ? t('barraRota.pendentes', { count: pendentesOffline })
+                  : t(sync.chaveRotulo)
               }
             >
               <Ionicons name={sync.icone} size={13} color={sync.cor} />
@@ -111,7 +117,7 @@ export function BarraRotaAtiva({ bottomOffset }) {
           onPress={acionarAssistenteVoz}
           activeOpacity={0.85}
           accessibilityRole="button"
-          accessibilityLabel="Acionar Assistente IA por voz"
+          accessibilityLabel={t('barraRota.vozA11y')}
         >
           <Ionicons name="mic" size={20} color={colors.white} />
         </TouchableOpacity>

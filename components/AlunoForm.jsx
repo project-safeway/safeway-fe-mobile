@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Input } from './Input';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -33,6 +34,7 @@ export function AlunoForm({
   onSubmit,
   onCancel,
 }) {
+  const { t } = useTranslation('alunos');
   const [estado, setEstado] = useState(() => criarEstadoInicialAluno(initialValues));
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
@@ -73,35 +75,35 @@ export function AlunoForm({
 
   return (
     <>
-      <Text style={styles.section}>Dados do Aluno</Text>
+      <Text style={styles.section}>{t('alunoForm.secaoAluno')}</Text>
       <Input
-        label="Nome do Aluno *"
-        placeholder="Digite o nome completo"
+        label={t('alunoForm.nome')}
+        placeholder={t('alunoForm.nomePlaceholder')}
         value={estado.nome}
         onChangeText={(v) => setCampo('nome', v)}
         error={errors.nome}
       />
       <Input
-        label="Data de Nascimento"
-        placeholder="DD/MM/AAAA"
+        label={t('alunoForm.nascimento')}
+        placeholder={t('alunoForm.nascimentoPlaceholder')}
         value={estado.nascimento}
         onChangeText={(v) => setCampo('nascimento', maskDate(v))}
         keyboardType="number-pad"
         error={errors.nascimento}
       />
       <Input
-        label="Professor *"
-        placeholder="Nome do professor"
+        label={t('alunoForm.professor')}
+        placeholder={t('alunoForm.professorPlaceholder')}
         value={estado.professor}
         onChangeText={(v) => setCampo('professor', v)}
         error={errors.professor}
       />
 
-      <Text style={styles.label}>Escola *</Text>
+      <Text style={styles.label}>{t('alunoForm.escola')}</Text>
       {!escolas ? (
         <EstadoCarregamento erro={erroEscolas} onTentarNovamente={onRecarregarEscolas} />
       ) : escolas.length === 0 ? (
-        <Text style={styles.hint}>Nenhuma escola cadastrada. Cadastre uma escola antes do aluno.</Text>
+        <Text style={styles.hint}>{t('alunoForm.semEscolas')}</Text>
       ) : (
         <View style={styles.chips}>
           {escolas.map((e) => (
@@ -120,20 +122,20 @@ export function AlunoForm({
       {errors.escolaId ? <Text style={styles.error}>{errors.escolaId}</Text> : null}
 
       <Input
-        label="Série"
-        placeholder="Ex: 1"
+        label={t('alunoForm.serie')}
+        placeholder={t('alunoForm.seriePlaceholder')}
         value={estado.serie}
         onChangeText={(v) => setCampo('serie', v.replace(/\D/g, '').slice(0, 2))}
         keyboardType="number-pad"
       />
       <Input
-        label="Sala"
-        placeholder="Ex: A"
+        label={t('alunoForm.sala')}
+        placeholder={t('alunoForm.salaPlaceholder')}
         value={estado.sala}
         onChangeText={(v) => setCampo('sala', v)}
       />
       <Input
-        label="Mensalidade (R$) *"
+        label={t('alunoForm.mensalidade')}
         placeholder="0,00"
         value={estado.mensalidade}
         onChangeText={(v) => setCampo('mensalidade', maskMoney(v))}
@@ -141,7 +143,7 @@ export function AlunoForm({
         error={errors.mensalidade}
       />
       <Input
-        label="Dia do Vencimento *"
+        label={t('alunoForm.vencimento')}
         placeholder="5"
         value={estado.vencimentoDia}
         onChangeText={(v) => setCampo('vencimentoDia', v.replace(/\D/g, '').slice(0, 2))}
@@ -152,20 +154,22 @@ export function AlunoForm({
       {estado.responsaveis.map((responsavel, index) => {
         const prefix = `resp_${index}_`;
         const titulo =
-          estado.responsaveis.length > 1 ? `Responsável ${index + 1} *` : 'Responsável *';
+          estado.responsaveis.length > 1
+            ? t('alunoForm.responsavelNumero', { numero: index + 1 })
+            : t('alunoForm.responsavel');
         return (
           <View key={responsavel.id ?? index}>
             <Text style={styles.section}>{titulo}</Text>
             <Card>
               <Input
-                label="Nome *"
-                placeholder="Nome completo"
+                label={t('campos.nome')}
+                placeholder={t('campos.nomePlaceholder')}
                 value={responsavel.nome}
                 onChangeText={(v) => setResp(index, 'nome', v.slice(0, 45))}
                 error={errors[`${prefix}nome`]}
               />
               <Input
-                label="Telefone *"
+                label={t('campos.telefone')}
                 placeholder="(11) 99999-9999"
                 value={responsavel.tel1}
                 onChangeText={(v) => setResp(index, 'tel1', maskPhone(v))}
@@ -173,7 +177,7 @@ export function AlunoForm({
                 error={errors[`${prefix}tel1`]}
               />
               <Input
-                label="Telefone secundário"
+                label={t('campos.telefoneSecundario')}
                 placeholder="(11) 99999-9999"
                 value={responsavel.tel2}
                 onChangeText={(v) => setResp(index, 'tel2', maskPhone(v))}
@@ -181,8 +185,8 @@ export function AlunoForm({
                 error={errors[`${prefix}tel2`]}
               />
               <Input
-                label="E-mail"
-                placeholder="email@exemplo.com"
+                label={t('campos.email')}
+                placeholder={t('campos.emailPlaceholder')}
                 value={responsavel.email}
                 onChangeText={(v) => setResp(index, 'email', v)}
                 keyboardType="email-address"
@@ -190,7 +194,7 @@ export function AlunoForm({
                 error={errors[`${prefix}email`]}
               />
               <Input
-                label="CEP *"
+                label={t('campos.cep')}
                 placeholder="00000-000"
                 value={responsavel.endereco.cep}
                 onChangeText={(v) => setEnd(index, 'cep', maskCEP(v))}
@@ -198,41 +202,41 @@ export function AlunoForm({
                 error={errors[`${prefix}cep`]}
               />
               <Input
-                label="Logradouro *"
-                placeholder="Rua / Avenida"
+                label={t('campos.logradouro')}
+                placeholder={t('campos.logradouroPlaceholder')}
                 value={responsavel.endereco.logradouro}
                 onChangeText={(v) => setEnd(index, 'logradouro', v)}
                 error={errors[`${prefix}logradouro`]}
               />
               <Input
-                label="Número *"
+                label={t('campos.numero')}
                 placeholder="123"
                 value={responsavel.endereco.numero}
                 onChangeText={(v) => setEnd(index, 'numero', v.slice(0, 10))}
                 error={errors[`${prefix}numero`]}
               />
               <Input
-                label="Complemento"
-                placeholder="Apartamento, bloco..."
+                label={t('campos.complemento')}
+                placeholder={t('campos.complementoPlaceholder')}
                 value={responsavel.endereco.complemento}
                 onChangeText={(v) => setEnd(index, 'complemento', v)}
               />
               <Input
-                label="Bairro *"
-                placeholder="Bairro"
+                label={t('campos.bairro')}
+                placeholder={t('campos.bairroPlaceholder')}
                 value={responsavel.endereco.bairro}
                 onChangeText={(v) => setEnd(index, 'bairro', v)}
                 error={errors[`${prefix}bairro`]}
               />
               <Input
-                label="Cidade *"
-                placeholder="Cidade"
+                label={t('campos.cidade')}
+                placeholder={t('campos.cidadePlaceholder')}
                 value={responsavel.endereco.cidade}
                 onChangeText={(v) => setEnd(index, 'cidade', v)}
                 error={errors[`${prefix}cidade`]}
               />
               <Input
-                label="UF *"
+                label={t('campos.uf')}
                 placeholder="SP"
                 value={responsavel.endereco.uf}
                 onChangeText={(v) => setEnd(index, 'uf', v.toUpperCase().slice(0, 2))}
@@ -246,7 +250,7 @@ export function AlunoForm({
 
       {onCancel ? (
         <View style={styles.actions}>
-          <Button title="Cancelar" variant="outline" onPress={onCancel} style={styles.actionBtn} />
+          <Button title={t('comum:acoes.cancelar')} variant="outline" onPress={onCancel} style={styles.actionBtn} />
           <Button title={submitLabel} onPress={submit} loading={loading} style={styles.actionBtn} />
         </View>
       ) : (

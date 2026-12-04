@@ -3,6 +3,7 @@ import { Alert, View, Text, StyleSheet, FlatList, TouchableOpacity, KeyboardAvoi
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BackHeader } from '../../../../components/BackHeader';
 import { Card } from '../../../../components/Card';
 import { Input } from '../../../../components/Input';
@@ -30,23 +31,6 @@ const FILTROS_INICIAIS = {
   ordem: 'az',
 };
 
-const STATUS_OPTIONS = [
-  { value: '', label: 'Todos' },
-  ...Object.entries(STATUS_CHAMADA_LABELS).map(([value, label]) => ({ value, label })),
-];
-
-const PRESENCA_OPTIONS = [
-  { value: '', label: 'Todas' },
-  { value: 'PRESENTE', label: 'Presente' },
-  { value: 'ENTREGUE', label: 'Entregue' },
-  { value: 'AUSENTE', label: 'Ausente' },
-];
-
-const ORDEM_OPTIONS = [
-  { value: 'az', label: 'Alunos A–Z' },
-  { value: 'za', label: 'Alunos Z–A' },
-];
-
 function parseDataBR(valor, fimDoDia = false) {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor);
   if (!match) return null;
@@ -56,7 +40,7 @@ function parseDataBR(valor, fimDoDia = false) {
   return isNaN(data.getTime()) ? null : data;
 }
 
-function processarHistorico(chamadas, alunos) {
+function processarHistorico(chamadas, alunos, t) {
   const responsavelPorAluno = Object.fromEntries(
     alunos.map((aluno) => [aluno.id, aluno.guardians?.[0]?.name])
   );
@@ -65,9 +49,9 @@ function processarHistorico(chamadas, alunos) {
       const dataCompleta = new Date(presenca.date || chamada.createdAt);
       return {
         id: `${chamada.id}-${presenca.studentId}`,
-        nomeAluno: presenca.studentName || 'Sem nome',
-        escola: presenca.schoolName || 'Não informado',
-        responsavel: responsavelPorAluno[presenca.studentId] || 'Não informado',
+        nomeAluno: presenca.studentName || t('historico.semNome'),
+        escola: presenca.schoolName || t('historico.naoInformado'),
+        responsavel: responsavelPorAluno[presenca.studentId] || t('historico.naoInformado'),
         sala: presenca.classroom || '',
         data: dataCompleta.toLocaleDateString('pt-BR'),
         horarioRegistro: dataCompleta.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
@@ -80,6 +64,7 @@ function processarHistorico(chamadas, alunos) {
 }
 
 export default function HistoricoScreen() {
+  const { t } = useTranslation('itinerarios');
   const { id } = useLocalSearchParams();
   const keyboardInset = useKeyboardBottomInset();
   const [itinerario, setItinerario] = useState(null);
@@ -143,22 +128,39 @@ export default function HistoricoScreen() {
       setPaginacao(estado);
       setChamadas((prev) => mesclarSemDuplicatas(prev, resultado.itens));
     } catch (e) {
-      Alert.alert('Não foi possível carregar mais chamadas', e.message);
+      Alert.alert(t('historico.erroCarregarMais'), e.message);
     } finally {
       carregandoMaisRef.current = false;
       setCarregandoMais(false);
     }
-  }, [id, filtros.statusChamada]);
+  }, [id, filtros.statusChamada, t]);
 
-  const historico = useMemo(() => processarHistorico(chamadas, alunos), [chamadas, alunos]);
+  const historico = useMemo(() => processarHistorico(chamadas, alunos, t), [chamadas, alunos, t]);
 
   const escolaOptions = useMemo(
     () => [
-      { value: '', label: 'Todas' },
+      { value: '', label: t('historico.todas') },
       ...[...new Set(historico.map((d) => d.escola))].map((e) => ({ value: e, label: e })),
     ],
-    [historico]
+    [historico, t]
   );
+
+  const statusOptions = [
+    { value: '', label: t('historico.todos') },
+    ...Object.entries(STATUS_CHAMADA_LABELS).map(([value, label]) => ({ value, label })),
+  ];
+
+  const presencaOptions = [
+    { value: '', label: t('historico.todas') },
+    { value: 'PRESENTE', label: t('comum:presenca.PRESENTE') },
+    { value: 'ENTREGUE', label: t('comum:presenca.ENTREGUE') },
+    { value: 'AUSENTE', label: t('comum:presenca.AUSENTE') },
+  ];
+
+  const ordemOptions = [
+    { value: 'az', label: t('historico.ordemAZ') },
+    { value: 'za', label: t('historico.ordemZA') },
+  ];
 
   const filtrados = useMemo(() => {
     let lista = [...historico];
@@ -185,30 +187,30 @@ export default function HistoricoScreen() {
 
   const exportarFrequencia = () => {
     if (!filtrados.length) {
-      Alert.alert('Sem registros', 'Não há registros de frequência para exportar com os filtros atuais.');
+      Alert.alert(t('historico.semRegistrosTitulo'), t('historico.semRegistrosMensagem'));
       return;
     }
     const nomeRota = itinerario?.name || 'itinerario';
     const slug = nomeRota.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32) || 'rota';
-    Alert.alert('Exportar frequência', 'Escolha o formato do relatório:', [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('historico.exportarTitulo'), t('historico.exportarMensagem'), [
+      { text: t('comum:acoes.cancelar'), style: 'cancel' },
       {
-        text: 'CSV (Planilha)',
+        text: t('historico.formatoCsv'),
         onPress: () =>
           exportarArquivoTexto({
             nomeArquivo: `safeway-frequencia-${slug}.csv`,
-            titulo: `Frequência — ${nomeRota}`,
+            titulo: t('historico.arquivoTituloCsv', { nome: nomeRota }),
             conteudo: gerarCsvFrequencia({ registros: filtrados, nomeItinerario: nomeRota }),
-          }).catch((e) => Alert.alert('Não foi possível exportar', e.message)),
+          }).catch((e) => Alert.alert(t('historico.erroExportar'), e.message)),
       },
       {
-        text: 'Resumo (Texto)',
+        text: t('historico.formatoResumo'),
         onPress: () =>
           exportarArquivoTexto({
             nomeArquivo: `safeway-frequencia-${slug}.txt`,
-            titulo: `Resumo de Frequência — ${nomeRota}`,
+            titulo: t('historico.arquivoTituloResumo', { nome: nomeRota }),
             conteudo: gerarResumoTextoFrequencia({ registros: filtrados, nomeItinerario: nomeRota }),
-          }).catch((e) => Alert.alert('Não foi possível exportar', e.message)),
+          }).catch((e) => Alert.alert(t('historico.erroExportar'), e.message)),
       },
     ]);
   };
@@ -216,17 +218,17 @@ export default function HistoricoScreen() {
   const header = (
     <>
       <BackHeader
-        title="Histórico"
-        subtitle="Visualize o histórico de presença por itinerário"
+        title={t('historico.titulo')}
+        subtitle={t('historico.subtitulo')}
         right={
           <TouchableOpacity
             style={styles.exportarBtn}
             onPress={exportarFrequencia}
             accessibilityRole="button"
-            accessibilityLabel="Exportar relatório de frequência"
+            accessibilityLabel={t('historico.exportarAcessibilidade')}
           >
             <Ionicons name="share-outline" size={16} color={colors.primary} />
-            <Text style={styles.exportarTexto}>Exportar</Text>
+            <Text style={styles.exportarTexto}>{t('historico.exportar')}</Text>
           </TouchableOpacity>
         }
       />
@@ -238,15 +240,15 @@ export default function HistoricoScreen() {
 
       <View style={styles.stats}>
         <Card style={styles.statCard}>
-          <Text style={styles.statLabel}>Presentes</Text>
+          <Text style={styles.statLabel}>{t('historico.presentes')}</Text>
           <Text style={[styles.statValue, { color: colors.success }]}>{totalPresentes}</Text>
         </Card>
         <Card style={styles.statCard}>
-          <Text style={styles.statLabel}>Entregues</Text>
+          <Text style={styles.statLabel}>{t('historico.entregues')}</Text>
           <Text style={[styles.statValue, { color: colors.info }]}>{totalEntregues}</Text>
         </Card>
         <Card style={styles.statCard}>
-          <Text style={styles.statLabel}>Ausências</Text>
+          <Text style={styles.statLabel}>{t('historico.ausencias')}</Text>
           <Text style={[styles.statValue, { color: colors.error }]}>{totalAusentes}</Text>
         </Card>
       </View>
@@ -254,7 +256,7 @@ export default function HistoricoScreen() {
       <Card>
         <TouchableOpacity style={styles.filtrosHead} onPress={() => setFiltrosAbertos((v) => !v)}>
           <Ionicons name="options-outline" size={18} color={colors.text} />
-          <Text style={styles.filtrosTitle}>Filtros</Text>
+          <Text style={styles.filtrosTitle}>{t('historico.filtros')}</Text>
           {filtrosAtivos > 0 ? (
             <View style={styles.filtrosBadge}>
               <Text style={styles.filtrosBadgeText}>{filtrosAtivos}</Text>
@@ -269,8 +271,8 @@ export default function HistoricoScreen() {
             <View style={styles.row}>
               <View style={styles.col}>
                 <Input
-                  label="Data Início"
-                  placeholder="DD/MM/AAAA"
+                  label={t('historico.dataInicio')}
+                  placeholder={t('historico.dataPlaceholder')}
                   value={filtros.dataInicio}
                   onChangeText={(v) => setFiltro('dataInicio', maskDate(v))}
                   keyboardType="number-pad"
@@ -278,8 +280,8 @@ export default function HistoricoScreen() {
               </View>
               <View style={styles.col}>
                 <Input
-                  label="Data Fim"
-                  placeholder="DD/MM/AAAA"
+                  label={t('historico.dataFim')}
+                  placeholder={t('historico.dataPlaceholder')}
                   value={filtros.dataFim}
                   onChangeText={(v) => setFiltro('dataFim', maskDate(v))}
                   keyboardType="number-pad"
@@ -287,41 +289,39 @@ export default function HistoricoScreen() {
               </View>
             </View>
             <Select
-              label="Status Chamada"
+              label={t('historico.statusChamada')}
               value={filtros.statusChamada}
-              options={STATUS_OPTIONS}
+              options={statusOptions}
               onChange={(v) => setFiltro('statusChamada', v)}
             />
             <Select
-              label="Presença"
+              label={t('historico.presenca')}
               value={filtros.statusPresenca}
-              options={PRESENCA_OPTIONS}
+              options={presencaOptions}
               onChange={(v) => setFiltro('statusPresenca', v)}
             />
             <Select
-              label="Escola"
+              label={t('historico.escola')}
               value={filtros.escola}
               options={escolaOptions}
               onChange={(v) => setFiltro('escola', v)}
             />
             <Select
-              label="Ordenar por"
+              label={t('historico.ordenarPor')}
               value={filtros.ordem}
-              options={ORDEM_OPTIONS}
+              options={ordemOptions}
               onChange={(v) => setFiltro('ordem', v)}
             />
             {filtrosAtivos > 0 ? (
               <TouchableOpacity onPress={() => setFiltros(FILTROS_INICIAIS)} style={styles.limpar}>
-                <Text style={styles.limparText}>Limpar filtros</Text>
+                <Text style={styles.limparText}>{t('historico.limparFiltros')}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
         ) : null}
       </Card>
 
-      <Text style={styles.contagem}>
-        {filtrados.length} {filtrados.length === 1 ? 'registro' : 'registros'}
-      </Text>
+      <Text style={styles.contagem}>{t('historico.contagemRegistros', { count: filtrados.length })}</Text>
     </>
   );
 
@@ -355,11 +355,11 @@ export default function HistoricoScreen() {
             ) : (
               <Card style={styles.emptyCard}>
                 <Ionicons name="time-outline" size={40} color={colors.border} />
-                <Text style={styles.emptyTitle}>Nenhum registro encontrado</Text>
+                <Text style={styles.emptyTitle}>{t('historico.vazioTitulo')}</Text>
                 <Text style={styles.emptyText}>
                   {historico.length === 0
-                    ? 'Não há histórico de chamadas para este itinerário.'
-                    : 'Tente ajustar os filtros para encontrar registros.'}
+                    ? t('historico.vazioSemHistorico')
+                    : t('historico.vazioAjustarFiltros')}
                 </Text>
               </Card>
             )
@@ -378,9 +378,9 @@ export default function HistoricoScreen() {
                 </View>
                 <Text style={styles.meta}>
                   {item.escola}
-                  {item.sala ? ` • Sala ${item.sala}` : ''}
+                  {item.sala ? ` • ${t('historico.sala', { sala: item.sala })}` : ''}
                 </Text>
-                <Text style={styles.meta}>Responsável: {item.responsavel}</Text>
+                <Text style={styles.meta}>{t('historico.responsavel', { nome: item.responsavel })}</Text>
                 <View style={styles.cardBottom}>
                   <Text style={styles.meta}>
                     {item.data} • {item.horarioRegistro}

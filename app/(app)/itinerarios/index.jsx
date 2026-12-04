@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from 'react
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BotaoAnimado } from '../../../components/Animacoes';
 import { Card } from '../../../components/Card';
 import { EstadoCarregamento } from '../../../components/EstadoCarregamento';
@@ -13,20 +14,21 @@ import { TIPO_VIAGEM_LABELS } from '../../../utils/constants';
 import { horaCurta } from '../../../utils/formatters';
 
 export default function ItinerariosScreen() {
+  const { t } = useTranslation('itinerarios');
   const { dados: lista, setDados: setLista, erro, recarregar } = useCarregar(listarItinerarios);
 
   const excluir = (id, nome) => {
-    Alert.alert('Excluir itinerário', `Excluir "${nome}"?`, [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('lista.excluirTitulo'), t('lista.excluirMensagem', { nome }), [
+      { text: t('comum:acoes.cancelar'), style: 'cancel' },
       {
-        text: 'Excluir',
+        text: t('comum:acoes.excluir'),
         style: 'destructive',
         onPress: async () => {
           try {
             await excluirItinerario(id);
             setLista((prev) => prev.filter((i) => i.id !== id));
           } catch (e) {
-            Alert.alert('Não foi possível excluir', e.message);
+            Alert.alert(t('lista.erroExcluir'), e.message);
           }
         },
       },
@@ -45,15 +47,13 @@ export default function ItinerariosScreen() {
         ListHeaderComponent={
           <>
             <ScreenHeader
-              eyebrow="Rotas Escolares"
-              title="Itinerários"
-              subtitle="Organize horários, paradas e inicie a chamada ao vivo"
+              eyebrow={t('lista.eyebrow')}
+              title={t('lista.titulo')}
+              subtitle={t('lista.subtitulo')}
               right={
                 lista ? (
                   <View style={styles.countPill}>
-                    <Text style={styles.countPillText}>
-                      {total} {total === 1 ? 'rota' : 'rotas'}
-                    </Text>
+                    <Text style={styles.countPillText}>{t('lista.contagemRotas', { count: total })}</Text>
                   </View>
                 ) : null
               }
@@ -63,7 +63,7 @@ export default function ItinerariosScreen() {
               onPress={() => router.push('/(app)/itinerarios/cadastrar')}
             >
               <Ionicons name="add-circle-outline" size={18} color={colors.white} />
-              <Text style={styles.createText}>Cadastrar Itinerário</Text>
+              <Text style={styles.createText}>{t('lista.cadastrar')}</Text>
             </BotaoAnimado>
           </>
         }
@@ -71,10 +71,8 @@ export default function ItinerariosScreen() {
           lista ? (
             <Card style={styles.emptyCard}>
               <Ionicons name="map-outline" size={34} color={colors.primary} />
-              <Text style={styles.emptyTitle}>Nenhum itinerário cadastrado</Text>
-              <Text style={styles.empty}>
-                Crie uma rota de ida ou volta para começar a acompanhar embarques no mapa.
-              </Text>
+              <Text style={styles.emptyTitle}>{t('lista.vazioTitulo')}</Text>
+              <Text style={styles.empty}>{t('lista.vazioTexto')}</Text>
             </Card>
           ) : (
             <EstadoCarregamento erro={erro} onTentarNovamente={recarregar} />
@@ -119,28 +117,28 @@ export default function ItinerariosScreen() {
                   onPress={() => router.push(`/(app)/itinerarios/rota/${item.id}`)}
                 >
                   <Ionicons name="navigate" size={16} color={colors.white} />
-                  <Text style={styles.presencaText}>Iniciar Rota</Text>
+                  <Text style={styles.presencaText}>{t('lista.iniciarRota')}</Text>
                 </BotaoAnimado>
 
                 <View style={styles.icons}>
                   <TouchableOpacity
                     style={styles.iconBtn}
                     onPress={() => router.push(`/(app)/itinerarios/historico/${item.id}`)}
-                    accessibilityLabel="Histórico"
+                    accessibilityLabel={t('lista.historico')}
                   >
                     <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.iconBtn}
                     onPress={() => router.push(`/(app)/itinerarios/editar/${item.id}`)}
-                    accessibilityLabel="Editar"
+                    accessibilityLabel={t('comum:acoes.editar')}
                   >
                     <Ionicons name="create-outline" size={18} color={colors.info} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.iconBtn}
                     onPress={() => excluir(item.id, item.name)}
-                    accessibilityLabel="Excluir"
+                    accessibilityLabel={t('comum:acoes.excluir')}
                   >
                     <Ionicons name="trash-outline" size={18} color={colors.error} />
                   </TouchableOpacity>

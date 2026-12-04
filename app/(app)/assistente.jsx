@@ -17,6 +17,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BotaoAnimado, EntradaSuave, HaloPulso, OndasVoz, PontoPulsante } from '../../components/Animacoes';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { CartaoDespesa } from '../../components/assistente/CartaoDespesa';
@@ -62,6 +63,7 @@ const despesasPendentes = (mensagens) =>
   );
 
 export default function AssistenteScreen() {
+  const { t } = useTranslation('assistente');
   const { acionarVoz, briefing } = useLocalSearchParams();
   const { chamada, marcarPresenca } = useChamada();
   const { mensalidades, pagamentos, criarPagamento } = useFinanceiro();
@@ -150,7 +152,10 @@ export default function AssistenteScreen() {
   const abrirWhatsApp = async (mensagemId, rascunho) => {
     const link = montarLinkWhatsApp(rascunho.acao.telefone, rascunho.mensagem);
     if (!link) {
-      Alert.alert('Telefone inválido', `O telefone de ${rascunho.acao.responsavelNome} não é válido.`);
+      Alert.alert(
+        t('alertas.telefoneInvalidoTitulo'),
+        t('alertas.telefoneInvalidoMensagem', { nome: rascunho.acao.responsavelNome })
+      );
       return false;
     }
     try {
@@ -159,7 +164,7 @@ export default function AssistenteScreen() {
       atualizarRascunho(mensagemId, rascunho.id, { status: 'aberto' });
       return true;
     } catch {
-      Alert.alert('WhatsApp indisponível', 'Não consegui abrir o WhatsApp neste celular.');
+      Alert.alert(t('alertas.whatsappIndisponivelTitulo'), t('alertas.whatsappIndisponivelMensagem'));
       return false;
     }
   };
@@ -282,8 +287,8 @@ export default function AssistenteScreen() {
       leitura.falar(resposta.resposta);
     } catch (error) {
       console.warn('[ia]', error.message);
-      let textoErro = 'Não consegui falar com o assistente agora. Tente de novo em instantes.';
-      if (error.status === 401) textoErro = 'Sua sessão expirou. Entre novamente para usar o assistente.';
+      let textoErro = t('erros.semResposta');
+      if (error.status === 401) textoErro = t('erros.sessaoExpiradaAssistente');
       else if (error instanceof ErroApi && error.message) textoErro = error.message;
       adicionar(novaMensagem({ autor: 'ia', texto: textoErro, erro: true }));
     } finally {
@@ -333,7 +338,7 @@ export default function AssistenteScreen() {
       await Promise.all(mensagem.acoes.map((a) => marcarPresenca(a.alunoId, a.anterior)));
       setMensagens((prev) => prev.map((m) => (m.id === mensagem.id ? { ...m, desfeito: true } : m)));
     } catch (error) {
-      Alert.alert('Não foi possível desfazer', error.message);
+      Alert.alert(t('alertas.desfazerFalhouTitulo'), error.message);
     }
   };
 
@@ -351,16 +356,27 @@ export default function AssistenteScreen() {
     setTexto('');
   };
 
+  const nomeSugestao = chamada?.alunos[0] ? primeiroNome(chamada.alunos[0].nome) : null;
   const sugestoes = chamada
     ? [
-        ...(chamada.alunos[0] ? [`${primeiroNome(chamada.alunos[0].nome)} entrou na van`] : []),
-        'Tô parado no trânsito',
-        'Abasteci 180 reais de gasolina hoje',
+        ...(nomeSugestao
+          ? [
+              {
+                texto: `${nomeSugestao} entrou na van`,
+                rotulo: t('sugestoes.entrouNaVan', { nome: nomeSugestao }),
+              },
+            ]
+          : []),
+        { texto: 'Tô parado no trânsito', rotulo: t('sugestoes.paradoNoTransito') },
+        { texto: 'Abasteci 180 reais de gasolina hoje', rotulo: t('sugestoes.abasteci') },
       ]
     : [
-        'Me dê o briefing do dia',
-        'Abasteci 180 reais de gasolina hoje no Posto Ipiranga',
-        'Onde tem gasolina mais barata?',
+        { texto: 'Me dê o briefing do dia', rotulo: t('sugestoes.briefingDoDia') },
+        {
+          texto: 'Abasteci 180 reais de gasolina hoje no Posto Ipiranga',
+          rotulo: t('sugestoes.abasteciNoPosto'),
+        },
+        { texto: 'Onde tem gasolina mais barata?', rotulo: t('sugestoes.gasolinaMaisBarata') },
       ];
 
   const temTexto = texto.trim().length > 0;
@@ -387,10 +403,10 @@ export default function AssistenteScreen() {
           })}
         </View>
         {item.desfeito ? (
-          <Text style={styles.desfeito}>Desfeito</Text>
+          <Text style={styles.desfeito}>{t('tela.desfeito')}</Text>
         ) : podeDesfazer ? (
           <TouchableOpacity onPress={() => desfazer(item)} hitSlop={8}>
-            <Text style={styles.desfazer}>Desfazer</Text>
+            <Text style={styles.desfazer}>{t('tela.desfazer')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -416,12 +432,10 @@ export default function AssistenteScreen() {
         {pendentesDaMensagem > 1 ? (
           <TouchableOpacity style={styles.enviarTodas} onPress={() => enviarTodas(item.id)}>
             <Ionicons name="logo-whatsapp" size={16} color={colors.white} />
-            <Text style={styles.enviarTodasTexto}>Enviar todas ({pendentesDaMensagem}), uma por vez</Text>
+            <Text style={styles.enviarTodasTexto}>{t('tela.enviarTodas', { total: pendentesDaMensagem })}</Text>
           </TouchableOpacity>
         ) : null}
-        <Text style={styles.avisoEnvio}>
-          Nada é enviado automaticamente: o WhatsApp abre com o texto pronto e você confirma o envio lá.
-        </Text>
+        <Text style={styles.avisoEnvio}>{t('tela.avisoEnvioWhatsApp')}</Text>
       </View>
     );
   };
@@ -448,7 +462,7 @@ export default function AssistenteScreen() {
             {doMotorista && item.origem === 'voz' ? (
               <View style={styles.origem}>
                 <Ionicons name="mic" size={11} color={colors.primarySoft} />
-                <Text style={styles.origemTexto}>Por voz</Text>
+                <Text style={styles.origemTexto}>{t('tela.porVoz')}</Text>
               </View>
             ) : null}
             <Text style={[styles.textoBalao, doMotorista && styles.textoMotorista]}>{item.texto}</Text>
@@ -473,9 +487,7 @@ export default function AssistenteScreen() {
                     onDescartar={() => atualizarDespesa(item.id, despesa.id, { status: 'descartado' })}
                   />
                 ))}
-                <Text style={styles.avisoEnvio}>
-                  Nada é salvo automaticamente: diga "pode salvar" ou toque em Salvar para registrar no financeiro.
-                </Text>
+                <Text style={styles.avisoEnvio}>{t('tela.avisoSalvarDespesa')}</Text>
               </View>
             ) : null}
             {item.postos?.map((acao, indice) => <CartaoPostos key={indice} acao={acao} />)}
@@ -492,8 +504,8 @@ export default function AssistenteScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <View style={styles.topo}>
           <ScreenHeader
-            eyebrow="Assistente SafeWay"
-            title="Copiloto por Voz"
+            eyebrow={t('tela.eyebrow')}
+            title={t('tela.titulo')}
             right={
               <View style={styles.topoAcoes}>
                 <TouchableOpacity
@@ -501,16 +513,16 @@ export default function AssistenteScreen() {
                   onPress={() => enviar(PROMPT_BRIEFING_DIA, 'texto')}
                   disabled={carregando}
                   accessibilityRole="button"
-                  accessibilityLabel="Ouvir briefing do dia"
+                  accessibilityLabel={t('tela.ouvirBriefing')}
                 >
                   <Ionicons name="sunny-outline" size={16} color={colors.primary} />
-                  <Text style={styles.novaConversaTexto}>Briefing</Text>
+                  <Text style={styles.novaConversaTexto}>{t('tela.briefing')}</Text>
                 </TouchableOpacity>
                 {leitura.disponivel ? (
                   <TouchableOpacity
                     style={styles.botaoTopo}
                     onPress={leitura.alternarSilencio}
-                    accessibilityLabel={leitura.silenciado ? 'Ativar leitura em voz alta' : 'Silenciar leitura em voz alta'}
+                    accessibilityLabel={leitura.silenciado ? t('tela.ativarLeitura') : t('tela.silenciarLeitura')}
                   >
                     <Ionicons
                       name={leitura.silenciado ? 'volume-mute' : 'volume-high'}
@@ -520,9 +532,13 @@ export default function AssistenteScreen() {
                   </TouchableOpacity>
                 ) : null}
                 {mensagens.length ? (
-                  <TouchableOpacity style={styles.novaConversa} onPress={novaConversa} accessibilityLabel="Nova conversa">
+                  <TouchableOpacity
+                    style={styles.novaConversa}
+                    onPress={novaConversa}
+                    accessibilityLabel={t('tela.novaConversa')}
+                  >
                     <Ionicons name="add" size={18} color={colors.primary} />
-                    <Text style={styles.novaConversaTexto}>Nova</Text>
+                    <Text style={styles.novaConversaTexto}>{t('tela.nova')}</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -536,13 +552,16 @@ export default function AssistenteScreen() {
                 router.push({ pathname: '/(app)/itinerarios/rota/[id]', params: { id: chamada.itinerarioId } })
               }
               accessibilityRole="button"
-              accessibilityLabel={`Voltar para rota ${chamada.nomeItinerario}`}
+              accessibilityLabel={t('tela.voltarParaRota', { nome: chamada.nomeItinerario })}
             >
               <PontoPulsante cor={colors.success} tamanho={7} />
               <Ionicons name="bus" size={17} color={colors.success} />
               <Text style={styles.rotaTexto} numberOfLines={2}>
-                {`${chamada.nomeItinerario} em andamento · ${contagem.aBordo}/${contagem.total} na van` +
-                  (contagem.entregues ? ` · ${contagem.entregues} entregues` : '')}
+                {t('tela.rotaEmAndamento', {
+                  nome: chamada.nomeItinerario,
+                  aBordo: contagem.aBordo,
+                  total: contagem.total,
+                }) + (contagem.entregues ? ` · ${t('tela.entregues', { total: contagem.entregues })}` : '')}
               </Text>
               <Ionicons name="chevron-forward" size={16} color={colors.successAlt} />
             </TouchableOpacity>
@@ -550,7 +569,7 @@ export default function AssistenteScreen() {
             <View style={styles.rota}>
               <Ionicons name="bus-outline" size={18} color={colors.textMuted} />
               <Text style={styles.rotaTexto} numberOfLines={2}>
-                Nenhuma rota em andamento. Inicie uma rota para registrar presenças por voz.
+                {t('tela.semRota')}
               </Text>
             </View>
           )}
@@ -558,17 +577,13 @@ export default function AssistenteScreen() {
             <View style={styles.avisoLocal}>
               <Ionicons name="location-outline" size={18} color={colors.info} />
               <View style={styles.flex}>
-                <Text style={styles.avisoLocalTexto}>
-                  Permita a localização para o assistente incluir onde você está nos avisos de atraso aos
-                  responsáveis e encontrar postos perto de você. Ela só é usada quando você fala com o
-                  assistente.
-                </Text>
+                <Text style={styles.avisoLocalTexto}>{t('tela.avisoLocalizacao')}</Text>
                 <View style={styles.avisoLocalBotoes}>
                   <TouchableOpacity onPress={permitirLocalizacao} hitSlop={6}>
-                    <Text style={styles.avisoLocalPermitir}>Permitir</Text>
+                    <Text style={styles.avisoLocalPermitir}>{t('tela.permitir')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => setAvisoLocalFechado(true)} hitSlop={6}>
-                    <Text style={styles.avisoLocalAgoraNao}>Agora não</Text>
+                    <Text style={styles.avisoLocalAgoraNao}>{t('tela.agoraNao')}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -591,25 +606,20 @@ export default function AssistenteScreen() {
               <View style={styles.vazioIcone}>
                 <Ionicons name="mic" size={30} color={colors.primary} />
               </View>
-              <Text style={styles.vazioTitulo}>Fale ou digite o que precisa</Text>
-              <Text style={styles.vazioTexto}>
-                Toque no microfone e diga quem entrou na van ou foi entregue, avise que está no trânsito,
-                procure um posto ou pergunte sobre o seu financeiro.
-              </Text>
+              <Text style={styles.vazioTitulo}>{t('tela.vazioTitulo')}</Text>
+              <Text style={styles.vazioTexto}>{t('tela.vazioTexto')}</Text>
               <View style={styles.sugestoes}>
                 {sugestoes.map((sugestao) => (
                   <TouchableOpacity
-                    key={sugestao}
+                    key={sugestao.texto}
                     style={styles.sugestao}
-                    onPress={() => enviar(sugestao, 'texto')}
+                    onPress={() => enviar(sugestao.texto, 'texto')}
                   >
-                    <Text style={styles.sugestaoTexto}>{sugestao}</Text>
+                    <Text style={styles.sugestaoTexto}>{sugestao.rotulo}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
-              {usandoMockIA() ? (
-                <Text style={styles.aviso}>Modo demonstração: as respostas são simuladas no app.</Text>
-              ) : null}
+              {usandoMockIA() ? <Text style={styles.aviso}>{t('tela.modoDemonstracao')}</Text> : null}
             </View>
           }
           ListFooterComponent={
@@ -620,7 +630,7 @@ export default function AssistenteScreen() {
                 </View>
                 <View style={[styles.balao, styles.balaoIA, styles.pensando]}>
                   <ActivityIndicator size="small" color={colors.primary} />
-                  <Text style={styles.pensandoTexto}>Pensando…</Text>
+                  <Text style={styles.pensandoTexto}>{t('tela.pensando')}</Text>
                 </View>
               </View>
             ) : null
@@ -631,13 +641,12 @@ export default function AssistenteScreen() {
           <View style={styles.fila}>
             <Ionicons name="logo-whatsapp" size={18} color={colors.whatsapp} />
             <Text style={styles.filaTexto} numberOfLines={2}>
-              {restantesNaFila === 1 ? 'Falta 1 mensagem' : `Faltam ${restantesNaFila} mensagens`}. Diga "pode
-              mandar" ou toque para abrir a próxima.
+              {t('tela.filaFaltam', { count: restantesNaFila })}
             </Text>
             <TouchableOpacity style={styles.filaAbrir} onPress={abrirProximoDaFila}>
-              <Text style={styles.filaAbrirTexto}>Abrir</Text>
+              <Text style={styles.filaAbrirTexto}>{t('tela.abrir')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setFilaEnvio([])} hitSlop={8} accessibilityLabel="Parar envio">
+            <TouchableOpacity onPress={() => setFilaEnvio([])} hitSlop={8} accessibilityLabel={t('tela.pararEnvio')}>
               <Ionicons name="close" size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
@@ -649,10 +658,10 @@ export default function AssistenteScreen() {
             <Text style={styles.ouvindoTexto} numberOfLines={3}>
               {voz.textoParcial ||
                 (pendentesDespesa.length
-                  ? 'Ouvindo… diga "pode salvar" ou "cancela"'
+                  ? t('tela.ouvindoDespesa')
                   : pendentes.length
-                    ? 'Ouvindo… diga "pode mandar" ou "cancela"'
-                    : 'Ouvindo… pode falar')}
+                    ? t('tela.ouvindoMensagem')
+                    : t('tela.ouvindoPodeFalar'))}
             </Text>
           </View>
         ) : null}
@@ -668,12 +677,12 @@ export default function AssistenteScreen() {
           >
             {sugestoes.map((sugestao) => (
               <TouchableOpacity
-                key={sugestao}
+                key={sugestao.texto}
                 style={styles.chipComposer}
-                onPress={() => enviar(sugestao, 'texto')}
+                onPress={() => enviar(sugestao.texto, 'texto')}
                 disabled={ocupado}
               >
-                <Text style={styles.chipComposerTexto}>{sugestao}</Text>
+                <Text style={styles.chipComposerTexto}>{sugestao.rotulo}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -684,7 +693,7 @@ export default function AssistenteScreen() {
             style={styles.input}
             value={texto}
             onChangeText={setTexto}
-            placeholder={voz.ouvindo ? 'Ouvindo…' : 'Digite ou toque para falar…'}
+            placeholder={voz.ouvindo ? t('tela.ouvindo') : t('tela.placeholder')}
             placeholderTextColor={colors.textMuted}
             multiline
             maxLength={500}
@@ -700,7 +709,9 @@ export default function AssistenteScreen() {
               ]}
               onPress={temTexto ? () => enviar(texto, 'texto') : alternarMicrofone}
               disabled={ocupado}
-              accessibilityLabel={temTexto ? 'Enviar' : voz.ouvindo ? 'Parar de ouvir' : 'Falar'}
+              accessibilityLabel={
+                temTexto ? t('comum:acoes.enviar') : voz.ouvindo ? t('tela.pararDeOuvir') : t('tela.falar')
+              }
             >
               <Ionicons
                 name={temTexto ? 'send' : voz.ouvindo ? 'stop' : 'mic'}

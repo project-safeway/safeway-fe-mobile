@@ -1,6 +1,7 @@
 import { categoriaDaDespesa, composicaoDespesas, STATUS_MENSALIDADE } from './financeiro';
 import { formatCurrency, isoToBR } from './formatters';
 import { STATUS_CHAMADA_LABELS } from './constants';
+import { t } from '../i18n/traduzir';
 
 function escaparCsv(valor) {
   const texto = String(valor ?? '').replace(/\r?\n/g, ' ');
@@ -24,15 +25,16 @@ export function gerarCsvFinanceiro({ mensalidades = [], pagamentos = [], periodo
   const despesas = pagamentos.reduce((acc, p) => acc + (Number(p.valorPagamento) || 0), 0);
   const saldo = receita - despesas;
 
+  const csv = (chave) => t(`financeiro:relatorios.csvFinanceiro.${chave}`);
   const linhas = [
-    `RELATORIO FINANCEIRO SAFEWAY;${escaparCsv(periodoLabel)}`,
-    `Receita Recebida;${valorCsv(receita)}`,
-    `A Receber (Pendentes/Atrasadas);${valorCsv(aReceber)}`,
-    `Despesas Totais;${valorCsv(despesas)}`,
-    `Saldo Liquido;${valorCsv(saldo)}`,
+    `${csv('titulo')};${escaparCsv(periodoLabel)}`,
+    `${csv('receitaRecebida')};${valorCsv(receita)}`,
+    `${csv('aReceber')};${valorCsv(aReceber)}`,
+    `${csv('despesasTotais')};${valorCsv(despesas)}`,
+    `${csv('saldoLiquido')};${valorCsv(saldo)}`,
     '',
-    'MENSALIDADES',
-    'Vencimento;Aluno;Status;Valor;Data Pagamento;Valor Pago',
+    csv('mensalidades'),
+    csv('cabecalhoMensalidades'),
     ...mensalidades.map((m) =>
       [
         isoToBR(m.dataVencimento),
@@ -44,8 +46,8 @@ export function gerarCsvFinanceiro({ mensalidades = [], pagamentos = [], periodo
       ].join(';')
     ),
     '',
-    'DESPESAS',
-    'Data;Categoria;Descricao;Valor',
+    csv('despesas'),
+    csv('cabecalhoDespesas'),
     ...pagamentos.map((p) =>
       [
         isoToBR(p.dataPagamento),
@@ -72,26 +74,37 @@ export function gerarResumoTextoFinanceiro({ mensalidades = [], pagamentos = [],
   const saldo = receita - despesas;
   const composicao = composicaoDespesas(pagamentos);
 
+  const texto = (chave, opcoes) => t(`financeiro:relatorios.textoFinanceiro.${chave}`, opcoes);
   const linhas = [
-    `SafeWay — Relatório Financeiro (${periodoLabel})`,
+    texto('titulo', { periodo: periodoLabel }),
     '',
-    `• Receita recebida: ${formatCurrency(receita)} (${pagas.length} mensalidades)`,
-    `• A receber: ${formatCurrency(aReceber)} (${pendentes.length} pendentes, ${atrasadas.length} em atraso)`,
-    `• Despesas totais: ${formatCurrency(despesas)} (${pagamentos.length} lançamentos)`,
-    `• Saldo líquido: ${formatCurrency(saldo)}`,
+    texto('receita', { valor: formatCurrency(receita), quantidade: pagas.length }),
+    texto('aReceber', {
+      valor: formatCurrency(aReceber),
+      pendentes: pendentes.length,
+      atrasadas: atrasadas.length,
+    }),
+    texto('despesas', { valor: formatCurrency(despesas), quantidade: pagamentos.length }),
+    texto('saldo', { valor: formatCurrency(saldo) }),
   ];
 
   if (composicao.total > 0) {
-    linhas.push('', 'Despesas por categoria:');
+    linhas.push('', texto('porCategoria'));
     composicao.fatias
       .filter((f) => f.valor > 0)
       .forEach((f) => linhas.push(`- ${f.label}: ${formatCurrency(f.valor)} (${f.percentualInteiro}%)`));
   }
 
   if (atrasadas.length > 0) {
-    linhas.push('', 'Mensalidades em atraso:');
+    linhas.push('', texto('emAtraso'));
     atrasadas.forEach((m) =>
-      linhas.push(`- ${m.nomeAluno}: ${formatCurrency(m.valorMensalidade)} (venc. ${isoToBR(m.dataVencimento)})`)
+      linhas.push(
+        texto('itemAtraso', {
+          nome: m.nomeAluno,
+          valor: formatCurrency(m.valorMensalidade),
+          data: isoToBR(m.dataVencimento),
+        })
+      )
     );
   }
 
@@ -120,10 +133,11 @@ export function gerarCsvFrequencia({ registros = [], nomeItinerario = '' }) {
   }
 
   const resumoAlunos = [...porAluno.values()].sort((a, b) => a.nomeAluno.localeCompare(b.nomeAluno));
+  const csv = (chave) => t(`financeiro:relatorios.csvFrequencia.${chave}`);
   const linhas = [
-    `RELATORIO DE FREQUENCIA SAFEWAY;${escaparCsv(nomeItinerario)}`,
-    'RESUMO POR ALUNO',
-    'Aluno;Escola;Presencas/Entregas;Ausencias;Frequencia (%)',
+    `${csv('titulo')};${escaparCsv(nomeItinerario)}`,
+    csv('resumoPorAluno'),
+    csv('cabecalhoResumo'),
     ...resumoAlunos.map((a) => {
       const comparecimentos = a.presentes + a.entregues;
       const total = comparecimentos + a.ausentes;
@@ -131,8 +145,8 @@ export function gerarCsvFrequencia({ registros = [], nomeItinerario = '' }) {
       return [escaparCsv(a.nomeAluno), escaparCsv(a.escola), comparecimentos, a.ausentes, `${pct}%`].join(';');
     }),
     '',
-    'REGISTROS DETALHADOS',
-    'Data;Horario;Aluno;Escola;Sala;Responsavel;Presenca;Status Chamada',
+    csv('registros'),
+    csv('cabecalhoRegistros'),
     ...registros.map((r) =>
       [
         escaparCsv(r.data),
@@ -160,9 +174,10 @@ export function gerarResumoTextoFrequencia({ registros = [], nomeItinerario = ''
     porAluno.set(r.nomeAluno, atual);
   }
 
+  const texto = (chave, opcoes) => t(`financeiro:relatorios.textoFrequencia.${chave}`, opcoes);
   const linhas = [
-    `SafeWay — Frequência (${nomeItinerario || 'Itinerário'})`,
-    `Total de registros: ${registros.length}`,
+    texto('titulo', { nome: nomeItinerario || texto('itinerarioPadrao') }),
+    texto('totalRegistros', { total: registros.length }),
     '',
   ];
   [...porAluno.entries()]
@@ -170,7 +185,9 @@ export function gerarResumoTextoFrequencia({ registros = [], nomeItinerario = ''
     .forEach(([nome, stats]) => {
       const total = stats.comparecimentos + stats.ausentes;
       const pct = total ? Math.round((stats.comparecimentos / total) * 100) : 0;
-      linhas.push(`• ${nome} (${stats.escola}): ${stats.comparecimentos}/${total} presenças (${pct}%)`);
+      linhas.push(
+        texto('item', { nome, escola: stats.escola, comparecimentos: stats.comparecimentos, total, pct })
+      );
     });
   return linhas.join('\n');
 }

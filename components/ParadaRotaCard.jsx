@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../constants/colors';
 import { STATUS_PRESENCA } from '../contexts/ChamadaContext';
 import { STATUS_PRESENCA_INFO } from '../utils/presenca';
@@ -9,16 +10,15 @@ import { proximoStatusSwipeDireita } from '../utils/rotaAtiva';
 
 /**
  * Card de parada (aluno ou escola) da tela de rota ao vivo.
- * Suporta gesto de swipe em paradas de aluno (direita: Presente/Entregue, esquerda: Ausente)
- * e layout de alta legibilidade/tema escuro no Modo Direção.
+ * Suporta gesto de swipe em paradas de aluno (direita: Presente/Entregue, esquerda: Ausente).
  *
  * @param {Object} props
  * @param {object} props.parada
  * @param {number} props.index
  * @param {'PRESENTE'|'AUSENTE'|'ENTREGUE'|undefined} props.statusAtual
  * @param {boolean} props.desabilitado
- * @param {boolean} props.modoDirecao
- * @param {boolean} props.ehProxima
+ * @param {boolean} [props.ehProxima] mostra o selo "Próxima" no card da lista
+ * @param {string|null} [props.destaque] rótulo do card em destaque (ex.: "Próxima parada"); com ele o card fica maior
  * @param {(alunoId: string, status: string) => void} props.onMarcarPresenca
  * @param {(parada: object) => void} props.onNavegar
  * @param {(parada: object) => void} props.onAvisarChegando
@@ -28,14 +28,16 @@ export function ParadaRotaCard({
   index,
   statusAtual,
   desabilitado,
-  modoDirecao,
-  ehProxima,
+  ehProxima = false,
+  destaque = null,
   onMarcarPresenca,
   onNavegar,
   onAvisarChegando,
 }) {
+  const { t } = useTranslation('itinerarios');
   const swipeableRef = useRef(null);
   const isEscola = parada.tipo === 'escola';
+  const emDestaque = Boolean(destaque);
   const proximoDireita = proximoStatusSwipeDireita(statusAtual);
   const infoDireita = STATUS_PRESENCA_INFO[proximoDireita];
 
@@ -44,23 +46,31 @@ export function ParadaRotaCard({
       style={[
         styles.parada,
         isEscola && styles.paradaEscola,
-        modoDirecao && styles.paradaDark,
-        modoDirecao && isEscola && styles.paradaEscolaDark,
-        ehProxima && (modoDirecao ? styles.paradaProximaDark : styles.paradaProxima),
+        ehProxima && !emDestaque && styles.paradaProxima,
+        emDestaque && styles.paradaDestaque,
       ]}
     >
+      {emDestaque ? (
+        <View style={styles.destaquePill}>
+          <Ionicons name={isEscola ? 'school' : 'navigate-circle'} size={13} color={colors.primaryDark} />
+          <Text style={styles.destaqueTexto}>
+            {t('paradaCard.destaque', { numero: index + 1, rotulo: destaque })}
+          </Text>
+        </View>
+      ) : null}
+
       <View style={styles.paradaTopo}>
         <View
           style={[
             styles.ordem,
-            modoDirecao && styles.ordemDark,
+            emDestaque && styles.ordemDestaque,
             isEscola ? styles.ordemEscola : styles.ordemAluno,
           ]}
         >
           {isEscola ? (
-            <Ionicons name="school" size={modoDirecao ? 20 : 16} color={colors.white} />
+            <Ionicons name="school" size={emDestaque ? 18 : 16} color={colors.white} />
           ) : (
-            <Text style={[styles.ordemText, modoDirecao && styles.ordemTextDark]}>{index + 1}</Text>
+            <Text style={[styles.ordemText, emDestaque && styles.ordemTextDestaque]}>{index + 1}</Text>
           )}
         </View>
 
@@ -70,23 +80,19 @@ export function ParadaRotaCard({
               style={[
                 styles.paradaNome,
                 isEscola && styles.paradaNomeEscola,
-                modoDirecao && styles.paradaNomeDark,
-                modoDirecao && isEscola && styles.paradaNomeEscolaDark,
+                emDestaque && styles.paradaNomeDestaque,
               ]}
               numberOfLines={1}
             >
               {parada.nome}
             </Text>
-            {ehProxima ? (
-              <View style={[styles.proximaBadge, modoDirecao && styles.proximaBadgeDark]}>
-                <Text style={styles.proximaBadgeTexto}>Próxima</Text>
+            {ehProxima && !emDestaque ? (
+              <View style={styles.proximaBadge}>
+                <Text style={styles.proximaBadgeTexto}>{t('paradaCard.proxima')}</Text>
               </View>
             ) : null}
           </View>
-          <Text
-            style={[styles.paradaMeta, modoDirecao && styles.paradaMetaDark]}
-            numberOfLines={1}
-          >
+          <Text style={[styles.paradaMeta, emDestaque && styles.paradaMetaDestaque]} numberOfLines={1}>
             {isEscola ? parada.endereco || parada.cidade : parada.endereco || parada.escola}
           </Text>
         </View>
@@ -94,27 +100,23 @@ export function ParadaRotaCard({
         <View style={styles.atalhos}>
           {!isEscola ? (
             <TouchableOpacity
-              style={[styles.atalhoBtn, styles.atalhoWhatsapp, modoDirecao && styles.atalhoBtnDark]}
+              style={[styles.atalhoBtn, emDestaque && styles.atalhoBtnDestaque, styles.atalhoWhatsapp]}
               onPress={() => onAvisarChegando(parada)}
               accessibilityRole="button"
-              accessibilityLabel={`Avisar chegando em 5 minutos para ${parada.nome}`}
+              accessibilityLabel={t('paradaCard.avisarChegando', { nome: parada.nome })}
               hitSlop={4}
             >
-              <Ionicons name="logo-whatsapp" size={modoDirecao ? 18 : 15} color={colors.white} />
+              <Ionicons name="logo-whatsapp" size={emDestaque ? 18 : 15} color={colors.white} />
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
-            style={[styles.atalhoBtn, modoDirecao ? styles.atalhoNavDark : styles.atalhoNav]}
+            style={[styles.atalhoBtn, emDestaque && styles.atalhoBtnDestaque, styles.atalhoNav]}
             onPress={() => onNavegar(parada)}
             accessibilityRole="button"
-            accessibilityLabel={`Abrir navegação para ${parada.nome}`}
+            accessibilityLabel={t('paradaCard.abrirNavegacao', { nome: parada.nome })}
             hitSlop={4}
           >
-            <Ionicons
-              name="navigate"
-              size={modoDirecao ? 18 : 15}
-              color={modoDirecao ? colors.drivingPrimary : colors.primary}
-            />
+            <Ionicons name="navigate" size={emDestaque ? 18 : 15} color={colors.primary} />
           </TouchableOpacity>
         </View>
       </View>
@@ -124,23 +126,13 @@ export function ParadaRotaCard({
           {STATUS_PRESENCA.map((status) => {
             const info = STATUS_PRESENCA_INFO[status];
             const ativo = statusAtual === status;
-            const corAtiva = modoDirecao
-              ? status === 'PRESENTE'
-                ? colors.drivingSuccess
-                : status === 'ENTREGUE'
-                  ? colors.drivingInfo
-                  : colors.drivingError
-              : info.cor;
             return (
               <TouchableOpacity
                 key={status}
                 style={[
                   styles.statusBtn,
-                  modoDirecao && styles.statusBtnDark,
-                  ativo &&
-                    (modoDirecao
-                      ? { backgroundColor: corAtiva, borderColor: corAtiva }
-                      : { backgroundColor: info.fundo, borderColor: info.cor }),
+                  emDestaque && styles.statusBtnDestaque,
+                  ativo && { backgroundColor: info.fundo, borderColor: info.cor },
                 ]}
                 onPress={() => !ativo && onMarcarPresenca(parada.id, status)}
                 disabled={desabilitado}
@@ -148,16 +140,12 @@ export function ParadaRotaCard({
                 accessibilityState={{ checked: ativo, disabled: desabilitado }}
                 accessibilityLabel={`${parada.nome}: ${info.rotulo}`}
               >
-                <Ionicons
-                  name={info.icone}
-                  size={modoDirecao ? 20 : 16}
-                  color={ativo ? (modoDirecao ? colors.drivingBg : info.cor) : modoDirecao ? colors.drivingTextSecondary : colors.textMuted}
-                />
+                <Ionicons name={info.icone} size={emDestaque ? 18 : 16} color={ativo ? info.cor : colors.textMuted} />
                 <Text
                   style={[
                     styles.statusTexto,
-                    modoDirecao && styles.statusTextoDark,
-                    ativo && { color: modoDirecao ? colors.drivingBg : info.cor },
+                    emDestaque && styles.statusTextoDestaque,
+                    ativo && { color: info.cor },
                   ]}
                 >
                   {info.rotulo}
@@ -195,7 +183,7 @@ export function ParadaRotaCard({
       renderRightActions={() => (
         <View style={[styles.swipeAction, styles.swipeActionRight, { backgroundColor: colors.error }]}>
           <Ionicons name="close-circle" size={22} color={colors.white} />
-          <Text style={styles.swipeText}>Ausente</Text>
+          <Text style={styles.swipeText}>{t('comum:presenca.AUSENTE')}</Text>
         </View>
       )}
       onSwipeableOpen={(direction) => {
@@ -221,39 +209,50 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 10,
   },
-  paradaDark: {
-    backgroundColor: colors.drivingCard,
-    borderColor: colors.drivingBorder,
-    borderRadius: 16,
-    padding: 16,
-    gap: 12,
-  },
   paradaEscola: { backgroundColor: colors.successSoft },
-  paradaEscolaDark: { backgroundColor: colors.drivingCardAlt, borderColor: colors.drivingSuccess },
   paradaProxima: { borderColor: colors.primary, borderWidth: 1.5 },
-  paradaProximaDark: { borderColor: colors.drivingPrimary, borderWidth: 2 },
+  paradaDestaque: {
+    borderColor: colors.primary,
+    borderWidth: 2,
+    borderRadius: 18,
+    padding: 14,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  destaquePill: {
+    flexDirection: 'row',
+    alignSelf: 'flex-start',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  destaqueTexto: { fontSize: 11, fontWeight: '800', color: colors.primaryDark, textTransform: 'uppercase' },
   paradaTopo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   ordem: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  ordemDark: { width: 40, height: 40, borderRadius: 20 },
+  ordemDestaque: { width: 38, height: 38, borderRadius: 19 },
   ordemAluno: { backgroundColor: colors.primary },
   ordemEscola: { backgroundColor: colors.success },
   ordemText: { color: colors.white, fontWeight: '700', fontSize: 13 },
-  ordemTextDark: { fontSize: 16 },
+  ordemTextDestaque: { fontSize: 15 },
   paradaInfo: { flex: 1 },
   nomeLinha: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   paradaNome: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: colors.text },
-  paradaNomeDark: { fontSize: 18, color: colors.drivingText },
   paradaNomeEscola: { color: colors.success },
-  paradaNomeEscolaDark: { color: colors.drivingSuccess },
+  paradaNomeDestaque: { fontSize: 17, fontWeight: '800' },
   paradaMeta: { marginTop: 2, fontSize: 12, color: colors.textMuted },
-  paradaMetaDark: { marginTop: 3, fontSize: 14, color: colors.drivingTextSecondary },
+  paradaMetaDestaque: { fontSize: 13, color: colors.textSecondary },
   proximaBadge: {
     backgroundColor: colors.primarySoft,
     borderRadius: 999,
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
-  proximaBadgeDark: { backgroundColor: colors.drivingPrimary },
   proximaBadgeTexto: { fontSize: 10, fontWeight: '700', color: colors.primaryDark },
   atalhos: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   atalhoBtn: {
@@ -263,20 +262,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  atalhoBtnDark: { width: 42, height: 42, borderRadius: 21 },
+  atalhoBtnDestaque: { width: 42, height: 42, borderRadius: 21 },
   atalhoWhatsapp: { backgroundColor: colors.whatsapp },
   atalhoNav: {
     backgroundColor: colors.primarySoft,
     borderWidth: 1,
     borderColor: colors.primaryBorder,
-  },
-  atalhoNavDark: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.drivingCardAlt,
-    borderWidth: 1,
-    borderColor: colors.drivingPrimary,
   },
   statusLinha: { flexDirection: 'row', gap: 6 },
   statusBtn: {
@@ -291,15 +282,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.backgroundAlt,
   },
-  statusBtnDark: {
-    minHeight: 50,
-    borderRadius: 12,
-    borderColor: colors.drivingBorder,
-    backgroundColor: colors.drivingCardAlt,
-    gap: 6,
-  },
+  statusBtnDestaque: { minHeight: 44, borderRadius: 12 },
   statusTexto: { fontSize: 12, fontWeight: '700', color: colors.textMuted },
-  statusTextoDark: { fontSize: 14, color: colors.drivingTextSecondary },
+  statusTextoDestaque: { fontSize: 13 },
   swipeAction: {
     justifyContent: 'center',
     alignItems: 'center',

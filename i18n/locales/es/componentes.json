@@ -1,0 +1,101 @@
+{
+  "documentoLegal": {
+    "termos": {
+      "titulo": "Términos de Uso",
+      "atualizacao": "Última actualización: noviembre de 2026",
+      "secoes": [
+        {
+          "titulo": "1. Sobre SafeWay",
+          "texto": "SafeWay es una plataforma de apoyo a la gestión diaria del transporte escolar, destinada a conductores para el control de alumnos, escuelas, itinerarios, pase de lista y flujo financiero."
+        },
+        {
+          "titulo": "2. Cuenta y responsabilidad",
+          "texto": "Al crear tu cuenta, declaras que proporcionas datos verdaderos de identificación y del vehículo utilizado en el transporte. El resguardo de la contraseña y el uso correcto de la información registrada son responsabilidad exclusiva del conductor."
+        },
+        {
+          "titulo": "3. Rutas, mapa y asistente de voz",
+          "texto": "Las sugerencias de orden de ruta, las estimaciones de distancia/tiempo y las respuestas del asistente de voz son herramientas auxiliares y no sustituyen la atención del conductor ni las leyes de tránsito. Los mensajes preparados para los responsables son solo borradores: el envío final siempre depende de tu confirmación en WhatsApp."
+        },
+        {
+          "titulo": "4. Uso adecuado",
+          "texto": "Está prohibido utilizar la aplicación con fines ilícitos, compartir credenciales de acceso o ingresar datos sin autorización de los responsables de los alumnos transportados."
+        }
+      ]
+    },
+    "privacidade": {
+      "titulo": "Política de Privacidad",
+      "atualizacao": "De conformidad con la LGPD (Ley brasileña n.º 13.709/2018)",
+      "secoes": [
+        {
+          "titulo": "1. Datos tratados",
+          "texto": "La aplicación trata datos de registro del conductor y del vehículo, foto de perfil opcional, datos de escuelas, alumnos, responsables, direcciones, registros de asistencia y movimientos financieros (mensualidades y gastos)."
+        },
+        {
+          "titulo": "2. Aislamiento y datos de menores",
+          "texto": "Todos los registros de alumnos, rutas y pases de lista quedan restringidos al transporte del conductor autenticado, evitando el acceso cruzado entre cuentas diferentes."
+        },
+        {
+          "titulo": "3. Ubicación, cámara y micrófono",
+          "texto": "La ubicación se usa solo mientras la app está en uso para mostrar el trayecto en el mapa, calcular rutas y ayudar al asistente con avisos de retraso o búsqueda de gasolineras. La cámara/galería se usa solo cuando eliges cambiar tu foto de perfil, y el micrófono solo cuando activas el asistente."
+        },
+        {
+          "titulo": "4. Sesión y seguridad",
+          "texto": "La autenticación utiliza un token JWT guardado solo en la memoria del dispositivo durante el uso: al cerrar la aplicación, es necesario iniciar sesión de nuevo. Puedes actualizar tus datos o eliminar tu foto de perfil en cualquier momento en la pestaña Perfil."
+        }
+      ]
+    }
+  },
+  "estadoCarregamento": {
+    "erroPadrao": "No fue posible cargar los datos."
+  },
+  "rodapePaginacao": {
+    "carregandoMais": "Cargando más...",
+    "carregarMais": "Cargar más",
+    "contagem": "({{carregados}} de {{total}})"
+  },
+  "input": {
+    "ocultarSenha": "Ocultar contraseña",
+    "mostrarSenha": "Mostrar contraseña"
+  },
+  "select": {
+    "placeholder": "Selecciona"
+  },
+  "validacao": {
+    "senhaObrigatoria": "La contraseña es obligatoria",
+    "senhaMinimo": "Mínimo {{min}} caracteres",
+    "senhaMaiuscula": "Una letra mayúscula",
+    "senhaMinuscula": "Una letra minúscula",
+    "senhaEspecial": "Al menos un carácter especial (#@$%&*!?^)",
+    "senhaValida": "Contraseña válida",
+    "senhaFaltando": "Falta: {{itens}}",
+    "placaObrigatoria": "La placa es obligatoria",
+    "placaAntiga": "Placa válida (formato antiguo)",
+    "placaMercosul": "Placa válida (formato Mercosur)"
+  },
+  "api": {
+    "enderecoNaoLocalizado": "No fue posible ubicar la dirección en el mapa. Revisa calle, número, barrio, ciudad y código postal.",
+    "credenciaisInvalidas": "Correo o contraseña inválidos.",
+    "naoEncontrado": "Registro no encontrado.",
+    "conflito": "Correo o placa ya registrados.",
+    "erroServidor": "Error en el servidor. Inténtalo de nuevo en unos instantes.",
+    "erroStatus": "La API respondió con el error {{status}}.",
+    "semUrl": "Configura CORE_API_URL/FINANCIAL_API_URL (o API_HOST para red local) en el .env y reinicia Expo.",
+    "tempoLimite": "Se superó el tiempo límite de 15 segundos. Inténtalo de nuevo.",
+    "semConexao": "No fue posible conectar con el servidor en {{url}}. Verifica que el back-end esté activo y que la conexión esté disponible.",
+    "financeiraRecusou": "La API financiera rechazó el inicio de sesión. Debe usar el mismo par de claves RSA que la API core.",
+    "sessaoExpirada": "Tu sesión expiró. Inicia sesión de nuevo."
+  },
+  "usuario": {
+    "fotoIndisponivel": "La foto seleccionada ya no está disponible. Selecciona la imagen de nuevo."
+  },
+  "rotas": {
+    "chaveAusente": "GOOGLE_MAPS_API_KEY no configurada",
+    "poucosPontos": "Se necesitan al menos 2 puntos",
+    "muitasParadas": "La Routes API acepta como máximo {{max}} paradas intermedias",
+    "erroStatus": "La Routes API respondió {{status}}",
+    "semRota": "No se encontró ninguna ruta"
+  },
+  "notificacoes": {
+    "canal": "Avisos de SafeWay"
+  }
+}

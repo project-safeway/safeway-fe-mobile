@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
+import { t } from '../i18n/traduzir';
 import * as apiFinanceiro from '../services/financeiro';
 import { listarAlunos } from '../services/alunos';
 import { selecionarResponsavelCobranca } from '../utils/cobranca';
@@ -15,7 +16,7 @@ async function tentar(acao) {
     await acao();
     return true;
   } catch (erro) {
-    Alert.alert('Não foi possível concluir', erro.message);
+    Alert.alert(t('financeiro:contexto.erroAcao'), erro.message);
     return false;
   }
 }
@@ -138,7 +139,7 @@ export function FinanceiroProvider({ children }) {
       setPaginacaoMensalidades(estado);
       setMensalidades((prev) => mesclarSemDuplicatas(prev, resultado.itens));
     } catch (e) {
-      Alert.alert('Não foi possível carregar mais mensalidades', e.message);
+      Alert.alert(t('financeiro:contexto.erroMaisMensalidades'), e.message);
     } finally {
       carregandoMensalidadesRef.current = false;
       setCarregandoMaisMensalidades(false);
@@ -165,7 +166,7 @@ export function FinanceiroProvider({ children }) {
       setPaginacaoPagamentos(estado);
       setPagamentos((prev) => mesclarSemDuplicatas(prev, resultado.itens));
     } catch (e) {
-      Alert.alert('Não foi possível carregar mais despesas', e.message);
+      Alert.alert(t('financeiro:contexto.erroMaisDespesas'), e.message);
     } finally {
       carregandoPagamentosRef.current = false;
       setCarregandoMaisPagamentos(false);

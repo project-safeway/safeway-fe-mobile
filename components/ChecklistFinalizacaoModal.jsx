@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
 import { Checkbox } from './Checkbox';
 import { colors } from '../constants/colors';
@@ -36,6 +37,7 @@ export function ChecklistFinalizacaoModal({
   onConfirmarFinalizacao,
   onFechar,
 }) {
+  const { t } = useTranslation('itinerarios');
   const insets = useSafeAreaInsets();
   const leitura = useLeituraEmVoz();
   const [confirmado, setConfirmado] = useState(false);
@@ -89,12 +91,12 @@ export function ChecklistFinalizacaoModal({
             </View>
             <View style={styles.headerText}>
               <Text style={styles.title}>
-                {quantidade > 0 ? 'Atenção: aluno na van!' : 'Tudo conferido!'}
+                {quantidade > 0 ? t('checklist.tituloAlerta') : t('checklist.tituloOk')}
               </Text>
               <Text style={styles.subtitle}>
                 {quantidade > 0
-                  ? `${quantidade === 1 ? '1 aluno ainda está marcado' : `${quantidade} alunos ainda estão marcados`} como presente e não entregue.`
-                  : 'Todos os alunos embarcados já foram marcados como entregues.'}
+                  ? t('checklist.subtituloAlerta', { count: quantidade })
+                  : t('checklist.subtituloOk')}
               </Text>
             </View>
           </View>
@@ -115,10 +117,10 @@ export function ChecklistFinalizacaoModal({
                       onPress={() => onMarcarEntregue(aluno.id)}
                       disabled={enviando}
                       accessibilityRole="button"
-                      accessibilityLabel={`Marcar ${aluno.nome} como entregue`}
+                      accessibilityLabel={t('checklist.marcarEntregue', { nome: aluno.nome })}
                     >
                       <Ionicons name="checkmark-done" size={14} color={colors.info} />
-                      <Text style={styles.entregueTexto}>Entregue</Text>
+                      <Text style={styles.entregueTexto}>{t('comum:presenca.ENTREGUE')}</Text>
                     </TouchableOpacity>
                   </View>
                 ))}
@@ -131,23 +133,21 @@ export function ChecklistFinalizacaoModal({
                 disabled={enviando}
               >
                 <Checkbox checked={confirmado} onChange={setConfirmado} />
-                <Text style={styles.checkTexto}>
-                  Confirmo que verifiquei fisicamente todos os bancos da van e nenhum aluno permaneceu no veículo.
-                </Text>
+                <Text style={styles.checkTexto}>{t('checklist.confirmacao')}</Text>
               </TouchableOpacity>
             </>
           ) : null}
 
           <View style={styles.actions}>
             <Button
-              title="Voltar"
+              title={t('comum:acoes.voltar')}
               variant="outline"
               onPress={fechar}
               disabled={enviando}
               style={styles.actionBtn}
             />
             <Button
-              title={quantidade > 0 ? 'Finalizar assim' : 'Finalizar Rota'}
+              title={quantidade > 0 ? t('checklist.finalizarAssim') : t('rota.finalizarRota')}
               onPress={onConfirmarFinalizacao}
               loading={enviando}
               disabled={!podeFinalizar}

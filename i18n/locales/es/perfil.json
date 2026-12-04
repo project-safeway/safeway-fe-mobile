@@ -1,0 +1,139 @@
+{
+  "tela": {
+    "titulo": "Mi Perfil",
+    "subtituloCarregando": "Datos del conductor y del vehículo",
+    "subtitulo": "Edita tus datos, Pix, vehículo y foto de perfil",
+    "sair": "Cerrar sesión"
+  },
+  "foto": {
+    "erroCarregar": "No se pudo cargar la foto",
+    "tenteNovamente": "Intenta cargar la foto de nuevo.",
+    "muitoGrandeTitulo": "Foto demasiado grande",
+    "muitoGrandeMensagem": "Elige una imagen de hasta 5 MB.",
+    "permissaoTitulo": "Permiso necesario",
+    "permissaoGaleria": "Autoriza el acceso a la galería para cambiar la foto.",
+    "permissaoCamera": "Autoriza el acceso a la cámara para tomar la foto.",
+    "titulo": "Foto de perfil",
+    "escolhaOpcao": "Elige una opción",
+    "tirar": "Tomar foto",
+    "galeria": "Elegir de la galería",
+    "remover": "Eliminar foto",
+    "alterarA11y": "Cambiar foto de perfil",
+    "dicaAlterar": "Toca para cambiar la foto",
+    "recarregar": "Intentar cargar la foto de nuevo"
+  },
+  "campos": {
+    "nome": "Nombre completo",
+    "email": "Correo electrónico",
+    "telefone": "Teléfono",
+    "telefoneSecundario": "Teléfono secundario",
+    "chavePix": "Clave Pix (para cobros)",
+    "chavePixPlaceholder": "CPF, celular, correo o clave aleatoria",
+    "veiculo": "Modelo del vehículo",
+    "placa": "Matrícula",
+    "capacidade": "Capacidad de pasajeros",
+    "capacidadePlaceholder": "Ej.: 15"
+  },
+  "erros": {
+    "nome": "El nombre es obligatorio",
+    "email": "Correo electrónico inválido",
+    "telefone": "Teléfono inválido",
+    "chavePix": "La clave Pix debe tener como máximo 140 caracteres",
+    "veiculo": "El modelo es obligatorio",
+    "placa": "Matrícula inválida",
+    "capacidade": "Indica una capacidad entre 1 y 100"
+  },
+  "salvar": {
+    "botao": "Guardar cambios",
+    "sucessoTitulo": "Perfil actualizado",
+    "sucessoMensagem": "Tus datos se guardaron.",
+    "erroFoto": "Datos guardados, pero hubo un error con la foto",
+    "erro": "No se pudo guardar"
+  },
+  "cartaoLembretes": {
+    "a11y": "Abrir recordatorios de mantenimiento y documentos del vehículo",
+    "titulo": "Mantenimiento y Documentos",
+    "descricao": "Cambio de aceite, inspección escolar DETRAN, licencia y CNH"
+  },
+  "lembretes": {
+    "categorias": {
+      "OIL_CHANGE": "Cambio de aceite",
+      "MAINTENANCE": "Revisión / Mantenimiento",
+      "SCHOOL_INSPECTION": "Inspección escolar (DETRAN)",
+      "LICENSING": "Licencia / IPVA",
+      "DRIVER_LICENSE": "CNH / Curso escolar",
+      "INSURANCE": "Seguro de la van",
+      "OTHER": "Otro"
+    },
+    "urgencia": {
+      "porKm": "Por kilometraje",
+      "vencidoHa_one": "Vencido hace {{count}} día",
+      "vencidoHa_other": "Vencido hace {{count}} días",
+      "venceHoje": "Vence hoy",
+      "venceAmanha": "Vence mañana",
+      "venceEm": "Vence en {{dias}} días",
+      "emDias": "En {{dias}} días"
+    },
+    "resumo": {
+      "vencidos_one": "{{count}} vencido",
+      "vencidos_other": "{{count}} vencidos",
+      "proximos_one": "{{count}} vence pronto",
+      "proximos_other": "{{count}} vencen pronto",
+      "itensVencidos_one": "{{count}} elemento vencido",
+      "itensVencidos_other": "{{count}} elementos vencidos",
+      "itensProximos_one": "{{count}} elemento vence pronto",
+      "itensProximos_other": "{{count}} elementos vencen pronto"
+    },
+    "validacao": {
+      "categoria": "Selecciona la categoría",
+      "titulo": "Indica el título del recordatorio",
+      "dataOuKm": "Indica la fecha de vencimiento o el kilometraje",
+      "dataInvalida": "Fecha inválida (DD/MM/AAAA)",
+      "kmInvalida": "Kilometraje inválido",
+      "recorrencia": "Indica entre 1 y 60 meses"
+    },
+    "tela": {
+      "titulo": "Mantenimiento y Docs",
+      "subtitulo": "Cambio de aceite, inspección escolar, licencia y CNH",
+      "novo": "Nuevo",
+      "vazioTitulo": "No hay recordatorios registrados",
+      "vazioTexto": "Registra el cambio de aceite, la inspección semestral del DETRAN, la licencia y el vencimiento de la CNH.",
+      "criarPrimeiro": "Crear primer recordatorio",
+      "vencimento": "Vencimiento: {{data}}",
+      "kmAlvo": "Kilometraje objetivo: {{km}} km",
+      "recorrencia_one": "Recurrencia: cada {{count}} mes",
+      "recorrencia_other": "Recurrencia: cada {{count}} meses",
+      "ultimaRealizacao": "Última realización: {{data}}",
+      "concluir": "Completar"
+    },
+    "concluir": {
+      "titulo": "Completar recordatorio",
+      "comRecorrencia_one": "¿Marcar \"{{titulo}}\" como completado? El próximo vencimiento se reprogramará automáticamente dentro de {{count}} mes.",
+      "comRecorrencia_other": "¿Marcar \"{{titulo}}\" como completado? El próximo vencimiento se reprogramará automáticamente dentro de {{count}} meses.",
+      "semRecorrencia": "¿Marcar \"{{titulo}}\" como completado hoy?",
+      "botao": "Completar",
+      "erro": "No se pudo completar"
+    },
+    "excluir": {
+      "titulo": "Eliminar recordatorio",
+      "mensagem": "¿Quieres eliminar \"{{titulo}}\"?",
+      "erro": "No se pudo eliminar"
+    },
+    "erroSalvar": "No se pudo guardar",
+    "form": {
+      "tituloEditar": "Editar recordatorio",
+      "tituloNovo": "Nuevo recordatorio del vehículo",
+      "categoria": "Categoría *",
+      "titulo": "Título *",
+      "tituloPlaceholder": "Ej.: Inspección semestral DETRAN",
+      "vencimento": "Vencimiento",
+      "vencimentoPlaceholder": "DD/MM/AAAA",
+      "km": "Kilometraje (km)",
+      "kmPlaceholder": "Ej.: 120000",
+      "recorrencia": "Recurrencia en meses (opcional)",
+      "recorrenciaPlaceholder": "Ej.: 6 (se reprograma al completar)",
+      "observacoes": "Observaciones (opcional)",
+      "observacoesPlaceholder": "Ej.: Taller, documentos necesarios..."
+    }
+  }
+}

@@ -1,9 +1,12 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../constants/colors';
 
 export function BackHeader({ title, subtitle, onBack, right, showBack = true }) {
+  const { t } = useTranslation('componentes');
+
   return (
     <View style={styles.wrap}>
       {(showBack || right) && (
@@ -12,7 +15,7 @@ export function BackHeader({ title, subtitle, onBack, right, showBack = true }) 
             <TouchableOpacity
               style={styles.back}
               onPress={onBack || (() => router.back())}
-              accessibilityLabel="Voltar"
+              accessibilityLabel={t('comum:acoes.voltar')}
             >
               <Ionicons name="arrow-back" size={20} color={colors.text} />
             </TouchableOpacity>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BackHeader } from '../components/BackHeader';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -12,6 +13,7 @@ import { redefinirSenha, solicitarRecuperacaoSenha } from '../services/auth';
 import { isValidEmail, validatePassword } from '../utils/validators';
 
 export default function ForgotPasswordScreen() {
+  const { t } = useTranslation('auth');
   const [etapa, setEtapa] = useState('solicitar');
   const [email, setEmail] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -22,7 +24,7 @@ export default function ForgotPasswordScreen() {
 
   const solicitarCodigo = async () => {
     if (!isValidEmail(email)) {
-      setErrors({ email: 'Informe um e-mail válido' });
+      setErrors({ email: t('recuperarSenha.emailValido') });
       return;
     }
     setErrors({});
@@ -31,7 +33,7 @@ export default function ForgotPasswordScreen() {
       await solicitarRecuperacaoSenha(email.trim());
       setEtapa('redefinir');
     } catch (erro) {
-      Alert.alert('Não foi possível solicitar', erro.message);
+      Alert.alert(t('recuperarSenha.erroSolicitar'), erro.message);
     } finally {
       setLoading(false);
     }
@@ -39,7 +41,7 @@ export default function ForgotPasswordScreen() {
 
   const irParaCodigo = () => {
     if (!isValidEmail(email)) {
-      setErrors({ email: 'Informe o e-mail da conta primeiro' });
+      setErrors({ email: t('recuperarSenha.emailPrimeiro') });
       return;
     }
     setErrors({});
@@ -49,8 +51,8 @@ export default function ForgotPasswordScreen() {
   const confirmarRedefinicao = async () => {
     const next = {};
     const codigoLimpo = codigo.replace(/\D/g, '');
-    if (!isValidEmail(email)) next.email = 'E-mail inválido';
-    if (codigoLimpo.length !== 6) next.codigo = 'Informe o código de 6 dígitos';
+    if (!isValidEmail(email)) next.email = t('comum:validacao.INVALID_EMAIL');
+    if (codigoLimpo.length !== 6) next.codigo = t('recuperarSenha.codigoInvalido');
 
     const validacaoSenha = validatePassword(novaSenha, {
       minLength: 6,
@@ -59,7 +61,7 @@ export default function ForgotPasswordScreen() {
       requireLowercase: true,
     });
     if (!validacaoSenha.isValid) next.novaSenha = validacaoSenha.message;
-    if (confirmacao !== novaSenha) next.confirmacao = 'As senhas não coincidem';
+    if (confirmacao !== novaSenha) next.confirmacao = t('recuperarSenha.senhasDiferentes');
 
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -71,11 +73,11 @@ export default function ForgotPasswordScreen() {
         code: codigoLimpo,
         newPassword: novaSenha,
       });
-      Alert.alert('Senha redefinida', 'Sua senha foi atualizada! Entre com a nova senha.', [
-        { text: 'Ir para o login', onPress: () => router.replace('/login') },
+      Alert.alert(t('recuperarSenha.sucessoTitulo'), t('recuperarSenha.sucessoMensagem'), [
+        { text: t('irParaLogin'), onPress: () => router.replace('/login') },
       ]);
     } catch (erro) {
-      Alert.alert('Não foi possível redefinir', erro.message);
+      Alert.alert(t('recuperarSenha.erroRedefinir'), erro.message);
     } finally {
       setLoading(false);
     }
@@ -84,19 +86,19 @@ export default function ForgotPasswordScreen() {
   return (
     <KeyboardScreen edges={['top', 'bottom']}>
       <BackHeader
-        title="Recuperar Senha"
+        title={t('recuperarSenha.titulo')}
         subtitle={
           etapa === 'solicitar'
-            ? 'Informe seu e-mail para gerar um código de recuperação'
-            : 'Digite o código de 6 dígitos e defina sua nova senha'
+            ? t('recuperarSenha.subtituloSolicitar')
+            : t('recuperarSenha.subtituloRedefinir')
         }
       />
 
       {etapa === 'solicitar' ? (
         <>
           <Input
-            label="E-mail da conta"
-            placeholder="seuemail@exemplo.com.br"
+            label={t('recuperarSenha.emailConta')}
+            placeholder={t('campos.emailPlaceholder')}
             value={email}
             onChangeText={setEmail}
             leftIcon="mail-outline"
@@ -107,14 +109,14 @@ export default function ForgotPasswordScreen() {
           />
 
           <Button
-            title="Enviar código"
+            title={t('recuperarSenha.enviarCodigo')}
             onPress={solicitarCodigo}
             loading={loading}
             style={styles.submit}
           />
 
           <TouchableOpacity style={styles.linkBtn} onPress={irParaCodigo}>
-            <Text style={styles.linkText}>Já tenho um código de recuperação</Text>
+            <Text style={styles.linkText}>{t('recuperarSenha.jaTenhoCodigo')}</Text>
           </TouchableOpacity>
         </>
       ) : (
@@ -123,21 +125,23 @@ export default function ForgotPasswordScreen() {
             <Ionicons name="mail-open-outline" size={18} color={colors.primaryDark} />
             <View style={styles.infoTextWrap}>
               <Text style={styles.infoText}>
-                Código válido por 15 minutos para <Text style={styles.infoBold}>{email.trim()}</Text>.
+                {t('recuperarSenha.codigoValidoAntes')}{' '}
+                <Text style={styles.infoBold}>{email.trim()}</Text>
+                {t('recuperarSenha.codigoValidoDepois')}
               </Text>
               <View style={styles.infoActions}>
                 <TouchableOpacity onPress={() => setEtapa('solicitar')} hitSlop={6}>
-                  <Text style={styles.infoAction}>Alterar e-mail</Text>
+                  <Text style={styles.infoAction}>{t('recuperarSenha.alterarEmail')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={solicitarCodigo} disabled={loading} hitSlop={6}>
-                  <Text style={styles.infoAction}>Reenviar código</Text>
+                  <Text style={styles.infoAction}>{t('recuperarSenha.reenviarCodigo')}</Text>
                 </TouchableOpacity>
               </View>
             </View>
           </Card>
 
           <Input
-            label="Código de 6 dígitos"
+            label={t('recuperarSenha.codigo')}
             placeholder="000000"
             value={codigo}
             onChangeText={(v) => setCodigo(v.replace(/\D/g, '').slice(0, 6))}
@@ -148,8 +152,8 @@ export default function ForgotPasswordScreen() {
           />
 
           <Input
-            label="Nova senha"
-            placeholder="Mínimo 6 caracteres"
+            label={t('recuperarSenha.novaSenha')}
+            placeholder={t('recuperarSenha.novaSenhaPlaceholder')}
             value={novaSenha}
             onChangeText={setNovaSenha}
             leftIcon="lock-closed-outline"
@@ -158,8 +162,8 @@ export default function ForgotPasswordScreen() {
           />
 
           <Input
-            label="Confirmar nova senha"
-            placeholder="Repita a nova senha"
+            label={t('recuperarSenha.confirmarSenha')}
+            placeholder={t('recuperarSenha.confirmarSenhaPlaceholder')}
             value={confirmacao}
             onChangeText={setConfirmacao}
             leftIcon="lock-closed-outline"
@@ -168,7 +172,7 @@ export default function ForgotPasswordScreen() {
           />
 
           <Button
-            title="Redefinir senha"
+            title={t('recuperarSenha.redefinir')}
             onPress={confirmarRedefinicao}
             loading={loading}
             style={styles.submit}

@@ -13,11 +13,13 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BotaoAnimado, EntradaSuave, OndasVoz, PontoPulsante } from '../../components/Animacoes';
 import { Card } from '../../components/Card';
 import { colors } from '../../constants/colors';
 import { contarPresencas, useChamada } from '../../contexts/ChamadaContext';
 import { useCarregar } from '../../hooks/useCarregar';
+import { localeAtual } from '../../i18n/traduzir';
 import { listarAlunos } from '../../services/alunos';
 import { listarMensalidades } from '../../services/financeiro';
 import { listarItinerarios } from '../../services/itinerarios';
@@ -30,7 +32,7 @@ import { formatCurrency, horaCurta } from '../../utils/formatters';
 import { resumirLembretesUrgentes } from '../../utils/lembretes';
 
 function dataHojeFormatada() {
-  const texto = new Date().toLocaleDateString('pt-BR', {
+  const texto = new Date().toLocaleDateString(localeAtual(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -55,6 +57,7 @@ function selecionarProximaRota(itinerarios = []) {
 }
 
 export default function HomeScreen() {
+  const { t, i18n } = useTranslation('inicio');
   const insets = useSafeAreaInsets();
   const { dados: usuario } = useCarregar(buscarUsuario);
   const { chamada } = useChamada();
@@ -72,7 +75,7 @@ export default function HomeScreen() {
     [chamada]
   );
   const proximaRota = useMemo(() => selecionarProximaRota(itinerarios), [itinerarios]);
-  const dataHoje = useMemo(() => dataHojeFormatada(), []);
+  const dataHoje = useMemo(() => dataHojeFormatada(), [i18n.language]);
 
   useFocusEffect(
     useCallback(() => {
@@ -126,7 +129,7 @@ export default function HomeScreen() {
     router.push({
       pathname: '/(app)/financeiro/mensalidades',
       params: { ...filtro, ts: String(Date.now()) },
-    });
+    }, { withAnchor: true });
   };
 
   useEffect(() => {
@@ -144,7 +147,7 @@ export default function HomeScreen() {
           setFotoUri(foto.uri);
         })
         .catch((erro) => {
-          if (ativo) Alert.alert('Não foi possível carregar a foto', erro.message);
+          if (ativo) Alert.alert(t('foto.erroTitulo'), erro.message);
         });
     }
     return () => {
@@ -161,36 +164,39 @@ export default function HomeScreen() {
   const atalhosRapidos = [
     {
       key: 'convites',
-      title: 'Convites',
-      subtitle: convitesPendentes > 0 ? `${convitesPendentes} pendente(s)` : 'Aprovar pais',
+      title: t('atalhos.convites'),
+      subtitle:
+        convitesPendentes > 0
+          ? t('atalhos.convitesPendentes', { quantidade: convitesPendentes })
+          : t('atalhos.aprovarPais'),
       icon: 'mail-open-outline',
       badge: convitesPendentes > 0 ? convitesPendentes : null,
-      onPress: () => router.push('/(app)/alunos/convites'),
+      onPress: () => router.push('/(app)/alunos/convites', { withAnchor: true }),
     },
     {
       key: 'lucratividade',
-      title: 'Lucratividade',
-      subtitle: 'Margem por rota',
+      title: t('atalhos.lucratividade'),
+      subtitle: t('atalhos.margemPorRota'),
       icon: 'analytics-outline',
-      onPress: () => router.push('/(app)/financeiro/lucratividade'),
+      onPress: () => router.push('/(app)/financeiro/lucratividade', { withAnchor: true }),
     },
     {
       key: 'postos',
-      title: 'Assistente IA',
-      subtitle: 'Voz e postos',
+      title: t('atalhos.assistente'),
+      subtitle: t('atalhos.vozEPostos'),
       icon: 'sparkles-outline',
       onPress: () => router.push('/(app)/assistente'),
     },
     {
       key: 'lembretes',
-      title: 'Lembretes',
+      title: t('atalhos.lembretes'),
       subtitle:
         alertasVeiculo?.totalUrgentes > 0
-          ? `${alertasVeiculo.totalUrgentes} urgente(s)`
-          : 'Veículo e CNH',
+          ? t('atalhos.lembretesUrgentes', { quantidade: alertasVeiculo.totalUrgentes })
+          : t('atalhos.veiculoECnh'),
       icon: 'build-outline',
       badge: alertasVeiculo?.totalUrgentes > 0 ? alertasVeiculo.totalUrgentes : null,
-      onPress: () => router.push('/(app)/perfil/lembretes'),
+      onPress: () => router.push('/(app)/perfil/lembretes', { withAnchor: true }),
     },
   ];
 
@@ -203,7 +209,9 @@ export default function HomeScreen() {
               <Ionicons name="bus" size={13} color={colors.primary} />
               <Text style={styles.eyebrow}>SAFEWAY</Text>
             </View>
-            <Text style={styles.greeting}>{primeiroNome ? `Olá, ${primeiroNome}` : 'Olá!'}</Text>
+            <Text style={styles.greeting}>
+              {primeiroNome ? t('cabecalho.saudacao', { nome: primeiroNome }) : t('cabecalho.saudacaoSemNome')}
+            </Text>
             <Text style={styles.subtitle}>{dataHoje}</Text>
           </View>
 
@@ -212,7 +220,7 @@ export default function HomeScreen() {
               style={styles.bellBtn}
               onPress={() => setNotificacoesVisiveis(true)}
               accessibilityRole="button"
-              accessibilityLabel="Abrir central de notificações"
+              accessibilityLabel={t('cabecalho.notificacoesA11y')}
             >
               <Ionicons name="notifications-outline" size={20} color={colors.text} />
               {temNotificacao ? <View style={styles.bellDot} /> : null}
@@ -222,7 +230,7 @@ export default function HomeScreen() {
               style={styles.avatarBtn}
               onPress={() => router.push('/(app)/perfil')}
               accessibilityRole="button"
-              accessibilityLabel="Abrir perfil do motorista"
+              accessibilityLabel={t('cabecalho.perfilA11y')}
             >
               <View style={styles.avatarRing}>
                 <View style={styles.avatar}>
@@ -233,10 +241,7 @@ export default function HomeScreen() {
                       onError={(evento) => {
                         console.warn('[home] Falha ao carregar foto:', evento.nativeEvent.error);
                         setFotoUri(null);
-                        Alert.alert(
-                          'Não foi possível carregar a foto',
-                          'Abra o perfil para tentar novamente.'
-                        );
+                        Alert.alert(t('foto.erroTitulo'), t('foto.erroDica'));
                       }}
                     />
                   ) : (
@@ -254,10 +259,12 @@ export default function HomeScreen() {
               <View style={styles.heroTopRow}>
                 <View style={styles.heroPill}>
                   <PontoPulsante cor={colors.drivingSuccess} tamanho={7} />
-                  <Text style={styles.heroPillText}>ROTA ATIVA • AO VIVO</Text>
+                  <Text style={styles.heroPillText}>{t('heroi.rotaAtiva')}</Text>
                 </View>
                 <Text style={styles.heroTime}>
-                  {contagemAtiva ? `${contagemAtiva.aBordo}/${contagemAtiva.total} na van` : 'Em andamento'}
+                  {contagemAtiva
+                    ? t('heroi.naVan', { aBordo: contagemAtiva.aBordo, total: contagemAtiva.total })
+                    : t('heroi.emAndamento')}
                 </Text>
               </View>
               <Text style={styles.heroTitle} numberOfLines={2}>
@@ -267,8 +274,11 @@ export default function HomeScreen() {
                 <Ionicons name="people" size={14} color={colors.primarySoft} />
                 <Text style={styles.heroMetaText}>
                   {contagemAtiva
-                    ? `${contagemAtiva.entregues} entregues • ${contagemAtiva.ausentes} ausentes`
-                    : 'Chamada aberta'}
+                    ? t('heroi.entreguesAusentes', {
+                        entregues: contagemAtiva.entregues,
+                        ausentes: contagemAtiva.ausentes,
+                      })
+                    : t('heroi.chamadaAberta')}
                 </Text>
               </View>
               <BotaoAnimado
@@ -277,10 +287,10 @@ export default function HomeScreen() {
                   router.push({ pathname: '/(app)/itinerarios/rota/[id]', params: { id: chamada.itinerarioId } })
                 }
                 accessibilityRole="button"
-                accessibilityLabel={`Continuar rota ${chamada.nomeItinerario}`}
+                accessibilityLabel={t('heroi.continuarA11y', { nome: chamada.nomeItinerario })}
               >
                 <Ionicons name="navigate" size={17} color={colors.primaryDark} />
-                <Text style={styles.heroCtaText}>Continuar Rota Agora</Text>
+                <Text style={styles.heroCtaText}>{t('heroi.continuar')}</Text>
               </BotaoAnimado>
             </View>
           ) : proximaRota ? (
@@ -288,7 +298,9 @@ export default function HomeScreen() {
               <View style={styles.heroTopRow}>
                 <View style={styles.heroPill}>
                   <Text style={styles.heroPillText}>
-                    PRÓXIMA ROTA • {(TIPO_VIAGEM_LABELS[proximaRota.routeType] ?? 'ROTA').toUpperCase()}
+                    {t('heroi.proximaRota', {
+                      tipo: (TIPO_VIAGEM_LABELS[proximaRota.routeType] ?? t('heroi.rotaPadrao')).toUpperCase(),
+                    })}
                   </Text>
                 </View>
                 <Text style={styles.heroTime}>
@@ -301,40 +313,36 @@ export default function HomeScreen() {
               <View style={styles.heroMetaRow}>
                 <Ionicons name="map" size={14} color={colors.primarySoft} />
                 <Text style={styles.heroMetaText}>
-                  {itinerarios.length === 1
-                    ? '1 itinerário ativo configurado'
-                    : `${itinerarios.length} itinerários disponíveis hoje`}
+                  {t('heroi.itinerarios', { count: itinerarios.length })}
                 </Text>
               </View>
               <BotaoAnimado
                 contentStyle={styles.heroCta}
                 onPress={() => router.push(`/(app)/itinerarios/rota/${proximaRota.id}`)}
                 accessibilityRole="button"
-                accessibilityLabel={`Iniciar rota ${proximaRota.name}`}
+                accessibilityLabel={t('heroi.iniciarA11y', { nome: proximaRota.name })}
               >
                 <Ionicons name="navigate" size={17} color={colors.primaryDark} />
-                <Text style={styles.heroCtaText}>Iniciar Rota Agora</Text>
+                <Text style={styles.heroCtaText}>{t('heroi.iniciar')}</Text>
               </BotaoAnimado>
             </View>
           ) : (
             <View style={styles.heroCard}>
               <View style={styles.heroTopRow}>
                 <View style={styles.heroPill}>
-                  <Text style={styles.heroPillText}>PRONTO PARA COMEÇAR</Text>
+                  <Text style={styles.heroPillText}>{t('heroi.prontoParaComecar')}</Text>
                 </View>
               </View>
-              <Text style={styles.heroTitle}>Configure seu primeiro itinerário</Text>
-              <Text style={styles.heroMetaText}>
-                Organize escolas, paradas e faça a chamada ao vivo pelo app ou por voz.
-              </Text>
+              <Text style={styles.heroTitle}>{t('heroi.configureTitulo')}</Text>
+              <Text style={styles.heroMetaText}>{t('heroi.configureDescricao')}</Text>
               <BotaoAnimado
                 contentStyle={styles.heroCta}
-                onPress={() => router.push('/(app)/itinerarios/cadastrar')}
+                onPress={() => router.push('/(app)/itinerarios/cadastrar', { withAnchor: true })}
                 accessibilityRole="button"
-                accessibilityLabel="Cadastrar primeiro itinerário"
+                accessibilityLabel={t('heroi.cadastrarA11y')}
               >
                 <Ionicons name="add-circle" size={18} color={colors.primaryDark} />
-                <Text style={styles.heroCtaText}>Cadastrar Itinerário</Text>
+                <Text style={styles.heroCtaText}>{t('heroi.cadastrar')}</Text>
               </BotaoAnimado>
             </View>
           )}
@@ -346,17 +354,15 @@ export default function HomeScreen() {
               router.push({ pathname: '/(app)/assistente', params: { briefing: String(Date.now()) } })
             }
             accessibilityRole="button"
-            accessibilityLabel="Ouvir briefing matinal por voz"
+            accessibilityLabel={t('briefing.a11y')}
           >
             <Card style={styles.briefingCard}>
               <View style={styles.briefingIcon}>
                 <Ionicons name="sunny" size={21} color={colors.white} />
               </View>
               <View style={styles.cardText}>
-                <Text style={styles.briefingTitle}>Briefing do dia por voz</Text>
-                <Text style={styles.briefingDesc}>
-                  Ouça rota, mensalidades de hoje e gasolina mais barata
-                </Text>
+                <Text style={styles.briefingTitle}>{t('briefing.titulo')}</Text>
+                <Text style={styles.briefingDesc}>{t('briefing.descricao')}</Text>
               </View>
               <OndasVoz ativo suave cor={colors.primaryDark} />
             </Card>
@@ -370,7 +376,7 @@ export default function HomeScreen() {
             activeOpacity={0.85}
             onPress={() => router.push('/(app)/alunos')}
           >
-            <Text style={styles.summaryLabel}>{chamada ? 'NA VAN' : 'ALUNOS'}</Text>
+            <Text style={styles.summaryLabel}>{chamada ? t('resumo.naVan') : t('resumo.alunos')}</Text>
             <Text style={styles.summaryValue} numberOfLines={1} adjustsFontSizeToFit>
               {chamada && contagemAtiva
                 ? `${contagemAtiva.aBordo}/${contagemAtiva.total}`
@@ -379,7 +385,7 @@ export default function HomeScreen() {
                   : '—'}
             </Text>
             <Text style={[styles.summaryHint, { color: colors.successAlt }]} numberOfLines={1}>
-              {chamada ? 'Em rota' : 'Cadastrados'}
+              {chamada ? t('resumo.emRota') : t('resumo.cadastrados')}
             </Text>
           </TouchableOpacity>
 
@@ -392,7 +398,7 @@ export default function HomeScreen() {
               )
             }
           >
-            <Text style={styles.summaryLabel}>EM ABERTO</Text>
+            <Text style={styles.summaryLabel}>{t('resumo.emAberto')}</Text>
             <Text style={styles.summaryValue} numberOfLines={1} adjustsFontSizeToFit>
               {alertasFinanceiros ? formatCurrency(alertasFinanceiros.valorTotal) : '—'}
             </Text>
@@ -411,27 +417,27 @@ export default function HomeScreen() {
               numberOfLines={1}
             >
               {!alertasFinanceiros
-                ? 'Carregando'
+                ? t('resumo.carregando')
                 : alertasFinanceiros.emAtraso > 0
-                  ? `${alertasFinanceiros.emAtraso} em atraso`
+                  ? t('resumo.emAtraso', { quantidade: alertasFinanceiros.emAtraso })
                   : alertasFinanceiros.vencemHoje > 0
-                    ? `${alertasFinanceiros.vencemHoje} vence hoje`
-                    : 'Tudo em dia'}
+                    ? t('resumo.venceHoje', { quantidade: alertasFinanceiros.vencemHoje })
+                    : t('resumo.tudoEmDia')}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.summaryItem}
             activeOpacity={0.85}
-            onPress={() => router.push('/(app)/perfil/lembretes')}
+            onPress={() => router.push('/(app)/perfil/lembretes', { withAnchor: true })}
           >
-            <Text style={styles.summaryLabel}>VEÍCULO</Text>
+            <Text style={styles.summaryLabel}>{t('resumo.veiculo')}</Text>
             <Text style={styles.summaryValue} numberOfLines={1} adjustsFontSizeToFit>
               {!alertasVeiculo
                 ? '—'
                 : alertasVeiculo.totalUrgentes > 0
                   ? String(alertasVeiculo.totalUrgentes)
-                  : 'OK'}
+                  : t('resumo.ok')}
             </Text>
             <Text
               style={[
@@ -448,10 +454,10 @@ export default function HomeScreen() {
               numberOfLines={1}
             >
               {!alertasVeiculo
-                ? 'Verificando'
+                ? t('resumo.verificando')
                 : alertasVeiculo.totalUrgentes > 0
-                  ? 'Atenção'
-                  : 'Em dia'}
+                  ? t('resumo.atencao')
+                  : t('resumo.emDia')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -459,14 +465,14 @@ export default function HomeScreen() {
 
         {(alertasFinanceiros?.totalAlertas ?? 0) > 0 || (alertasVeiculo?.totalUrgentes ?? 0) > 0 ? (
           <View style={styles.sectionBlock}>
-            <Text style={styles.sectionTitle}>Atenção Hoje</Text>
+            <Text style={styles.sectionTitle}>{t('atencao.titulo')}</Text>
 
             {alertasFinanceiros?.totalAlertas > 0 ? (
               <TouchableOpacity
                 activeOpacity={0.86}
                 onPress={() => abrirMensalidadesFiltradas(alertasFinanceiros.filtroPadrao)}
                 accessibilityRole="button"
-                accessibilityLabel={`Alertas financeiros: ${alertasFinanceiros.resumo}`}
+                accessibilityLabel={t('atencao.financeiroA11y', { resumo: alertasFinanceiros.resumo })}
               >
                 <Card
                   style={[
@@ -485,7 +491,7 @@ export default function HomeScreen() {
                     <View style={styles.alertaTextoWrap}>
                       <Text style={styles.alertaResumo}>{alertasFinanceiros.resumo}</Text>
                       <Text style={styles.alertaValor}>
-                        Total em aberto: {formatCurrency(alertasFinanceiros.valorTotal)}
+                        {t('atencao.totalEmAberto', { valor: formatCurrency(alertasFinanceiros.valorTotal) })}
                       </Text>
                     </View>
                     <View
@@ -500,7 +506,7 @@ export default function HomeScreen() {
                           alertasFinanceiros.emAtraso > 0 && styles.alertaCtaTextErro,
                         ]}
                       >
-                        Cobrar
+                        {t('atencao.cobrar')}
                       </Text>
                     </View>
                   </View>
@@ -512,7 +518,7 @@ export default function HomeScreen() {
                         onPress={() => abrirMensalidadesFiltradas({ status: 'PENDENTE', periodo: 'hoje' })}
                       >
                         <Text style={styles.alertaChipAvisoTexto}>
-                          Vencem hoje ({alertasFinanceiros.vencemHoje})
+                          {t('atencao.vencemHoje', { quantidade: alertasFinanceiros.vencemHoje })}
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
@@ -520,7 +526,7 @@ export default function HomeScreen() {
                         onPress={() => abrirMensalidadesFiltradas({ status: 'ATRASADO', periodo: 'todos' })}
                       >
                         <Text style={styles.alertaChipErroTexto}>
-                          Em atraso ({alertasFinanceiros.emAtraso})
+                          {t('atencao.emAtraso', { quantidade: alertasFinanceiros.emAtraso })}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -532,9 +538,9 @@ export default function HomeScreen() {
             {alertasVeiculo?.totalUrgentes > 0 ? (
               <TouchableOpacity
                 activeOpacity={0.86}
-                onPress={() => router.push('/(app)/perfil/lembretes')}
+                onPress={() => router.push('/(app)/perfil/lembretes', { withAnchor: true })}
                 accessibilityRole="button"
-                accessibilityLabel={`Manutenção e documentos: ${alertasVeiculo.resumo}`}
+                accessibilityLabel={t('atencao.manutencaoA11y', { resumo: alertasVeiculo.resumo })}
               >
                 <Card
                   style={[
@@ -551,7 +557,7 @@ export default function HomeScreen() {
                       />
                     </View>
                     <View style={styles.alertaTextoWrap}>
-                      <Text style={styles.alertaTitulo}>Manutenção e documentos</Text>
+                      <Text style={styles.alertaTitulo}>{t('atencao.manutencao')}</Text>
                       <Text style={styles.alertaResumo}>{alertasVeiculo.resumo}</Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
@@ -563,7 +569,7 @@ export default function HomeScreen() {
         ) : null}
 
         <EntradaSuave delay={150} style={styles.sectionBlock}>
-          <Text style={styles.sectionTitle}>Acesso Rápido</Text>
+          <Text style={styles.sectionTitle}>{t('atalhos.titulo')}</Text>
           <View style={styles.quickGrid}>
             {atalhosRapidos.map((item) => (
               <BotaoAnimado
@@ -609,13 +615,13 @@ export default function HomeScreen() {
           >
             <View style={styles.modalHeader}>
               <View>
-                <Text style={styles.modalEyebrow}>CENTRAL DE AVISOS</Text>
-                <Text style={styles.modalTitle}>Notificações</Text>
+                <Text style={styles.modalEyebrow}>{t('notificacoes.eyebrow')}</Text>
+                <Text style={styles.modalTitle}>{t('notificacoes.titulo')}</Text>
               </View>
               <TouchableOpacity
                 style={styles.modalCloseBtn}
                 onPress={() => setNotificacoesVisiveis(false)}
-                accessibilityLabel="Fechar notificações"
+                accessibilityLabel={t('notificacoes.fecharA11y')}
               >
                 <Ionicons name="close" size={20} color={colors.text} />
               </TouchableOpacity>
@@ -626,10 +632,8 @@ export default function HomeScreen() {
                 <View style={styles.modalEmptyIcon}>
                   <Ionicons name="checkmark-done-circle" size={28} color={colors.success} />
                 </View>
-                <Text style={styles.modalEmptyTitle}>Tudo em dia por aqui!</Text>
-                <Text style={styles.modalEmptyDesc}>
-                  Nenhum alerta financeiro, convite pendente ou manutenção urgente no momento.
-                </Text>
+                <Text style={styles.modalEmptyTitle}>{t('notificacoes.vazioTitulo')}</Text>
+                <Text style={styles.modalEmptyDesc}>{t('notificacoes.vazioDescricao')}</Text>
               </View>
             ) : (
               <View style={styles.modalList}>
@@ -658,7 +662,7 @@ export default function HomeScreen() {
                       />
                     </View>
                     <View style={styles.modalItemText}>
-                      <Text style={styles.modalItemTitle}>Alertas financeiros</Text>
+                      <Text style={styles.modalItemTitle}>{t('notificacoes.financeiro')}</Text>
                       <Text style={styles.modalItemSub}>
                         {alertasFinanceiros.resumo} • {formatCurrency(alertasFinanceiros.valorTotal)}
                       </Text>
@@ -673,7 +677,7 @@ export default function HomeScreen() {
                     activeOpacity={0.85}
                     onPress={() => {
                       setNotificacoesVisiveis(false);
-                      router.push('/(app)/perfil/lembretes');
+                      router.push('/(app)/perfil/lembretes', { withAnchor: true });
                     }}
                   >
                     <View
@@ -692,7 +696,7 @@ export default function HomeScreen() {
                       />
                     </View>
                     <View style={styles.modalItemText}>
-                      <Text style={styles.modalItemTitle}>Manutenção e documentos</Text>
+                      <Text style={styles.modalItemTitle}>{t('notificacoes.manutencao')}</Text>
                       <Text style={styles.modalItemSub}>{alertasVeiculo.resumo}</Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -705,18 +709,16 @@ export default function HomeScreen() {
                     activeOpacity={0.85}
                     onPress={() => {
                       setNotificacoesVisiveis(false);
-                      router.push('/(app)/alunos/convites');
+                      router.push('/(app)/alunos/convites', { withAnchor: true });
                     }}
                   >
                     <View style={[styles.modalItemIcon, { backgroundColor: colors.primarySoft }]}>
                       <Ionicons name="mail-open-outline" size={19} color={colors.primaryDark} />
                     </View>
                     <View style={styles.modalItemText}>
-                      <Text style={styles.modalItemTitle}>Convites aguardando aprovação</Text>
+                      <Text style={styles.modalItemTitle}>{t('notificacoes.convitesTitulo')}</Text>
                       <Text style={styles.modalItemSub}>
-                        {convitesPendentes === 1
-                          ? '1 responsável aguardando vínculo'
-                          : `${convitesPendentes} responsáveis aguardando vínculo`}
+                        {t('notificacoes.convites', { count: convitesPendentes })}
                       </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -730,11 +732,11 @@ export default function HomeScreen() {
               activeOpacity={0.85}
               onPress={() => {
                 setNotificacoesVisiveis(false);
-                router.push('/(app)/perfil/lembretes');
+                router.push('/(app)/perfil/lembretes', { withAnchor: true });
               }}
             >
               <Ionicons name="build-outline" size={16} color={colors.primaryDark} />
-              <Text style={styles.modalFooterBtnText}>Gerenciar lembretes do veículo</Text>
+              <Text style={styles.modalFooterBtnText}>{t('notificacoes.gerenciarLembretes')}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>

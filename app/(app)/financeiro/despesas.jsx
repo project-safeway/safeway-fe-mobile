@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, KeyboardAvoidingVie
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BackHeader } from '../../../components/BackHeader';
 import { Card } from '../../../components/Card';
 import { EstadoCarregamento } from '../../../components/EstadoCarregamento';
@@ -18,16 +19,8 @@ import { useKeyboardBottomInset } from '../../../hooks/useKeyboardBottomInset';
 import { brToISO, formatCurrency, isoToBR, maskDate } from '../../../utils/formatters';
 import { categoriaDaDespesa, dentroDoPeriodo, periodoAtalho } from '../../../utils/financeiro';
 
-const ATALHOS = [
-  { key: 'mes', label: 'Mês Atual' },
-  { key: 'hoje', label: 'Hoje' },
-  { key: 'ano', label: 'Ano Atual' },
-];
-const ORDENAR_OPTIONS = [
-  { value: 'id', label: 'ID' },
-  { value: 'dataPagamento', label: 'Data' },
-  { value: 'valorPagamento', label: 'Valor' },
-];
+const ATALHOS = ['mes', 'hoje', 'ano'];
+const ORDENAR_OPTIONS = ['id', 'dataPagamento', 'valorPagamento'];
 
 function filtrosDoAtalho(atalho) {
   const { dataInicio, dataFim } = periodoAtalho(atalho);
@@ -43,6 +36,7 @@ function comparar(a, b, campo) {
 }
 
 export default function DespesasScreen() {
+  const { t } = useTranslation('financeiro');
   const {
     pagamentos,
     carregado,
@@ -109,30 +103,28 @@ export default function DespesasScreen() {
   const header = (
     <>
       <BackHeader
-        title="Despesas"
-        subtitle="Pagamentos do transporte"
+        title={t('despesas.titulo')}
+        subtitle={t('despesas.subtitulo')}
         right={
           <TouchableOpacity style={styles.novaBtn} onPress={() => abrirFormulario()}>
             <Ionicons name="add" size={18} color={colors.white} />
-            <Text style={styles.novaText}>Nova Despesa</Text>
+            <Text style={styles.novaText}>{t('despesas.novaDespesa')}</Text>
           </TouchableOpacity>
         }
       />
 
       <Card style={styles.totalCard}>
         <View>
-          <Text style={styles.totalLabel}>Total no período</Text>
+          <Text style={styles.totalLabel}>{t('despesas.totalPeriodo')}</Text>
           <Text style={styles.totalValor}>{formatCurrency(total)}</Text>
         </View>
-        <Text style={styles.contagem}>
-          {filtradas.length} {filtradas.length === 1 ? 'lançamento' : 'lançamentos'}
-        </Text>
+        <Text style={styles.contagem}>{t('lancamentos', { count: filtradas.length })}</Text>
       </Card>
 
       <FiltrosCard ativos={filtrosAtivos} onLimpar={limpar}>
         <Input
-          label="Descrição"
-          placeholder="Ex: Funcionário, Gasolina..."
+          label={t('despesas.descricao')}
+          placeholder={t('despesas.descricaoPlaceholder')}
           value={filtros.descricao}
           onChangeText={(v) => setFiltros((prev) => ({ ...prev, descricao: v }))}
           leftIcon="search-outline"
@@ -140,8 +132,8 @@ export default function DespesasScreen() {
         <View style={styles.row}>
           <View style={styles.col}>
             <Input
-              label="Data Início"
-              placeholder="DD/MM/AAAA"
+              label={t('filtros.dataInicio')}
+              placeholder={t('filtros.placeholderData')}
               value={filtros.dataInicio}
               onChangeText={(v) => setData('dataInicio', v)}
               keyboardType="number-pad"
@@ -149,26 +141,26 @@ export default function DespesasScreen() {
           </View>
           <View style={styles.col}>
             <Input
-              label="Data Fim"
-              placeholder="DD/MM/AAAA"
+              label={t('filtros.dataFim')}
+              placeholder={t('filtros.placeholderData')}
               value={filtros.dataFim}
               onChangeText={(v) => setData('dataFim', v)}
               keyboardType="number-pad"
             />
           </View>
         </View>
-        <Text style={styles.filtroLabel}>Atalhos</Text>
+        <Text style={styles.filtroLabel}>{t('filtros.atalhos')}</Text>
         <View style={styles.chips}>
           {ATALHOS.map((a) => (
-            <FiltroChip key={a.key} label={a.label} active={filtros.atalho === a.key} onPress={() => aplicarAtalho(a.key)} />
+            <FiltroChip key={a} label={t(`atalhos.${a}`)} active={filtros.atalho === a} onPress={() => aplicarAtalho(a)} />
           ))}
         </View>
         <View style={styles.row}>
           <View style={styles.col}>
             <Select
-              label="Ordenar por"
+              label={t('despesas.ordenarPor')}
               value={ordenacao.campo}
-              options={ORDENAR_OPTIONS}
+              options={ORDENAR_OPTIONS.map((value) => ({ value, label: t(`despesas.ordenar.${value}`) }))}
               onChange={(campo) => setOrdenacao((prev) => ({ ...prev, campo }))}
               compact
             />
@@ -184,7 +176,9 @@ export default function DespesasScreen() {
               size={16}
               color={colors.text}
             />
-            <Text style={styles.direcaoText}>{ordenacao.direcao === 'asc' ? 'Crescente' : 'Decrescente'}</Text>
+            <Text style={styles.direcaoText}>
+              {ordenacao.direcao === 'asc' ? t('despesas.crescente') : t('despesas.decrescente')}
+            </Text>
           </TouchableOpacity>
         </View>
       </FiltrosCard>
@@ -219,8 +213,8 @@ export default function DespesasScreen() {
             carregado ? (
               <Card style={styles.emptyCard}>
                 <Ionicons name="receipt-outline" size={40} color={colors.border} />
-                <Text style={styles.emptyTitle}>Nenhuma despesa encontrada</Text>
-                <Text style={styles.emptyText}>Ajuste os filtros ou registre uma nova despesa.</Text>
+                <Text style={styles.emptyTitle}>{t('despesas.vazioTitulo')}</Text>
+                <Text style={styles.emptyText}>{t('despesas.vazioTexto')}</Text>
               </Card>
             ) : (
               <EstadoCarregamento erro={erro} onTentarNovamente={recarregar} />
@@ -240,21 +234,24 @@ export default function DespesasScreen() {
                   <View style={styles.metaRow}>
                     <View style={[styles.categoriaDot, { backgroundColor: categoria.color }]} />
                     <Text style={styles.meta}>
-                      {categoria.label} • Pago em {isoToBR(item.dataPagamento)}
+                      {t('despesas.meta', {
+                        categoria: t(`categorias.${categoria.key}`),
+                        data: isoToBR(item.dataPagamento),
+                      })}
                     </Text>
                   </View>
                   <View style={styles.acoes}>
                     <TouchableOpacity
                       style={styles.acaoBtn}
                       onPress={() => abrirFormulario(item.id)}
-                      accessibilityLabel={`Editar ${item.descricao}`}
+                      accessibilityLabel={t('despesas.editarAcessivel', { descricao: item.descricao })}
                     >
                       <Ionicons name="create-outline" size={18} color={colors.primary} />
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.acaoBtn}
                       onPress={() => confirmarExclusaoPagamento(item, excluirPagamento)}
-                      accessibilityLabel={`Excluir ${item.descricao}`}
+                      accessibilityLabel={t('despesas.excluirAcessivel', { descricao: item.descricao })}
                     >
                       <Ionicons name="trash-outline" size={18} color={colors.error} />
                     </TouchableOpacity>

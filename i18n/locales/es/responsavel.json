@@ -1,0 +1,158 @@
+{
+  "abas": {
+    "hoje": "Hoy",
+    "frequencia": "Asistencia",
+    "mensalidades": "Mensualidades",
+    "perfil": "Perfil"
+  },
+  "statusViagem": {
+    "WAITING": {
+      "rotulo": "Esperando el embarque",
+      "descricao": "La van aún no registró el embarque de hoy."
+    },
+    "PRESENT": {
+      "rotulo": "Subió a la van",
+      "descricao": "El alumno está a bordo de la van escolar ahora."
+    },
+    "DELIVERED": {
+      "rotulo": "Entregado con seguridad",
+      "descricao": "Desembarque confirmado por el conductor."
+    },
+    "ABSENT": {
+      "rotulo": "No va hoy (Ausente)",
+      "descricao": "Falta registrada para el trayecto de hoy."
+    }
+  },
+  "eta": {
+    "emTrajeto": "En trayecto",
+    "vanACaminho": "Van en camino",
+    "aoVivo": "{{prefixo}} en vivo"
+  },
+  "aceiteConvite": {
+    "nome": "Nombre obligatorio",
+    "email": "Correo electrónico inválido",
+    "telefone": "Teléfono inválido",
+    "senha": "La contraseña debe tener al menos 8 caracteres",
+    "cep": "Código postal inválido",
+    "logradouro": "Calle obligatoria",
+    "numero": "Número obligatorio",
+    "bairro": "Barrio obligatorio",
+    "cidade": "Ciudad obligatoria",
+    "uf": "Estado obligatorio"
+  },
+  "aprovacao": {
+    "selecioneAluno": "Selecciona al menos un alumno para vincular al responsable."
+  },
+  "mapa": {
+    "vanEscolar": "Van escolar",
+    "posicaoAtual": "Posición actual de la van",
+    "localizacaoVan": "Ubicación de la van escolar",
+    "abrirNoMaps": "Abrir ubicación en Google Maps"
+  },
+  "hoje": {
+    "eyebrow": "Portal del Responsable",
+    "titulo": "Viaje de Hoy",
+    "subtitulo": "Sigue el embarque, la van en vivo y avisa faltas",
+    "etapas": {
+      "emCasa": "En casa",
+      "aguardando": "Esperando",
+      "naVan": "En la van",
+      "emTrajeto": "En trayecto",
+      "concluido": "Completado",
+      "proximo": "Siguiente",
+      "naEscola": "En la escuela",
+      "entregue": "Entregado",
+      "destino": "Destino"
+    },
+    "selo": {
+      "WAITING": "ESPERANDO",
+      "PRESENT": "EN LA VAN",
+      "DELIVERED": "ENTREGADO",
+      "ABSENT": "AUSENTE"
+    },
+    "erroDataInvalida": "Ingresa una fecha válida (DD/MM/AAAA).",
+    "erroDataPassado": "La fecha de la falta no puede estar en el pasado.",
+    "faltaInformadaTitulo": "Falta informada",
+    "faltaInformadaMensagem": "El conductor ya fue avisado de que {{nome}} no irá el {{data}}.",
+    "erroFaltaTitulo": "No se pudo registrar la falta",
+    "cancelarFaltaTitulo": "Cancelar aviso de falta",
+    "cancelarFaltaMensagem": "¿Quieres cancelar el aviso de falta del día {{data}}?",
+    "simCancelar": "Sí, cancelar",
+    "erroCancelarTitulo": "No se pudo cancelar",
+    "telefoneIndisponivelTitulo": "Teléfono no disponible",
+    "telefoneIndisponivelMensagem": "El teléfono del conductor no está disponible en este momento.",
+    "whatsIndisponivelTitulo": "WhatsApp no disponible",
+    "whatsIndisponivelMensagem": "No se pudo abrir WhatsApp en este dispositivo.",
+    "todos": "Todos ({{total}})",
+    "vazioTitulo": "Ningún alumno vinculado todavía",
+    "vazioTexto": "Si acabas de aceptar una invitación, espera a que el conductor apruebe el vínculo con tu hijo.",
+    "escolaNaoInformada": "Escuela no informada",
+    "sala": "Aula {{sala}}",
+    "atualizadoAs": "Actualizado a las {{hora}}",
+    "aoVivo": "EN VIVO",
+    "sinalVan": "Señal de la van a las {{hora}}",
+    "vanDe": "Van de {{nome}}",
+    "motorista": "Conductor",
+    "falarMotoristaA11y": "Hablar con el conductor {{nome}} por WhatsApp",
+    "conversar": "Conversar",
+    "avisarFaltaA11y": "Avisar falta de {{nome}}",
+    "avisarFalta": "Avisar Falta",
+    "ausenciaAntecipada": "Ausencia anticipada",
+    "mensalidadesA11y": "Ver mensualidades y Pix",
+    "mensalidades": "Mensualidades",
+    "boletosPix": "Boletos y Pix",
+    "faltasAvisadas": "Faltas avisadas",
+    "modalTitulo": "Avisar falta anticipada",
+    "modalDescricao": "{{nome}} será marcado como ausente automáticamente en la lista del día.",
+    "atalhoHoje": "Hoy",
+    "atalhoAmanha": "Mañana",
+    "dataFalta": "Fecha de la falta *",
+    "dataPlaceholder": "DD/MM/AAAA",
+    "motivo": "Motivo (opcional)",
+    "motivoPlaceholder": "Ej.: Cita médica, viaje...",
+    "confirmarFalta": "Confirmar falta"
+  },
+  "frequencia": {
+    "eyebrow": "Historial Escolar",
+    "titulo": "Asistencia",
+    "subtitulo": "Registros de embarque, entrega y ausencias",
+    "erroCarregarMais": "No se pudieron cargar más registros",
+    "vazioTitulo": "Ningún registro de asistencia",
+    "vazioTexto": "En cuanto el conductor pase lista con tu hijo, el historial aparecerá aquí.",
+    "itinerarioPadrao": "Itinerario",
+    "asHora": "a las {{hora}}"
+  },
+  "mensalidades": {
+    "eyebrow": "Finanzas",
+    "titulo": "Mensualidades",
+    "subtitulo": "Sigue vencimientos, comprobantes y paga con Pix",
+    "erroCarregarMais": "No se pudieron cargar más mensualidades",
+    "compartilharTitulo": "Pix Copia y Pega — {{nome}}",
+    "mensalidadePadrao": "Mensualidad SafeWay",
+    "pixCopiaECola": "Pix Copia y Pega",
+    "chavePix": "Clave Pix",
+    "todosAnos": "Todos los años",
+    "contagem_zero": "{{count}} mensualidades",
+    "contagem_one": "{{count}} mensualidad",
+    "contagem_other": "{{count}} mensualidades",
+    "emAno": "en {{ano}}",
+    "vazioTitulo": "Ninguna mensualidad encontrada",
+    "vazioAno": "No hay mensualidades registradas en {{ano}}.",
+    "vazioTexto": "Las mensualidades y comprobantes de tus hijos aparecerán aquí.",
+    "vencimento": "Vencimiento: {{data}}",
+    "pagoEm": "Pagado el {{data}}",
+    "pagamentoConfirmado": "Pago confirmado ({{valor}})",
+    "pixDe": "Pix ({{nome}})",
+    "motoristaPadrao": "Conductor",
+    "copiarA11y": "Copiar Pix Copia y Pega de {{nome}}",
+    "copiaECola": "Copia y Pega",
+    "qrA11y": "Mostrar código QR Pix de {{nome}}",
+    "qrCode": "Código QR"
+  },
+  "perfil": {
+    "eyebrow": "Cuenta",
+    "titulo": "Mi Perfil",
+    "subtitulo": "Acceso de responsable SafeWay",
+    "sair": "Cerrar sesión"
+  }
+}

@@ -1,3 +1,5 @@
+import { t } from '../i18n/traduzir';
+
 const pad = (n) => String(n).padStart(2, '0');
 
 /**
@@ -50,22 +52,30 @@ export function proximoAlunoDaChamada(chamada) {
   const marcados = chamada?.marcados || {};
 
   if (!alunos.length) {
-    return { tipo: 'vazio', aluno: null, rotulo: 'Sem alunos na rota' };
+    return { tipo: 'vazio', aluno: null, rotulo: t('itinerarios:rotaAtiva.semAlunos') };
   }
 
   const proximoEmbarque = alunos.find(
     (aluno) => !marcados[aluno.id] && (presencas[aluno.id] ?? 'AUSENTE') === 'AUSENTE'
   );
   if (proximoEmbarque) {
-    return { tipo: 'embarque', aluno: proximoEmbarque, rotulo: `Próximo: ${proximoEmbarque.nome}` };
+    return {
+      tipo: 'embarque',
+      aluno: proximoEmbarque,
+      rotulo: t('itinerarios:rotaAtiva.proximo', { nome: proximoEmbarque.nome }),
+    };
   }
 
   const proximaEntrega = alunos.find((aluno) => presencas[aluno.id] === 'PRESENTE');
   if (proximaEntrega) {
-    return { tipo: 'entrega', aluno: proximaEntrega, rotulo: `Entregar: ${proximaEntrega.nome}` };
+    return {
+      tipo: 'entrega',
+      aluno: proximaEntrega,
+      rotulo: t('itinerarios:rotaAtiva.entregar', { nome: proximaEntrega.nome }),
+    };
   }
 
-  return { tipo: 'concluido', aluno: null, rotulo: 'Todas as paradas concluídas' };
+  return { tipo: 'concluido', aluno: null, rotulo: t('itinerarios:rotaAtiva.concluido') };
 }
 
 /**
@@ -88,14 +98,17 @@ export function resumoProgressoChamada(chamada) {
     (a) => Boolean(marcados[a.id]) && presencas[a.id] === 'AUSENTE'
   ).length;
 
-  let texto = 'Sem alunos na rota';
+  let texto = t('itinerarios:rotaAtiva.semAlunos');
   if (total > 0) {
     if (faltamEmbarcar > 0) {
-      texto = `${embarcados}/${total} embarcados • ${faltamEmbarcar === 1 ? 'falta 1' : `faltam ${faltamEmbarcar}`}`;
+      texto = `${t('itinerarios:rotaAtiva.embarcados', { embarcados, total })} • ${t(
+        'itinerarios:rotaAtiva.faltam',
+        { count: faltamEmbarcar }
+      )}`;
     } else if (aBordo > 0) {
-      texto = `${aBordo} na van • ${entregues}/${total} entregues`;
+      texto = t('itinerarios:rotaAtiva.naVanEntregues', { aBordo, entregues, total });
     } else {
-      texto = `${entregues}/${total} entregues`;
+      texto = t('itinerarios:rotaAtiva.entregues', { entregues, total });
     }
   }
 

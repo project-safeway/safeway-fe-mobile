@@ -1,0 +1,158 @@
+{
+  "abas": {
+    "hoje": "Hoje",
+    "frequencia": "Frequência",
+    "mensalidades": "Mensalidades",
+    "perfil": "Perfil"
+  },
+  "statusViagem": {
+    "WAITING": {
+      "rotulo": "Aguardando embarque",
+      "descricao": "A van ainda não registrou o embarque de hoje."
+    },
+    "PRESENT": {
+      "rotulo": "Embarcou na van",
+      "descricao": "O aluno está a bordo da van escolar agora."
+    },
+    "DELIVERED": {
+      "rotulo": "Entregue com segurança",
+      "descricao": "Desembarque confirmado pelo motorista."
+    },
+    "ABSENT": {
+      "rotulo": "Não vai hoje (Ausente)",
+      "descricao": "Falta registrada para o trajeto de hoje."
+    }
+  },
+  "eta": {
+    "emTrajeto": "Em trajeto",
+    "vanACaminho": "Van a caminho",
+    "aoVivo": "{{prefixo}} ao vivo"
+  },
+  "aceiteConvite": {
+    "nome": "Nome obrigatório",
+    "email": "E-mail inválido",
+    "telefone": "Telefone inválido",
+    "senha": "A senha deve ter no mínimo 8 caracteres",
+    "cep": "CEP inválido",
+    "logradouro": "Logradouro obrigatório",
+    "numero": "Número obrigatório",
+    "bairro": "Bairro obrigatório",
+    "cidade": "Cidade obrigatória",
+    "uf": "UF obrigatória"
+  },
+  "aprovacao": {
+    "selecioneAluno": "Selecione ao menos um aluno para vincular ao responsável."
+  },
+  "mapa": {
+    "vanEscolar": "Van escolar",
+    "posicaoAtual": "Posição atual da van",
+    "localizacaoVan": "Localização da van escolar",
+    "abrirNoMaps": "Abrir localização no Google Maps"
+  },
+  "hoje": {
+    "eyebrow": "Portal do Responsável",
+    "titulo": "Viagem de Hoje",
+    "subtitulo": "Acompanhe embarque, van ao vivo e avise faltas",
+    "etapas": {
+      "emCasa": "Em casa",
+      "aguardando": "Aguardando",
+      "naVan": "Na van",
+      "emTrajeto": "Em trajeto",
+      "concluido": "Concluído",
+      "proximo": "Próximo",
+      "naEscola": "Na escola",
+      "entregue": "Entregue",
+      "destino": "Destino"
+    },
+    "selo": {
+      "WAITING": "AGUARDANDO",
+      "PRESENT": "NA VAN",
+      "DELIVERED": "ENTREGUE",
+      "ABSENT": "AUSENTE"
+    },
+    "erroDataInvalida": "Informe uma data válida (DD/MM/AAAA).",
+    "erroDataPassado": "A data da falta não pode ser no passado.",
+    "faltaInformadaTitulo": "Falta informada",
+    "faltaInformadaMensagem": "O motorista já foi avisado que {{nome}} não irá em {{data}}.",
+    "erroFaltaTitulo": "Não foi possível registrar a falta",
+    "cancelarFaltaTitulo": "Cancelar aviso de falta",
+    "cancelarFaltaMensagem": "Deseja cancelar o aviso de falta do dia {{data}}?",
+    "simCancelar": "Sim, cancelar",
+    "erroCancelarTitulo": "Não foi possível cancelar",
+    "telefoneIndisponivelTitulo": "Telefone indisponível",
+    "telefoneIndisponivelMensagem": "O telefone do motorista não está disponível no momento.",
+    "whatsIndisponivelTitulo": "WhatsApp indisponível",
+    "whatsIndisponivelMensagem": "Não foi possível abrir o WhatsApp neste aparelho.",
+    "todos": "Todos ({{total}})",
+    "vazioTitulo": "Nenhum aluno vinculado ainda",
+    "vazioTexto": "Se você acabou de aceitar um convite, aguarde o motorista aprovar o vínculo com seu filho.",
+    "escolaNaoInformada": "Escola não informada",
+    "sala": "Sala {{sala}}",
+    "atualizadoAs": "Atualizado às {{hora}}",
+    "aoVivo": "AO VIVO",
+    "sinalVan": "Sinal da van às {{hora}}",
+    "vanDe": "Van de {{nome}}",
+    "motorista": "Motorista",
+    "falarMotoristaA11y": "Falar com motorista {{nome}} no WhatsApp",
+    "conversar": "Conversar",
+    "avisarFaltaA11y": "Avisar falta de {{nome}}",
+    "avisarFalta": "Avisar Falta",
+    "ausenciaAntecipada": "Ausência antecipada",
+    "mensalidadesA11y": "Ver mensalidades e Pix",
+    "mensalidades": "Mensalidades",
+    "boletosPix": "Boletos e Pix",
+    "faltasAvisadas": "Faltas avisadas",
+    "modalTitulo": "Avisar falta antecipada",
+    "modalDescricao": "{{nome}} será marcado como ausente automaticamente na chamada do dia.",
+    "atalhoHoje": "Hoje",
+    "atalhoAmanha": "Amanhã",
+    "dataFalta": "Data da falta *",
+    "dataPlaceholder": "DD/MM/AAAA",
+    "motivo": "Motivo (opcional)",
+    "motivoPlaceholder": "Ex.: Consulta médica, viagem...",
+    "confirmarFalta": "Confirmar falta"
+  },
+  "frequencia": {
+    "eyebrow": "Histórico Escolar",
+    "titulo": "Frequência",
+    "subtitulo": "Registros de embarque, entrega e ausências",
+    "erroCarregarMais": "Não foi possível carregar mais registros",
+    "vazioTitulo": "Nenhum registro de frequência",
+    "vazioTexto": "Assim que o motorista realizar chamadas com seu filho, o histórico aparecerá aqui.",
+    "itinerarioPadrao": "Itinerário",
+    "asHora": "às {{hora}}"
+  },
+  "mensalidades": {
+    "eyebrow": "Financeiro",
+    "titulo": "Mensalidades",
+    "subtitulo": "Acompanhe vencimentos, comprovantes e pague via Pix",
+    "erroCarregarMais": "Não foi possível carregar mais mensalidades",
+    "compartilharTitulo": "Pix Copia e Cola — {{nome}}",
+    "mensalidadePadrao": "Mensalidade SafeWay",
+    "pixCopiaECola": "Pix Copia e Cola",
+    "chavePix": "Chave Pix",
+    "todosAnos": "Todos os anos",
+    "contagem_zero": "{{count}} mensalidades",
+    "contagem_one": "{{count}} mensalidade",
+    "contagem_other": "{{count}} mensalidades",
+    "emAno": "em {{ano}}",
+    "vazioTitulo": "Nenhuma mensalidade encontrada",
+    "vazioAno": "Não há mensalidades registradas em {{ano}}.",
+    "vazioTexto": "As mensalidades e comprovantes dos seus filhos aparecerão aqui.",
+    "vencimento": "Vencimento: {{data}}",
+    "pagoEm": "Pago em {{data}}",
+    "pagamentoConfirmado": "Pagamento confirmado ({{valor}})",
+    "pixDe": "Pix ({{nome}})",
+    "motoristaPadrao": "Motorista",
+    "copiarA11y": "Copiar Pix Copia e Cola de {{nome}}",
+    "copiaECola": "Copia e Cola",
+    "qrA11y": "Exibir QR Code Pix de {{nome}}",
+    "qrCode": "QR Code"
+  },
+  "perfil": {
+    "eyebrow": "Conta",
+    "titulo": "Meu Perfil",
+    "subtitulo": "Acesso de responsável SafeWay",
+    "sair": "Sair da conta"
+  }
+}

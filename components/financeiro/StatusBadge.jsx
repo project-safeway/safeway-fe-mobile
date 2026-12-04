@@ -1,11 +1,14 @@
 import { View, Text, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { STATUS_MENSALIDADE } from '../../utils/financeiro';
 
 export function StatusBadge({ status }) {
-  const config = STATUS_MENSALIDADE[status] || STATUS_MENSALIDADE.PENDENTE;
+  const { t } = useTranslation('financeiro');
+  const chave = STATUS_MENSALIDADE[status] ? status : 'PENDENTE';
+  const config = STATUS_MENSALIDADE[chave];
   return (
     <View style={[styles.badge, { backgroundColor: config.bg }]}>
-      <Text style={[styles.text, { color: config.color }]}>{config.label}</Text>
+      <Text style={[styles.text, { color: config.color }]}>{t(`status.${chave}`)}</Text>
     </View>
   );
 }

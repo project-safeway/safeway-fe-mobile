@@ -1,0 +1,124 @@
+{
+  "tela": {
+    "eyebrow": "Asistente SafeWay",
+    "titulo": "Copiloto por Voz",
+    "ouvirBriefing": "Escuchar el resumen del día",
+    "briefing": "Resumen",
+    "ativarLeitura": "Activar lectura en voz alta",
+    "silenciarLeitura": "Silenciar lectura en voz alta",
+    "novaConversa": "Nueva conversación",
+    "nova": "Nueva",
+    "voltarParaRota": "Volver a la ruta {{nome}}",
+    "rotaEmAndamento": "{{nome}} en curso · {{aBordo}}/{{total}} en la van",
+    "entregues": "{{total}} entregados",
+    "semRota": "Ninguna ruta en curso. Inicia una ruta para registrar asistencias por voz.",
+    "avisoLocalizacao": "Permite la ubicación para que el asistente incluya dónde estás en los avisos de retraso a los responsables y encuentre gasolineras cerca de ti. Solo se usa cuando hablas con el asistente.",
+    "permitir": "Permitir",
+    "agoraNao": "Ahora no",
+    "vazioTitulo": "Habla o escribe lo que necesitas",
+    "vazioTexto": "Toca el micrófono y di quién subió a la van o fue entregado, avisa que estás en el tráfico, busca una gasolinera o pregunta sobre tus finanzas.",
+    "modoDemonstracao": "Modo demostración: las respuestas se simulan en la app.",
+    "pensando": "Pensando…",
+    "porVoz": "Por voz",
+    "desfeito": "Deshecho",
+    "desfazer": "Deshacer",
+    "enviarTodas": "Enviar todas ({{total}}), una por una",
+    "avisoEnvioWhatsApp": "Nada se envía automáticamente: WhatsApp se abre con el texto listo y tú confirmas el envío allí.",
+    "avisoSalvarDespesa": "Nada se guarda automáticamente: di \"pode salvar\" o toca Guardar para registrarlo en las finanzas.",
+    "filaFaltam_one": "Falta 1 mensaje. Di \"pode mandar\" o toca para abrir el siguiente.",
+    "filaFaltam_other": "Faltan {{count}} mensajes. Di \"pode mandar\" o toca para abrir el siguiente.",
+    "abrir": "Abrir",
+    "pararEnvio": "Detener envío",
+    "ouvindo": "Escuchando…",
+    "ouvindoDespesa": "Escuchando… di \"pode salvar\" o \"cancela\"",
+    "ouvindoMensagem": "Escuchando… di \"pode mandar\" o \"cancela\"",
+    "ouvindoPodeFalar": "Escuchando… puedes hablar",
+    "placeholder": "Escribe o toca para hablar…",
+    "pararDeOuvir": "Dejar de escuchar",
+    "falar": "Hablar"
+  },
+  "sugestoes": {
+    "entrouNaVan": "{{nome}} subió a la van",
+    "paradoNoTransito": "Estoy parado en el tráfico",
+    "abasteci": "Cargué 180 reales de gasolina hoy",
+    "briefingDoDia": "Dame el resumen del día",
+    "abasteciNoPosto": "Cargué 180 reales de gasolina hoy en el Posto Ipiranga",
+    "gasolinaMaisBarata": "¿Dónde está la gasolina más barata?"
+  },
+  "alertas": {
+    "telefoneInvalidoTitulo": "Teléfono inválido",
+    "telefoneInvalidoMensagem": "El teléfono de {{nome}} no es válido.",
+    "whatsappIndisponivelTitulo": "WhatsApp no disponible",
+    "whatsappIndisponivelMensagem": "No pude abrir WhatsApp en este celular.",
+    "desfazerFalhouTitulo": "No se pudo deshacer",
+    "mapaIndisponivelTitulo": "Mapa no disponible",
+    "mapaIndisponivelMensagem": "No pude abrir el mapa en este celular."
+  },
+  "erros": {
+    "semResposta": "No pude comunicarme con el asistente ahora. Inténtalo de nuevo en unos instantes.",
+    "sessaoExpiradaAssistente": "Tu sesión expiró. Inicia sesión de nuevo para usar el asistente.",
+    "demorou": "El asistente tardó en responder.",
+    "semConexao": "Sin conexión con el asistente.",
+    "sessaoExpirada": "Tu sesión expiró. Inicia sesión de nuevo.",
+    "apiRespondeu": "La API de IA respondió {{status}}"
+  },
+  "cartaoMensagem": {
+    "motivos": {
+      "ATRASO_GERAL": "Aviso de retraso",
+      "ATRASO_ALUNO": "Aviso sobre el alumno"
+    },
+    "mensagemPronta": "Mensaje listo",
+    "abertaNoWhatsApp": "Abierto en WhatsApp",
+    "descartada": "Descartado",
+    "naoEnviada": "No enviado",
+    "para": "Para",
+    "responsavelPor": "responsable de {{nome}}",
+    "textoDaMensagem": "Texto del mensaje",
+    "abrirWhatsAppPara": "Abrir WhatsApp para {{nome}}",
+    "abrirDeNovo": "Abrir de nuevo",
+    "abrirNoWhatsApp": "Abrir en WhatsApp",
+    "descartar": "Descartar"
+  },
+  "cartaoDespesa": {
+    "titulo": "Registrar gasto",
+    "salva": "Guardado",
+    "descartada": "Descartado",
+    "aguardandoConfirmacao": "Esperando confirmación",
+    "descricaoPlaceholder": "Descripción del gasto",
+    "dataPlaceholder": "DD/MM/AAAA",
+    "erroDescricao": "Ingresa una descripción para el gasto.",
+    "erroValor": "Ingresa un valor mayor que cero.",
+    "erroData": "Fecha inválida. Usa DD/MM/AAAA.",
+    "aplicar": "Aplicar",
+    "data": "Fecha: {{data}}",
+    "salvarDespesaDe": "Guardar gasto de {{valor}}",
+    "salvando": "Guardando…",
+    "salvarNoFinanceiro": "Guardar en Finanzas",
+    "descartar": "Descartar"
+  },
+  "cartaoPostos": {
+    "produtos": {
+      "GASOLINA": "Gasolina",
+      "ETANOL": "Etanol",
+      "DIESEL": "Diésel"
+    },
+    "combustivel": "Combustible",
+    "produtoEmMunicipio": "{{produto}} en {{municipio}}",
+    "coletaAnp": "Precios de la ANP recolectados el {{data}}",
+    "abrirNoMapa": "Abrir {{nome}} en el mapa",
+    "mapa": "Mapa",
+    "nenhumPosto": "No se encontraron gasolineras."
+  },
+  "voz": {
+    "erros": {
+      "semPermissao": "Permite el uso del micrófono en la configuración del celular.",
+      "servicoIndisponivel": "Reconocimiento de voz no disponible. Activa el servicio de voz de Google en el celular.",
+      "idiomaNaoSuportado": "El reconocimiento de voz del celular no admite portugués.",
+      "semConexao": "Sin conexión para transcribir el audio.",
+      "naoOuvi": "No escuché nada. Intenta hablar de nuevo.",
+      "ocupado": "El micrófono está ocupado. Inténtalo de nuevo en unos instantes.",
+      "naoEntendi": "No pude entender el audio.",
+      "expoGo": "El micrófono solo funciona en la app instalada desde el development build, no en Expo Go."
+    }
+  }
+}

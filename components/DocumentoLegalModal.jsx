@@ -1,63 +1,11 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
 import { colors } from '../constants/colors';
 
-const DOCUMENTOS = {
-  termos: {
-    titulo: 'Termos de Uso',
-    atualizacao: 'Última atualização: Novembro de 2026',
-    secoes: [
-      {
-        titulo: '1. Sobre o SafeWay',
-        texto:
-          'O SafeWay é uma plataforma de apoio à gestão diária de transporte escolar, destinada a motoristas para o controle de alunos, escolas, itinerários, chamadas de presença e fluxo financeiro.',
-      },
-      {
-        titulo: '2. Conta e responsabilidade',
-        texto:
-          'Ao criar sua conta, você declara fornecer dados verdadeiros de identificação e do veículo utilizado no transporte. A guarda da senha e o uso correto das informações cadastradas são de responsabilidade exclusiva do motorista.',
-      },
-      {
-        titulo: '3. Rotas, mapa e assistente por voz',
-        texto:
-          'As sugestões de ordem de rota, estimativas de distância/tempo e respostas do assistente por voz são ferramentas auxiliares e não substituem a atenção do motorista nem as leis de trânsito. Mensagens preparadas para responsáveis são apenas rascunhos: o envio final depende sempre da sua confirmação no WhatsApp.',
-      },
-      {
-        titulo: '4. Uso adequado',
-        texto:
-          'É proibido utilizar o aplicativo para finalidades ilícitas, compartilhar credenciais de acesso ou inserir dados sem autorização dos responsáveis pelos alunos transportados.',
-      },
-    ],
-  },
-  privacidade: {
-    titulo: 'Política de Privacidade',
-    atualizacao: 'Em conformidade com a LGPD (Lei nº 13.709/2018)',
-    secoes: [
-      {
-        titulo: '1. Dados tratados',
-        texto:
-          'O aplicativo trata dados cadastrais do motorista e do veículo, foto de perfil opcional, dados de escolas, alunos, responsáveis, endereços, registros de presença e lançamentos financeiros (mensalidades e despesas).',
-      },
-      {
-        titulo: '2. Isolamento e dados de menores',
-        texto:
-          'Todos os registros de alunos, rotas e chamadas ficam restritos ao transporte do motorista autenticado, evitando acesso cruzado entre contas diferentes.',
-      },
-      {
-        titulo: '3. Localização, câmera e microfone',
-        texto:
-          'A localização é usada somente enquanto o app está em uso para exibir o trajeto no mapa, calcular rotas e auxiliar o assistente em avisos de atraso ou busca de postos. Câmera/galeria são usadas apenas quando você escolhe alterar sua foto de perfil, e o microfone apenas quando você aciona o assistente.',
-      },
-      {
-        titulo: '4. Sessão e segurança',
-        texto:
-          'A autenticação utiliza token JWT mantido apenas na memória do aparelho durante o uso: ao encerrar o aplicativo, é necessário entrar novamente. Você pode atualizar seus dados ou remover sua foto de perfil a qualquer momento na aba Perfil.',
-      },
-    ],
-  },
-};
+const DOCUMENTOS = ['termos', 'privacidade'];
 
 /**
  * Modal de leitura dos Termos de Uso ou Política de Privacidade.
@@ -66,8 +14,12 @@ const DOCUMENTOS = {
  * @param {() => void} props.onClose
  */
 export function DocumentoLegalModal({ documento, onClose }) {
+  const { t } = useTranslation('componentes');
   const insets = useSafeAreaInsets();
-  const conteudo = documento ? DOCUMENTOS[documento] : null;
+  const conteudo = DOCUMENTOS.includes(documento)
+    ? t(`documentoLegal.${documento}`, { returnObjects: true })
+    : null;
+  const secoes = Array.isArray(conteudo?.secoes) ? conteudo.secoes : [];
 
   return (
     <Modal visible={Boolean(conteudo)} transparent animationType="fade" onRequestClose={onClose}>
@@ -83,13 +35,17 @@ export function DocumentoLegalModal({ documento, onClose }) {
                   <Text style={styles.title}>{conteudo.titulo}</Text>
                   <Text style={styles.subtitle}>{conteudo.atualizacao}</Text>
                 </View>
-                <TouchableOpacity onPress={onClose} hitSlop={8} accessibilityLabel="Fechar">
+                <TouchableOpacity
+                  onPress={onClose}
+                  hitSlop={8}
+                  accessibilityLabel={t('comum:acoes.fechar')}
+                >
                   <Ionicons name="close" size={22} color={colors.textSecondary} />
                 </TouchableOpacity>
               </View>
 
               <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-                {conteudo.secoes.map((secao) => (
+                {secoes.map((secao) => (
                   <View key={secao.titulo} style={styles.secao}>
                     <Text style={styles.secaoTitulo}>{secao.titulo}</Text>
                     <Text style={styles.secaoTexto}>{secao.texto}</Text>
@@ -97,7 +53,7 @@ export function DocumentoLegalModal({ documento, onClose }) {
                 ))}
               </ScrollView>
 
-              <Button title="Entendi" onPress={onClose} style={styles.btn} />
+              <Button title={t('comum:acoes.entendi')} onPress={onClose} style={styles.btn} />
             </>
           ) : null}
         </Pressable>

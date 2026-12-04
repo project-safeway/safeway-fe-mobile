@@ -3,6 +3,7 @@ import { Alert, View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BotaoAnimado, EntradaSuave } from '../../../components/Animacoes';
 import { ScreenHeader } from '../../../components/ScreenHeader';
 import { Card } from '../../../components/Card';
@@ -19,6 +20,7 @@ import { formatCurrency, isoToBR } from '../../../utils/formatters';
 import {
   composicaoDespesas,
   dentroDoPeriodo,
+  mesesCurtos,
   mesPorExtenso,
   periodoAtalho,
   periodoUltimosMeses,
@@ -30,15 +32,15 @@ import { gerarCsvFinanceiro, gerarResumoTextoFinanceiro } from '../../../utils/r
 
 const PRIORIDADE_STATUS = { ATRASADO: 0, PENDENTE: 1, PAGO: 2 };
 const ITENS_RESUMO = 3;
-const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
 const formatarInteiro = (valor) => `R$ ${Math.round(valor).toLocaleString('pt-BR')}`;
 
 function labelMesCurto(data) {
-  return `${MESES_CURTOS[data.getMonth()]} ${data.getFullYear()}`;
+  return `${mesesCurtos()[data.getMonth()]} ${data.getFullYear()}`;
 }
 
 export default function FinanceiroScreen() {
+  const { t, i18n } = useTranslation('financeiro');
   const {
     recarregar: recarregarContexto,
     pagarMensalidade,
@@ -114,13 +116,18 @@ export default function FinanceiroScreen() {
   );
   const serie = useMemo(
     () => serieMensal(mensalidades, pagamentos, 6, dataBase),
-    [mensalidades, pagamentos, dataBase]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mensalidades, pagamentos, dataBase, i18n.language]
   );
   const pagamentosPeriodo = useMemo(
     () => pagamentos.filter((p) => dentroDoPeriodo(p.dataPagamento, periodo)),
     [pagamentos, periodo]
   );
-  const composicao = useMemo(() => composicaoDespesas(pagamentosPeriodo), [pagamentosPeriodo]);
+  const composicao = useMemo(
+    () => composicaoDespesas(pagamentosPeriodo),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pagamentosPeriodo, i18n.language]
+  );
 
   const mensalidadesMes = useMemo(
     () =>
@@ -156,33 +163,33 @@ export default function FinanceiroScreen() {
     const mensalidadesPeriodo = mensalidades.filter((m) => dentroDoPeriodo(m.dataVencimento, periodo));
     const sufixo = periodo.dataInicio.slice(0, 7);
 
-    Alert.alert('Exportar relatório mensal', `Escolha o formato para ${periodoLabel}:`, [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('dashboard.exportar.titulo'), t('dashboard.exportar.mensagem', { periodo: periodoLabel }), [
+      { text: t('comum:acoes.cancelar'), style: 'cancel' },
       {
-        text: 'CSV (Planilha/MEI)',
+        text: t('dashboard.exportar.csv'),
         onPress: () =>
           exportarArquivoTexto({
             nomeArquivo: `safeway-financeiro-${sufixo}.csv`,
-            titulo: `Fluxo de Caixa — ${periodoLabel}`,
+            titulo: t('dashboard.exportar.tituloCsv', { periodo: periodoLabel }),
             conteudo: gerarCsvFinanceiro({
               mensalidades: mensalidadesPeriodo,
               pagamentos: pagamentosPeriodo,
               periodoLabel,
             }),
-          }).catch((e) => Alert.alert('Não foi possível exportar', e.message)),
+          }).catch((e) => Alert.alert(t('dashboard.exportar.erro'), e.message)),
       },
       {
-        text: 'Resumo (Texto)',
+        text: t('dashboard.exportar.texto'),
         onPress: () =>
           exportarArquivoTexto({
             nomeArquivo: `safeway-financeiro-${sufixo}.txt`,
-            titulo: `Resumo Financeiro — ${periodoLabel}`,
+            titulo: t('dashboard.exportar.tituloTexto', { periodo: periodoLabel }),
             conteudo: gerarResumoTextoFinanceiro({
               mensalidades: mensalidadesPeriodo,
               pagamentos: pagamentosPeriodo,
               periodoLabel,
             }),
-          }).catch((e) => Alert.alert('Não foi possível exportar', e.message)),
+          }).catch((e) => Alert.alert(t('dashboard.exportar.erro'), e.message)),
       },
     ]);
   };
@@ -191,7 +198,7 @@ export default function FinanceiroScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={styles.content}>
-          <ScreenHeader eyebrow="Fluxo de Caixa" title="Financeiro" />
+          <ScreenHeader eyebrow={t('dashboard.eyebrow')} title={t('dashboard.titulo')} />
           <EstadoCarregamento erro={erro} onTentarNovamente={recarregar} />
         </View>
       </SafeAreaView>
@@ -202,8 +209,8 @@ export default function FinanceiroScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ScreenHeader
-          eyebrow="Fluxo de Caixa"
-          title="Financeiro"
+          eyebrow={t('dashboard.eyebrow')}
+          title={t('dashboard.titulo')}
           right={
             <View style={styles.mesSelector}>
               <TouchableOpacity
@@ -212,7 +219,7 @@ export default function FinanceiroScreen() {
                   setMesSelecionado(null);
                 }}
                 hitSlop={8}
-                accessibilityLabel="Mês anterior"
+                accessibilityLabel={t('dashboard.mesAnterior')}
               >
                 <Ionicons name="chevron-back" size={16} color={colors.text} />
               </TouchableOpacity>
@@ -224,7 +231,7 @@ export default function FinanceiroScreen() {
                 }}
                 disabled={mesOffset >= 0}
                 hitSlop={8}
-                accessibilityLabel="Próximo mês"
+                accessibilityLabel={t('dashboard.proximoMes')}
               >
                 <Ionicons
                   name="chevron-forward"
@@ -239,7 +246,7 @@ export default function FinanceiroScreen() {
         <EntradaSuave delay={0}>
           <View style={styles.heroCard}>
           <View style={styles.heroTop}>
-            <Text style={styles.heroEyebrow}>SALDO MENSAL</Text>
+            <Text style={styles.heroEyebrow}>{t('dashboard.saldoMensal')}</Text>
             <View
               style={[
                 styles.heroBadge,
@@ -253,10 +260,12 @@ export default function FinanceiroScreen() {
                 ]}
               >
                 {variacaoPercentual !== null
-                  ? `${variacaoPercentual >= 0 ? '+' : ''}${variacaoPercentual}% vs mês ant.`
+                  ? t('dashboard.variacao', {
+                      valor: `${variacaoPercentual >= 0 ? '+' : ''}${variacaoPercentual}`,
+                    })
                   : saldoPositivo
-                    ? 'Positivo'
-                    : 'Negativo'}
+                    ? t('dashboard.positivo')
+                    : t('dashboard.negativo')}
               </Text>
             </View>
           </View>
@@ -273,13 +282,12 @@ export default function FinanceiroScreen() {
                 <Ionicons name="arrow-up" size={14} color={colors.primary} />
               </View>
               <View style={styles.flex}>
-                <Text style={styles.metricLabel}>Receitas</Text>
+                <Text style={styles.metricLabel}>{t('dashboard.receitas')}</Text>
                 <Text style={styles.metricValue} numberOfLines={1} adjustsFontSizeToFit>
                   {formatCurrency(resumo.receita)}
                 </Text>
                 <Text style={styles.metricSub}>
-                  {resumo.mensalidadesRecebidas}{' '}
-                  {resumo.mensalidadesRecebidas === 1 ? 'paga' : 'pagas'}
+                  {t('dashboard.pagas', { count: resumo.mensalidadesRecebidas })}
                 </Text>
               </View>
             </View>
@@ -291,13 +299,12 @@ export default function FinanceiroScreen() {
                 <Ionicons name="arrow-down" size={14} color={colors.drivingError} />
               </View>
               <View style={styles.flex}>
-                <Text style={styles.metricLabel}>Despesas</Text>
+                <Text style={styles.metricLabel}>{t('dashboard.despesas')}</Text>
                 <Text style={styles.metricValue} numberOfLines={1} adjustsFontSizeToFit>
                   {formatCurrency(resumo.despesas)}
                 </Text>
                 <Text style={styles.metricSub}>
-                  {pagamentosPeriodo.length}{' '}
-                  {pagamentosPeriodo.length === 1 ? 'lançamento' : 'lançamentos'}
+                  {t('lancamentos', { count: pagamentosPeriodo.length })}
                 </Text>
               </View>
             </View>
@@ -315,28 +322,28 @@ export default function FinanceiroScreen() {
             contentStyle={styles.atalhoBtn}
             onPress={() => router.push('/(app)/financeiro/lucratividade')}
             accessibilityRole="button"
-            accessibilityLabel="Ver lucratividade por rota"
+            accessibilityLabel={t('dashboard.verLucratividade')}
           >
             <Ionicons name="analytics-outline" size={15} color={colors.primaryDark} />
-            <Text style={styles.atalhoTexto}>Lucratividade</Text>
+            <Text style={styles.atalhoTexto}>{t('dashboard.lucratividade')}</Text>
           </BotaoAnimado>
           <BotaoAnimado
             contentStyle={styles.atalhoBtn}
             onPress={() => router.push('/(app)/financeiro/despesa')}
             accessibilityRole="button"
-            accessibilityLabel="Lançar nova despesa"
+            accessibilityLabel={t('dashboard.lancarDespesa')}
           >
             <Ionicons name="add-circle-outline" size={15} color={colors.primaryDark} />
-            <Text style={styles.atalhoTexto}>Nova Despesa</Text>
+            <Text style={styles.atalhoTexto}>{t('dashboard.novaDespesa')}</Text>
           </BotaoAnimado>
           <BotaoAnimado
             contentStyle={styles.atalhoBtn}
             onPress={exportarFinanceiroMes}
             accessibilityRole="button"
-            accessibilityLabel="Exportar relatório mensal"
+            accessibilityLabel={t('dashboard.exportarRelatorio')}
           >
             <Ionicons name="share-outline" size={15} color={colors.primaryDark} />
-            <Text style={styles.atalhoTexto}>Exportar CSV</Text>
+            <Text style={styles.atalhoTexto}>{t('dashboard.exportarCsv')}</Text>
           </BotaoAnimado>
         </ScrollView>
         </EntradaSuave>
@@ -345,16 +352,16 @@ export default function FinanceiroScreen() {
         <Card style={styles.chartCard}>
           <View style={styles.chartHeader}>
             <View style={styles.flex}>
-              <Text style={styles.chartTitle}>Receita vs Despesas</Text>
+              <Text style={styles.chartTitle}>{t('dashboard.receitaVsDespesas')}</Text>
               <Text style={styles.chartSubtitle}>
-                Últimos 6 meses ({serie[0].label}–{serie[serie.length - 1].label})
+                {t('dashboard.ultimosMeses', { inicio: serie[0].label, fim: serie[serie.length - 1].label })}
               </Text>
             </View>
             <View style={styles.legendaInline}>
               <View style={[styles.legendaDot, { backgroundColor: colors.primary }]} />
-              <Text style={styles.legendaText}>Receita</Text>
+              <Text style={styles.legendaText}>{t('dashboard.legendaReceita')}</Text>
               <View style={[styles.legendaDot, { backgroundColor: colors.chartBrown }]} />
-              <Text style={styles.legendaText}>Despesas</Text>
+              <Text style={styles.legendaText}>{t('dashboard.legendaDespesas')}</Text>
             </View>
           </View>
           <BarChart
@@ -364,8 +371,12 @@ export default function FinanceiroScreen() {
           />
           <Text style={styles.chartDetalhe}>
             {mesDetalhe
-              ? `${mesDetalhe.label}: receita ${formatCurrency(mesDetalhe.receita)} • despesas ${formatCurrency(mesDetalhe.despesas)}`
-              : 'Toque em um mês para comparar os valores'}
+              ? t('dashboard.detalheMes', {
+                  mes: mesDetalhe.label,
+                  receita: formatCurrency(mesDetalhe.receita),
+                  despesas: formatCurrency(mesDetalhe.despesas),
+                })
+              : t('dashboard.toqueMes')}
           </Text>
         </Card>
         </EntradaSuave>
@@ -373,16 +384,16 @@ export default function FinanceiroScreen() {
         <EntradaSuave delay={160}>
         <Card style={styles.chartCard}>
           <View style={styles.chartHeader}>
-            <Text style={[styles.chartTitle, styles.flex]}>Composição de Despesas</Text>
-            <Text style={styles.total}>Total: {formatCurrency(composicao.total)}</Text>
+            <Text style={[styles.chartTitle, styles.flex]}>{t('dashboard.composicao')}</Text>
+            <Text style={styles.total}>{t('dashboard.total', { valor: formatCurrency(composicao.total) })}</Text>
           </View>
           {composicao.total === 0 ? (
-            <Text style={styles.empty}>Nenhuma despesa registrada neste mês.</Text>
+            <Text style={styles.empty}>{t('dashboard.semDespesasMes')}</Text>
           ) : (
             <View style={styles.donutRow}>
               <DonutChart
                 fatias={composicao.fatias}
-                titulo="Despesas"
+                titulo={t('dashboard.donutTitulo')}
                 valor={formatarInteiro(composicao.total)}
               />
               <View style={styles.donutLegenda}>
@@ -400,14 +411,14 @@ export default function FinanceiroScreen() {
         </EntradaSuave>
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Mensalidades (Receitas)</Text>
+          <Text style={styles.sectionTitle}>{t('dashboard.mensalidadesReceitas')}</Text>
           <TouchableOpacity onPress={() => router.push('/(app)/financeiro/mensalidades')} hitSlop={8}>
-            <Text style={styles.link}>Ver Todas</Text>
+            <Text style={styles.link}>{t('dashboard.verTodas')}</Text>
           </TouchableOpacity>
         </View>
         {mensalidadesMes.length === 0 ? (
           <Card>
-            <Text style={styles.empty}>Nenhuma mensalidade com vencimento neste mês.</Text>
+            <Text style={styles.empty}>{t('dashboard.semMensalidadesMes')}</Text>
           </Card>
         ) : (
           mensalidadesMes.map((m) => {
@@ -418,7 +429,7 @@ export default function FinanceiroScreen() {
                 activeOpacity={pendente ? 0.75 : 1}
                 disabled={!pendente}
                 onPress={() => acoesMensalidade(m, pagarERecarregar, cancelarERecarregar)}
-                accessibilityHint={pendente ? 'Toque para marcar como paga ou cancelar' : undefined}
+                accessibilityHint={pendente ? t('dashboard.dicaMensalidade') : undefined}
               >
                 <Card style={styles.row}>
                   <View style={styles.rowInfo}>
@@ -426,7 +437,7 @@ export default function FinanceiroScreen() {
                       {tituloMensalidade(m, nomeResponsavel(m.alunoId))}
                     </Text>
                     <Text style={styles.rowDate}>
-                      Vencimento {isoToBR(m.dataVencimento).slice(0, 5)}
+                      {t('dashboard.vencimento', { data: isoToBR(m.dataVencimento).slice(0, 5) })}
                     </Text>
                   </View>
                   <View style={styles.rowTrail}>
@@ -440,14 +451,14 @@ export default function FinanceiroScreen() {
         )}
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Despesas Recentes</Text>
+          <Text style={styles.sectionTitle}>{t('dashboard.despesasRecentes')}</Text>
           <TouchableOpacity onPress={() => router.push('/(app)/financeiro/despesa')} hitSlop={8}>
-            <Text style={styles.link}>+ Nova</Text>
+            <Text style={styles.link}>{t('dashboard.nova')}</Text>
           </TouchableOpacity>
         </View>
         {despesasRecentes.length === 0 ? (
           <Card>
-            <Text style={styles.empty}>Nenhuma despesa registrada neste mês.</Text>
+            <Text style={styles.empty}>{t('dashboard.semDespesasMes')}</Text>
           </Card>
         ) : (
           despesasRecentes.map((p) => (
@@ -464,7 +475,9 @@ export default function FinanceiroScreen() {
                   <Text style={styles.rowTitle} numberOfLines={1}>
                     {p.descricao}
                   </Text>
-                  <Text style={styles.rowDate}>Pago em {isoToBR(p.dataPagamento).slice(0, 5)}</Text>
+                  <Text style={styles.rowDate}>
+                    {t('dashboard.pagoEm', { data: isoToBR(p.dataPagamento).slice(0, 5) })}
+                  </Text>
                 </View>
                 <Text style={styles.despesaValor}>- {formatCurrency(p.valorPagamento)}</Text>
               </Card>
@@ -472,7 +485,7 @@ export default function FinanceiroScreen() {
           ))
         )}
         <TouchableOpacity style={styles.verTodas} onPress={() => router.push('/(app)/financeiro/despesas')}>
-          <Text style={styles.link}>Ver todas as despesas</Text>
+          <Text style={styles.link}>{t('dashboard.verTodasDespesas')}</Text>
           <Ionicons name="chevron-forward" size={14} color={colors.primary} />
         </TouchableOpacity>
       </ScrollView>

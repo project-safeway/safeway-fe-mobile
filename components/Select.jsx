@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../constants/colors';
 
 /**
@@ -24,13 +25,15 @@ import { colors } from '../constants/colors';
  */
 export function Select({
   label,
-  placeholder = 'Selecione',
+  placeholder: placeholderProp,
   value,
   options,
   onChange,
   error,
   compact = false,
 }) {
+  const { t } = useTranslation('componentes');
+  const placeholder = placeholderProp ?? t('select.placeholder');
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const selected = options.find((o) => o.value === value);

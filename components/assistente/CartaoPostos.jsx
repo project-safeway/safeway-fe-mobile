@@ -1,13 +1,18 @@
 import { View, Text, StyleSheet, TouchableOpacity, Linking, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../../constants/colors';
 import { formatCurrency, isoToBR } from '../../utils/formatters';
 import { montarLinkMapa } from '../../utils/mensagens';
 
-const PRODUTO = { GASOLINA: 'Gasolina', ETANOL: 'Etanol', DIESEL: 'Diesel' };
+const PRODUTOS = ['GASOLINA', 'ETANOL', 'DIESEL'];
 
-const nomeProduto = (produto) =>
-  PRODUTO[produto] ?? (produto ? produto.charAt(0) + produto.slice(1).toLowerCase().replace(/_/g, ' ') : 'Combustível');
+const nomeProduto = (produto, t) => {
+  if (PRODUTOS.includes(produto)) return t(`cartaoPostos.produtos.${produto}`);
+  return produto
+    ? produto.charAt(0) + produto.slice(1).toLowerCase().replace(/_/g, ' ')
+    : t('cartaoPostos.combustivel');
+};
 
 /**
  * Lista de postos da ação SUGERIR_POSTOS (preços da ANP carregados pelo ETL).
@@ -15,11 +20,13 @@ const nomeProduto = (produto) =>
  * @param {{ produto: string, municipio: string, dataColeta: string, postos: Object[] }} props.acao
  */
 export function CartaoPostos({ acao }) {
+  const { t } = useTranslation('assistente');
   const postos = acao.postos || [];
+  const produto = nomeProduto(acao.produto, t);
 
   const abrirMapa = (posto) => {
     Linking.openURL(montarLinkMapa(posto)).catch(() =>
-      Alert.alert('Mapa indisponível', 'Não consegui abrir o mapa neste celular.')
+      Alert.alert(t('alertas.mapaIndisponivelTitulo'), t('alertas.mapaIndisponivelMensagem'))
     );
   };
 
@@ -28,12 +35,11 @@ export function CartaoPostos({ acao }) {
       <View style={styles.topo}>
         <Ionicons name="speedometer-outline" size={16} color={colors.primary} />
         <Text style={styles.titulo}>
-          {nomeProduto(acao.produto)}
-          {acao.municipio ? ` em ${acao.municipio}` : ''}
+          {acao.municipio ? t('cartaoPostos.produtoEmMunicipio', { produto, municipio: acao.municipio }) : produto}
         </Text>
       </View>
       {acao.dataColeta ? (
-        <Text style={styles.coleta}>Preços da ANP coletados em {isoToBR(acao.dataColeta)}</Text>
+        <Text style={styles.coleta}>{t('cartaoPostos.coletaAnp', { data: isoToBR(acao.dataColeta) })}</Text>
       ) : null}
 
       {postos.length ? (
@@ -53,16 +59,16 @@ export function CartaoPostos({ acao }) {
               <TouchableOpacity
                 style={styles.mapa}
                 onPress={() => abrirMapa(posto)}
-                accessibilityLabel={`Abrir ${posto.revenda} no mapa`}
+                accessibilityLabel={t('cartaoPostos.abrirNoMapa', { nome: posto.revenda })}
               >
                 <Ionicons name="navigate-outline" size={14} color={colors.primary} />
-                <Text style={styles.mapaTexto}>Mapa</Text>
+                <Text style={styles.mapaTexto}>{t('cartaoPostos.mapa')}</Text>
               </TouchableOpacity>
             </View>
           </View>
         ))
       ) : (
-        <Text style={styles.vazio}>Nenhum posto encontrado.</Text>
+        <Text style={styles.vazio}>{t('cartaoPostos.nenhumPosto')}</Text>
       )}
     </View>
   );

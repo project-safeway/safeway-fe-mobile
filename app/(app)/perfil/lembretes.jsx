@@ -15,6 +15,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { BackHeader } from '../../../components/BackHeader';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
@@ -29,6 +30,7 @@ import {
   excluirLembrete,
   listarLembretes,
 } from '../../../services/lembretes';
+import { localeAtual } from '../../../i18n/traduzir';
 import { isoToBR, maskDate } from '../../../utils/formatters';
 import {
   CATEGORIAS_LEMBRETE,
@@ -48,6 +50,7 @@ const FORM_INICIAL = {
 };
 
 export default function LembretesScreen() {
+  const { t, i18n } = useTranslation('perfil');
   const insets = useSafeAreaInsets();
   const [lembretes, setLembretes] = useState([]);
   const [carregado, setCarregado] = useState(false);
@@ -129,7 +132,7 @@ export default function LembretesScreen() {
       setModalAberto(false);
       await recarregar();
     } catch (e) {
-      Alert.alert('Não foi possível salvar', e.message);
+      Alert.alert(t('lembretes.erroSalvar'), e.message);
     } finally {
       setSalvando(false);
     }
@@ -137,18 +140,18 @@ export default function LembretesScreen() {
 
   const marcarConcluido = (item) => {
     const msg = item.recurrenceMonths
-      ? `Marcar "${item.title}" como concluído? O próximo vencimento será reagendado automaticamente para daqui a ${item.recurrenceMonths} meses.`
-      : `Marcar "${item.title}" como concluído hoje?`;
-    Alert.alert('Concluir lembrete', msg, [
-      { text: 'Cancelar', style: 'cancel' },
+      ? t('lembretes.concluir.comRecorrencia', { titulo: item.title, count: Number(item.recurrenceMonths) })
+      : t('lembretes.concluir.semRecorrencia', { titulo: item.title });
+    Alert.alert(t('lembretes.concluir.titulo'), msg, [
+      { text: t('comum:acoes.cancelar'), style: 'cancel' },
       {
-        text: 'Concluir',
+        text: t('lembretes.concluir.botao'),
         onPress: async () => {
           try {
             await concluirLembrete(item.id);
             await recarregar();
           } catch (e) {
-            Alert.alert('Não foi possível concluir', e.message);
+            Alert.alert(t('lembretes.concluir.erro'), e.message);
           }
         },
       },
@@ -156,17 +159,17 @@ export default function LembretesScreen() {
   };
 
   const confirmarExclusao = (item) => {
-    Alert.alert('Excluir lembrete', `Deseja remover "${item.title}"?`, [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('lembretes.excluir.titulo'), t('lembretes.excluir.mensagem', { titulo: item.title }), [
+      { text: t('comum:acoes.cancelar'), style: 'cancel' },
       {
-        text: 'Excluir',
+        text: t('comum:acoes.excluir'),
         style: 'destructive',
         onPress: async () => {
           try {
             await excluirLembrete(item.id);
             await recarregar();
           } catch (e) {
-            Alert.alert('Não foi possível excluir', e.message);
+            Alert.alert(t('lembretes.excluir.erro'), e.message);
           }
         },
       },
@@ -177,16 +180,17 @@ export default function LembretesScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <FlatList
         data={lembretes}
+        extraData={i18n.language}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <BackHeader
-            title="Manutenção e Docs"
-            subtitle="Troca de óleo, vistoria escolar, licenciamento e CNH"
+            title={t('lembretes.tela.titulo')}
+            subtitle={t('lembretes.tela.subtitulo')}
             right={
               <TouchableOpacity style={styles.novoBtn} onPress={abrirNovo}>
                 <Ionicons name="add" size={18} color={colors.white} />
-                <Text style={styles.novoText}>Novo</Text>
+                <Text style={styles.novoText}>{t('lembretes.tela.novo')}</Text>
               </TouchableOpacity>
             }
           />
@@ -195,11 +199,9 @@ export default function LembretesScreen() {
           carregado ? (
             <Card style={styles.emptyCard}>
               <Ionicons name="build-outline" size={40} color={colors.border} />
-              <Text style={styles.emptyTitle}>Nenhum lembrete cadastrado</Text>
-              <Text style={styles.emptyText}>
-                Cadastre troca de óleo, vistoria semestral do DETRAN, licenciamento e vencimento da CNH.
-              </Text>
-              <Button title="Criar primeiro lembrete" onPress={abrirNovo} style={styles.emptyBtn} />
+              <Text style={styles.emptyTitle}>{t('lembretes.tela.vazioTitulo')}</Text>
+              <Text style={styles.emptyText}>{t('lembretes.tela.vazioTexto')}</Text>
+              <Button title={t('lembretes.tela.criarPrimeiro')} onPress={abrirNovo} style={styles.emptyBtn} />
             </Card>
           ) : (
             <EstadoCarregamento erro={erro} onTentarNovamente={recarregar} />
@@ -239,17 +241,23 @@ export default function LembretesScreen() {
               </View>
 
               <View style={styles.metaList}>
-                {item.dueDate ? <Text style={styles.meta}>Vencimento: {isoToBR(item.dueDate)}</Text> : null}
+                {item.dueDate ? (
+                  <Text style={styles.meta}>{t('lembretes.tela.vencimento', { data: isoToBR(item.dueDate) })}</Text>
+                ) : null}
                 {item.dueMileage !== null && item.dueMileage !== undefined ? (
                   <Text style={styles.meta}>
-                    Quilometragem alvo: {Number(item.dueMileage).toLocaleString('pt-BR')} km
+                    {t('lembretes.tela.kmAlvo', { km: Number(item.dueMileage).toLocaleString(localeAtual()) })}
                   </Text>
                 ) : null}
                 {item.recurrenceMonths ? (
-                  <Text style={styles.meta}>Recorrência: a cada {item.recurrenceMonths} meses</Text>
+                  <Text style={styles.meta}>
+                    {t('lembretes.tela.recorrencia', { count: Number(item.recurrenceMonths) })}
+                  </Text>
                 ) : null}
                 {item.lastCompletedAt ? (
-                  <Text style={styles.meta}>Última realização: {isoToBR(item.lastCompletedAt)}</Text>
+                  <Text style={styles.meta}>
+                    {t('lembretes.tela.ultimaRealizacao', { data: isoToBR(item.lastCompletedAt) })}
+                  </Text>
                 ) : null}
                 {item.notes ? <Text style={styles.notes}>{item.notes}</Text> : null}
               </View>
@@ -257,15 +265,15 @@ export default function LembretesScreen() {
               <View style={styles.acoes}>
                 <TouchableOpacity style={styles.concluirBtn} onPress={() => marcarConcluido(item)}>
                   <Ionicons name="checkmark-circle" size={15} color={colors.white} />
-                  <Text style={styles.concluirTexto}>Concluir</Text>
+                  <Text style={styles.concluirTexto}>{t('lembretes.tela.concluir')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.editarBtn} onPress={() => abrirEdicao(item)}>
                   <Ionicons name="create-outline" size={15} color={colors.text} />
-                  <Text style={styles.editarTexto}>Editar</Text>
+                  <Text style={styles.editarTexto}>{t('comum:acoes.editar')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.excluirBtn} onPress={() => confirmarExclusao(item)}>
                   <Ionicons name="trash-outline" size={15} color={colors.error} />
-                  <Text style={styles.excluirTexto}>Excluir</Text>
+                  <Text style={styles.excluirTexto}>{t('comum:acoes.excluir')}</Text>
                 </TouchableOpacity>
               </View>
             </Card>
@@ -282,19 +290,19 @@ export default function LembretesScreen() {
             >
               <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                 <Text style={styles.sheetTitle}>
-                  {editandoId ? 'Editar lembrete' : 'Novo lembrete do veículo'}
+                  {editandoId ? t('lembretes.form.tituloEditar') : t('lembretes.form.tituloNovo')}
                 </Text>
 
                 <Select
-                  label="Categoria *"
+                  label={t('lembretes.form.categoria')}
                   value={form.category}
                   options={OPCOES_CATEGORIA_LEMBRETE}
                   onChange={alterarCategoria}
                   error={errosForm.category}
                 />
                 <Input
-                  label="Título *"
-                  placeholder="Ex.: Vistoria semestral DETRAN"
+                  label={t('lembretes.form.titulo')}
+                  placeholder={t('lembretes.form.tituloPlaceholder')}
                   value={form.title}
                   onChangeText={(v) => setForm((p) => ({ ...p, title: v }))}
                   maxLength={120}
@@ -303,8 +311,8 @@ export default function LembretesScreen() {
                 <View style={styles.row}>
                   <View style={styles.col}>
                     <Input
-                      label="Vencimento"
-                      placeholder="DD/MM/AAAA"
+                      label={t('lembretes.form.vencimento')}
+                      placeholder={t('lembretes.form.vencimentoPlaceholder')}
                       value={form.dueDate}
                       onChangeText={(v) => setForm((p) => ({ ...p, dueDate: maskDate(v) }))}
                       keyboardType="number-pad"
@@ -313,8 +321,8 @@ export default function LembretesScreen() {
                   </View>
                   <View style={styles.col}>
                     <Input
-                      label="Quilometragem (km)"
-                      placeholder="Ex.: 120000"
+                      label={t('lembretes.form.km')}
+                      placeholder={t('lembretes.form.kmPlaceholder')}
                       value={form.dueMileage}
                       onChangeText={(v) => setForm((p) => ({ ...p, dueMileage: v.replace(/\D/g, '') }))}
                       keyboardType="number-pad"
@@ -323,16 +331,16 @@ export default function LembretesScreen() {
                   </View>
                 </View>
                 <Input
-                  label="Recorrência em meses (opcional)"
-                  placeholder="Ex.: 6 (reagenda ao concluir)"
+                  label={t('lembretes.form.recorrencia')}
+                  placeholder={t('lembretes.form.recorrenciaPlaceholder')}
                   value={form.recurrenceMonths}
                   onChangeText={(v) => setForm((p) => ({ ...p, recurrenceMonths: v.replace(/\D/g, '').slice(0, 2) }))}
                   keyboardType="number-pad"
                   error={errosForm.recurrenceMonths}
                 />
                 <Input
-                  label="Observações (opcional)"
-                  placeholder="Ex.: Oficina, documentos necessários..."
+                  label={t('lembretes.form.observacoes')}
+                  placeholder={t('lembretes.form.observacoesPlaceholder')}
                   value={form.notes}
                   onChangeText={(v) => setForm((p) => ({ ...p, notes: v }))}
                   maxLength={400}
@@ -340,13 +348,13 @@ export default function LembretesScreen() {
 
                 <View style={styles.sheetActions}>
                   <Button
-                    title="Cancelar"
+                    title={t('comum:acoes.cancelar')}
                     variant="outline"
                     onPress={fecharModal}
                     disabled={salvando}
                     style={styles.sheetBtn}
                   />
-                  <Button title="Salvar" onPress={salvar} loading={salvando} style={styles.sheetBtn} />
+                  <Button title={t('comum:acoes.salvar')} onPress={salvar} loading={salvando} style={styles.sheetBtn} />
                 </View>
               </ScrollView>
             </Pressable>

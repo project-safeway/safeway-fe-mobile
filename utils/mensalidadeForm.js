@@ -1,4 +1,5 @@
 import { brToISO, isoToBR, parseMoney } from './formatters';
+import { t } from '../i18n/traduzir';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -29,12 +30,12 @@ export function validarDesconto(valorTexto, valorAtual) {
   const valorDesconto = parseMoney(valorTexto);
   const atual = Number(valorAtual);
   if (isNaN(valorDesconto) || valorDesconto <= 0) {
-    return { valorDesconto: NaN, erro: 'Informe um desconto maior que zero.' };
+    return { valorDesconto: NaN, erro: t('financeiro:validacao.descontoMaiorQueZero') };
   }
   if (!isNaN(atual) && valorDesconto >= atual) {
     return {
       valorDesconto,
-      erro: 'O desconto deve ser menor que o valor atual da mensalidade.',
+      erro: t('financeiro:validacao.descontoMenorQueValor'),
     };
   }
   return { valorDesconto, erro: null };
@@ -50,21 +51,21 @@ export function validarNovaMensalidade(estado) {
   const valorMensalidade = parseMoney(estado.valor);
   const dataVencimento = brToISO(estado.dataVencimento);
 
-  if (!estado.alunoId) errors.alunoId = 'Selecione um aluno';
+  if (!estado.alunoId) errors.alunoId = t('financeiro:validacao.selecioneAluno');
   if (isNaN(valorMensalidade) || valorMensalidade <= 0) {
-    errors.valor = 'Informe um valor maior que zero';
+    errors.valor = t('financeiro:validacao.valorMaiorQueZero');
   }
-  if (!dataVencimento) errors.dataVencimento = 'Informe uma data válida (DD/MM/AAAA)';
+  if (!dataVencimento) errors.dataVencimento = t('financeiro:validacao.dataValida');
 
   if (estado.status === 'PAGO') {
     const valorPago = parseMoney(estado.valorPago);
     const dataPagamento = brToISO(estado.dataPagamento);
     if (isNaN(valorPago) || valorPago < 0) {
-      errors.valorPago = 'Informe o valor pago';
+      errors.valorPago = t('financeiro:validacao.informeValorPago');
     } else if (!isNaN(valorMensalidade) && valorPago > valorMensalidade) {
-      errors.valorPago = 'Valor pago não pode ser maior que a mensalidade';
+      errors.valorPago = t('financeiro:validacao.valorPagoMaior');
     }
-    if (!dataPagamento) errors.dataPagamento = 'Informe a data do pagamento (DD/MM/AAAA)';
+    if (!dataPagamento) errors.dataPagamento = t('financeiro:validacao.dataPagamento');
   }
 
   return errors;

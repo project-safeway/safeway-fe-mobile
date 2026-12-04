@@ -1,0 +1,124 @@
+{
+  "tela": {
+    "eyebrow": "SafeWay Assistant",
+    "titulo": "Voice Copilot",
+    "ouvirBriefing": "Listen to today's briefing",
+    "briefing": "Briefing",
+    "ativarLeitura": "Turn on read aloud",
+    "silenciarLeitura": "Mute read aloud",
+    "novaConversa": "New conversation",
+    "nova": "New",
+    "voltarParaRota": "Back to route {{nome}}",
+    "rotaEmAndamento": "{{nome}} in progress · {{aBordo}}/{{total}} in the van",
+    "entregues": "{{total}} dropped off",
+    "semRota": "No route in progress. Start a route to record attendance by voice.",
+    "avisoLocalizacao": "Allow location so the assistant can include where you are in delay notices to guardians and find gas stations near you. It is only used when you talk to the assistant.",
+    "permitir": "Allow",
+    "agoraNao": "Not now",
+    "vazioTitulo": "Say or type what you need",
+    "vazioTexto": "Tap the microphone and say who got on the van or was dropped off, report that you are in traffic, look for a gas station or ask about your finances.",
+    "modoDemonstracao": "Demo mode: answers are simulated in the app.",
+    "pensando": "Thinking…",
+    "porVoz": "By voice",
+    "desfeito": "Undone",
+    "desfazer": "Undo",
+    "enviarTodas": "Send all ({{total}}), one at a time",
+    "avisoEnvioWhatsApp": "Nothing is sent automatically: WhatsApp opens with the text ready and you confirm sending there.",
+    "avisoSalvarDespesa": "Nothing is saved automatically: say \"pode salvar\" or tap Save to record it in finances.",
+    "filaFaltam_one": "1 message left. Say \"pode mandar\" or tap to open the next one.",
+    "filaFaltam_other": "{{count}} messages left. Say \"pode mandar\" or tap to open the next one.",
+    "abrir": "Open",
+    "pararEnvio": "Stop sending",
+    "ouvindo": "Listening…",
+    "ouvindoDespesa": "Listening… say \"pode salvar\" or \"cancela\"",
+    "ouvindoMensagem": "Listening… say \"pode mandar\" or \"cancela\"",
+    "ouvindoPodeFalar": "Listening… go ahead",
+    "placeholder": "Type or tap to speak…",
+    "pararDeOuvir": "Stop listening",
+    "falar": "Speak"
+  },
+  "sugestoes": {
+    "entrouNaVan": "{{nome}} got on the van",
+    "paradoNoTransito": "I'm stuck in traffic",
+    "abasteci": "I put 180 reais of gas in today",
+    "briefingDoDia": "Give me today's briefing",
+    "abasteciNoPosto": "I put 180 reais of gas in today at Posto Ipiranga",
+    "gasolinaMaisBarata": "Where is the cheapest gas?"
+  },
+  "alertas": {
+    "telefoneInvalidoTitulo": "Invalid phone number",
+    "telefoneInvalidoMensagem": "{{nome}}'s phone number is not valid.",
+    "whatsappIndisponivelTitulo": "WhatsApp unavailable",
+    "whatsappIndisponivelMensagem": "I couldn't open WhatsApp on this phone.",
+    "desfazerFalhouTitulo": "Could not undo",
+    "mapaIndisponivelTitulo": "Map unavailable",
+    "mapaIndisponivelMensagem": "I couldn't open the map on this phone."
+  },
+  "erros": {
+    "semResposta": "I couldn't reach the assistant right now. Try again in a moment.",
+    "sessaoExpiradaAssistente": "Your session has expired. Sign in again to use the assistant.",
+    "demorou": "The assistant took too long to respond.",
+    "semConexao": "No connection to the assistant.",
+    "sessaoExpirada": "Your session has expired. Sign in again.",
+    "apiRespondeu": "AI API responded {{status}}"
+  },
+  "cartaoMensagem": {
+    "motivos": {
+      "ATRASO_GERAL": "Delay notice",
+      "ATRASO_ALUNO": "Notice about the student"
+    },
+    "mensagemPronta": "Message ready",
+    "abertaNoWhatsApp": "Opened in WhatsApp",
+    "descartada": "Discarded",
+    "naoEnviada": "Not sent",
+    "para": "To",
+    "responsavelPor": "guardian of {{nome}}",
+    "textoDaMensagem": "Message text",
+    "abrirWhatsAppPara": "Open WhatsApp for {{nome}}",
+    "abrirDeNovo": "Open again",
+    "abrirNoWhatsApp": "Open in WhatsApp",
+    "descartar": "Discard"
+  },
+  "cartaoDespesa": {
+    "titulo": "Record expense",
+    "salva": "Saved",
+    "descartada": "Discarded",
+    "aguardandoConfirmacao": "Awaiting confirmation",
+    "descricaoPlaceholder": "Expense description",
+    "dataPlaceholder": "DD/MM/YYYY",
+    "erroDescricao": "Enter a description for the expense.",
+    "erroValor": "Enter an amount greater than zero.",
+    "erroData": "Invalid date. Use DD/MM/YYYY.",
+    "aplicar": "Apply",
+    "data": "Date: {{data}}",
+    "salvarDespesaDe": "Save expense of {{valor}}",
+    "salvando": "Saving…",
+    "salvarNoFinanceiro": "Save to Finances",
+    "descartar": "Discard"
+  },
+  "cartaoPostos": {
+    "produtos": {
+      "GASOLINA": "Gasoline",
+      "ETANOL": "Ethanol",
+      "DIESEL": "Diesel"
+    },
+    "combustivel": "Fuel",
+    "produtoEmMunicipio": "{{produto}} in {{municipio}}",
+    "coletaAnp": "ANP prices collected on {{data}}",
+    "abrirNoMapa": "Open {{nome}} on the map",
+    "mapa": "Map",
+    "nenhumPosto": "No gas stations found."
+  },
+  "voz": {
+    "erros": {
+      "semPermissao": "Allow microphone access in your phone settings.",
+      "servicoIndisponivel": "Speech recognition unavailable. Turn on Google's voice service on your phone.",
+      "idiomaNaoSuportado": "Your phone's speech recognition does not support Portuguese.",
+      "semConexao": "No connection to transcribe the audio.",
+      "naoOuvi": "I didn't hear anything. Try speaking again.",
+      "ocupado": "The microphone is busy. Try again in a moment.",
+      "naoEntendi": "I couldn't understand the audio.",
+      "expoGo": "The microphone only works in the app installed from the development build, not in Expo Go."
+    }
+  }
+}

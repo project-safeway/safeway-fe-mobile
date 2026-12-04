@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import MapView, { Marker } from './MapaNativo';
 import { colors } from '../constants/colors';
 import { linkLocalizacao } from '../utils/mensagens';
@@ -16,7 +17,8 @@ const MAPA_DISPONIVEL = Boolean(MapView) && Boolean(Constants.expoConfig?.extra?
  * @param {string} [props.titulo]
  * @param {string} [props.subtitulo]
  */
-export function MapaVanAoVivo({ latitude, longitude, titulo = 'Van escolar', subtitulo }) {
+export function MapaVanAoVivo({ latitude, longitude, titulo, subtitulo }) {
+  const { t } = useTranslation('responsavel');
   const mapRef = useRef(null);
 
   useEffect(() => {
@@ -56,8 +58,8 @@ export function MapaVanAoVivo({ latitude, longitude, titulo = 'Van escolar', sub
           >
             <Marker
               coordinate={{ latitude, longitude }}
-              title={titulo}
-              description={subtitulo || 'Posição atual da van'}
+              title={titulo || t('mapa.vanEscolar')}
+              description={subtitulo || t('mapa.posicaoAtual')}
             >
               <View style={styles.pin}>
                 <Ionicons name="bus" size={16} color={colors.white} />
@@ -68,7 +70,7 @@ export function MapaVanAoVivo({ latitude, longitude, titulo = 'Van escolar', sub
       ) : null}
       <TouchableOpacity style={styles.linkBtn} onPress={abrirNoMaps} activeOpacity={0.75}>
         <Ionicons name="map-outline" size={14} color={colors.info} />
-        <Text style={styles.linkText}>Abrir localização no Google Maps</Text>
+        <Text style={styles.linkText}>{t('mapa.abrirNoMaps')}</Text>
       </TouchableOpacity>
     </View>
   );

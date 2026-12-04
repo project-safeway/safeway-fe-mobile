@@ -12,8 +12,10 @@ import {
 import { Link, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
+import { SeletorIdioma } from '../components/SeletorIdioma';
 import { colors } from '../constants/colors';
 import { validateLoginForm } from '../utils/validators';
 import { useKeyboardBottomInset } from '../hooks/useKeyboardBottomInset';
@@ -22,6 +24,7 @@ import { buscarUsuario } from '../services/usuario';
 import { extrairRoleDoJwt, rotaInicialPorPerfil } from '../utils/responsavel';
 
 export default function LoginScreen() {
+  const { t } = useTranslation('auth');
   const scrollRef = useRef(null);
   const fieldY = useRef({});
   const keyboardInset = useKeyboardBottomInset();
@@ -61,7 +64,7 @@ export default function LoginScreen() {
       }
       router.replace(rotaInicialPorPerfil(role));
     } catch (erro) {
-      Alert.alert('Não foi possível entrar', erro.message);
+      Alert.alert(t('login.erroEntrar'), erro.message);
     } finally {
       setLoading(false);
     }
@@ -85,21 +88,21 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
           automaticallyAdjustKeyboardInsets
         >
+          <SeletorIdioma compacto style={styles.idioma} />
+
           <View style={styles.header}>
             <View style={styles.logo}>
               <Ionicons name="bus-outline" size={36} color={colors.white} />
             </View>
-            <Text style={styles.title}>Bem-vindo ao SafeWay</Text>
-            <Text style={styles.subtitle}>
-              Seja bem-vindo de volta,{'\n'}Insira suas informações abaixo!
-            </Text>
+            <Text style={styles.title}>{t('login.titulo')}</Text>
+            <Text style={styles.subtitle}>{t('login.subtitulo')}</Text>
           </View>
 
           <View style={styles.form}>
             <View onLayout={registerFieldY('email')}>
               <Input
-                label="E-mail"
-                placeholder="seuemail@exemplo.com.br"
+                label={t('campos.email')}
+                placeholder={t('campos.emailPlaceholder')}
                 value={email}
                 onChangeText={setEmail}
                 leftIcon="mail-outline"
@@ -113,8 +116,8 @@ export default function LoginScreen() {
             </View>
             <View onLayout={registerFieldY('senha')}>
               <Input
-                label="Senha"
-                placeholder="Digite sua senha de acesso"
+                label={t('campos.senha')}
+                placeholder={t('login.senhaPlaceholder')}
                 value={senha}
                 onChangeText={setSenha}
                 leftIcon="lock-closed-outline"
@@ -129,23 +132,23 @@ export default function LoginScreen() {
               style={styles.forgot}
               onPress={() => router.push('/forgot-password')}
             >
-              <Text style={styles.forgotText}>Esqueceu a senha?</Text>
+              <Text style={styles.forgotText}>{t('login.esqueceuSenha')}</Text>
             </TouchableOpacity>
           </View>
 
-          <Button title="Entrar no App" onPress={handleLogin} loading={loading} />
+          <Button title={t('login.entrar')} onPress={handleLogin} loading={loading} />
 
           <View style={styles.footer}>
             <View style={styles.dividerRow}>
               <View style={styles.divider} />
-              <Text style={styles.dividerText}>OU</Text>
+              <Text style={styles.dividerText}>{t('login.ou')}</Text>
               <View style={styles.divider} />
             </View>
             <Link href="/register" asChild>
-              <Button title="Criar conta de motorista" variant="outline" />
+              <Button title={t('login.criarConta')} variant="outline" />
             </Link>
             <Link href="/convite" asChild>
-              <Button title="Sou responsável (tenho convite)" variant="soft" />
+              <Button title={t('login.souResponsavel')} variant="soft" />
             </Link>
           </View>
         </ScrollView>
@@ -157,7 +160,8 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: 28, paddingTop: 36 },
+  content: { flexGrow: 1, paddingHorizontal: 28, paddingTop: 16 },
+  idioma: { alignSelf: 'flex-end', marginBottom: 20 },
   header: { alignItems: 'center', marginBottom: 36 },
   logo: {
     width: 72,
