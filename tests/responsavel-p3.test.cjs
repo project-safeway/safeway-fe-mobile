@@ -290,4 +290,164 @@ test('formatarDistanciaCurta e formatarEtaVan exibem distancia e tempo estimado 
     'Em trajeto • ~6 min (850 m)'
   );
   assert.equal(utils.formatarEtaVan({ todayStatus: 'WAITING' }), 'Van a caminho ao vivo');
+
+  assert.equal(
+    utils.formatarEtaVan({
+      vanEtaMinutes: 5,
+      vanDistanceMeters: 1000,
+      todayStatus: 'WAITING',
+      todayRouteType: 'TO_SCHOOL',
+    }),
+    'Van a caminho de casa • ~5 min (1,0 km)'
+  );
+  assert.equal(
+    utils.formatarEtaVan({
+      vanEtaMinutes: 8,
+      vanDistanceMeters: 2400,
+      todayStatus: 'PRESENT',
+      todayRouteType: 'TO_SCHOOL',
+    }),
+    'A caminho da escola • ~8 min (2,4 km)'
+  );
+  assert.equal(
+    utils.formatarEtaVan({
+      vanEtaMinutes: 3,
+      vanDistanceMeters: 600,
+      todayStatus: 'WAITING',
+      todayRouteType: 'FROM_SCHOOL',
+    }),
+    'Van a caminho da escola • ~3 min (600 m)'
+  );
+  assert.equal(
+    utils.formatarEtaVan({
+      vanEtaMinutes: 7,
+      vanDistanceMeters: 1800,
+      todayStatus: 'PRESENT',
+      todayRouteType: 'FROM_SCHOOL',
+    }),
+    'A caminho de casa • ~7 min (1,8 km)'
+  );
+});
+
+test('deveExibirMapaAoVivo acompanha ida, embarque e trajeto completo ate marcar como entregue', async () => {
+  const { utils } = await carregarResponsavel();
+  const base = {
+    homeLatitude: -23.5489,
+    homeLongitude: -46.6388,
+    schoolLatitude: -23.5614,
+    schoolLongitude: -46.6558,
+    todayRouteType: 'TO_SCHOOL',
+  };
+
+  assert.equal(utils.deveExibirMapaAoVivo({ ...base, todayStatus: 'WAITING' }), false);
+
+  // Rota iniciada, mas ainda existem outras crianças antes do filho -> mapa bloqueado!
+  const aguardandoNaFila = {
+    ...base,
+    todayStatus: 'WAITING',
+    todayAttendanceStatus: 'IN_PROGRESS',
+    liveTrackingAllowed: false,
+    stopsBeforeStudent: 2,
+  };
+  assert.equal(utils.deveExibirMapaAoVivo(aguardandoNaFila), false);
+  assert.equal(utils.aguardandoVezNaRota(aguardandoNaFila), true);
+
+  // Filho virou o próximo embarque -> mapa liberado!
+  const proximoEmbarque = {
+    ...base,
+    todayStatus: 'WAITING',
+    todayAttendanceStatus: 'IN_PROGRESS',
+    liveTrackingAllowed: true,
+    stopsBeforeStudent: 0,
+  };
+  assert.equal(utils.deveExibirMapaAoVivo(proximoEmbarque), true);
+  assert.equal(utils.aguardandoVezNaRota(proximoEmbarque), false);
+
+  // Filho embarcou (PRESENT) -> mapa continua liberado até chegar na escola!
+  assert.equal(
+    utils.deveExibirMapaAoVivo({
+      ...base,
+      todayStatus: 'PRESENT',
+      todayAttendanceStatus: 'IN_PROGRESS',
+      liveTrackingAllowed: true,
+      vanLatitude: -23.553,
+      vanLongitude: -46.645,
+      vanUpdatedAt: '2026-12-04T10:15:00Z',
+    }),
+    true
+  );
+
+  assert.equal(
+    utils.deveExibirMapaAoVivo({
+      ...base,
+      todayStatus: 'PRESENT',
+      todayAttendanceStatus: 'IN_PROGRESS',
+    }),
+    true
+  );
+
+  assert.equal(
+    utils.deveExibirMapaAoVivo({
+      ...base,
+      todayStatus: 'DELIVERED',
+      todayAttendanceStatus: 'IN_PROGRESS',
+      vanLatitude: -23.5614,
+      vanLongitude: -46.6558,
+      vanUpdatedAt: '2026-12-04T10:30:00Z',
+    }),
+    false
+  );
+
+  assert.equal(
+    utils.deveExibirMapaAoVivo({
+      ...base,
+      todayStatus: 'ABSENT',
+      todayAttendanceStatus: 'IN_PROGRESS',
+      vanUpdatedAt: '2026-12-04T10:15:00Z',
+    }),
+    false
+  );
+});
+
+test('montarTrajetoResponsavel e linkMapaTrajetoResponsavel montam origem, destino e direcoes corretamente', async () => {
+  const { utils } = await carregarResponsavel();
+
+  const idaEmbarcado = utils.montarTrajetoResponsavel({
+    todayRouteType: 'TO_SCHOOL',
+    todayStatus: 'PRESENT',
+    vanLatitude: -23.553,
+    vanLongitude: -46.645,
+    homeLatitude: -23.5489,
+    homeLongitude: -46.6388,
+    schoolLatitude: -23.5614,
+    schoolLongitude: -46.6558,
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(idaEmbarcado.origem)), { latitude: -23.5489, longitude: -46.6388 });
+  assert.deepEqual(JSON.parse(JSON.stringify(idaEmbarcado.destino)), { latitude: -23.5614, longitude: -46.6558 });
+  assert.deepEqual(JSON.parse(JSON.stringify(idaEmbarcado.proximoDestino)), { latitude: -23.5614, longitude: -46.6558 });
+  assert.equal(idaEmbarcado.pontosMapa.length, 3);
+  assert.equal(
+    utils.linkMapaTrajetoResponsavel(idaEmbarcado),
+    'https://www.google.com/maps/dir/?api=1&origin=-23.553000,-46.645000&destination=-23.561400,-46.655800&travelmode=driving'
+  );
+
+  const voltaAguardando = utils.montarTrajetoResponsavel({
+    todayRouteType: 'FROM_SCHOOL',
+    todayStatus: 'WAITING',
+    homeLatitude: -23.5489,
+    homeLongitude: -46.6388,
+    schoolLatitude: -23.5614,
+    schoolLongitude: -46.6558,
+  });
+  assert.equal(voltaAguardando.ehVolta, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(voltaAguardando.origem)), { latitude: -23.5614, longitude: -46.6558 });
+  assert.deepEqual(JSON.parse(JSON.stringify(voltaAguardando.destino)), { latitude: -23.5489, longitude: -46.6388 });
+  assert.deepEqual(JSON.parse(JSON.stringify(voltaAguardando.proximoDestino)), { latitude: -23.5614, longitude: -46.6558 });
+
+  const soVan = utils.montarTrajetoResponsavel({
+    todayStatus: 'PRESENT',
+    vanLatitude: -23.553,
+    vanLongitude: -46.645,
+  });
+  assert.equal(utils.linkMapaTrajetoResponsavel(soVan), 'https://www.google.com/maps?q=-23.553000,-46.645000');
 });

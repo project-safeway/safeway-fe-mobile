@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
+import * as Location from 'expo-location';
 import { t } from '../i18n/traduzir';
 import * as apiChamadas from '../services/chamadas';
 import { carregarFilaOffline, salvarFilaOffline } from '../services/filaOfflineStorage';
@@ -124,6 +125,99 @@ export function ChamadaProvider({ children }) {
     }, 15000);
     return () => clearInterval(timer);
   }, [filaOffline.length, sincronizarFilaOffline]);
+
+  // Publica GPS ao vivo durante toda a chamada ativa (inclusive fora da tela da rota e com a van parada).
+  useEffect(() => {
+    const attendanceId = chamada?.id;
+    if (!attendanceId) return undefined;
+
+    let ativo = true;
+    let assinatura = null;
+    let heartbeat = null;
+    let ultimoEnvioMs = 0;
+    let ultimaCoords = null;
+
+    const enviar = (coords, { forcar = false } = {}) => {
+      if (!ativo || !coords) return;
+      const agora = Date.now();
+      if (!forcar && agora - ultimoEnvioMs < 8000) return;
+      ultimoEnvioMs = agora;
+      ultimaCoords = coords;
+      const speedKmh =
+        typeof coords.speed === 'number' && Number.isFinite(coords.speed) && coords.speed >= 0
+          ? Number((coords.speed * 3.6).toFixed(1))
+          : null;
+      apiChamadas
+        .enviarLocalizacaoChamada(attendanceId, {
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          speedKmh,
+        })
+        .catch(() => {});
+    };
+
+    (async () => {
+      try {
+        let { status } = await Location.getForegroundPermissionsAsync();
+        if (status === 'undetermined') {
+          status = (await Location.requestForegroundPermissionsAsync()).status;
+        }
+        if (!ativo || status !== 'granted') return;
+
+        try {
+          const atual =
+            (await Location.getLastKnownPositionAsync()) ??
+            (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+          if (atual?.coords) enviar(atual.coords, { forcar: true });
+        } catch {
+          // segue aguardando watchPositionAsync ou heartbeat
+        }
+
+        if (!ativo) return;
+
+        try {
+          assinatura = await Location.watchPositionAsync(
+            {
+              accuracy: Location.Accuracy.Balanced,
+              timeInterval: 10000,
+              distanceInterval: 15,
+            },
+            (posicao) => {
+              if (posicao?.coords) enviar(posicao.coords);
+            }
+          );
+        } catch (e) {
+          console.warn('[chamada] watchPositionAsync indisponível:', e.message);
+        }
+
+        heartbeat = setInterval(async () => {
+          if (!ativo || Date.now() - ultimoEnvioMs < 14000) return;
+          try {
+            const atual =
+              (await Location.getLastKnownPositionAsync({ maxAge: 30000 })) ??
+              (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null));
+            if (atual?.coords) {
+              enviar(atual.coords, { forcar: true });
+              return;
+            }
+          } catch {
+            // fallback para a última coordenada conhecida enquanto parado
+          }
+          if (ultimaCoords) {
+            enviar(ultimaCoords, { forcar: true });
+          }
+        }, 15000);
+      } catch (e) {
+        console.warn('[chamada] envio de posição ao vivo indisponível:', e.message);
+      }
+    })();
+
+    return () => {
+      ativo = false;
+      assinatura?.remove?.();
+      if (heartbeat) clearInterval(heartbeat);
+    };
+  }, [chamada?.id]);
 
   /**
    * Abre (ou retoma) a chamada do itinerário: POST /routes/{id}/attendances.

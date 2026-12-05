@@ -248,11 +248,129 @@ export function formatarDistanciaCurta(metros) {
 }
 
 /**
- * Monta o texto amigável do ETA ao vivo da van no portal do responsável.
- * @param {{ vanEtaMinutes?: number | null, vanDistanceMeters?: number | null, todayStatus?: string | null }} dados
+ * Converte um par latitude/longitude em objeto de coordenada válida ou retorna null.
+ * @param {number|string|null|undefined} latitude
+ * @param {number|string|null|undefined} longitude
+ * @returns {{ latitude: number, longitude: number } | null}
  */
-export function formatarEtaVan({ vanEtaMinutes, vanDistanceMeters, todayStatus } = {}) {
-  const prefixo = todayStatus === 'PRESENT' ? t('responsavel:eta.emTrajeto') : t('responsavel:eta.vanACaminho');
+export function coordenadaValida(latitude, longitude) {
+  if (latitude === null || latitude === undefined || latitude === '') return null;
+  if (longitude === null || longitude === undefined || longitude === '') return null;
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return { latitude: lat, longitude: lng };
+}
+
+/**
+ * Monta os pontos do trajeto do aluno para exibição no mapa do responsável
+ * (posição ao vivo da van + casa + escola + origem/destino conforme tipo de rota).
+ */
+export function montarTrajetoResponsavel(filho) {
+  const van = coordenadaValida(filho?.vanLatitude, filho?.vanLongitude);
+  const casa = coordenadaValida(filho?.homeLatitude, filho?.homeLongitude);
+  const escola = coordenadaValida(filho?.schoolLatitude, filho?.schoolLongitude);
+  const ehVolta = filho?.todayRouteType === 'FROM_SCHOOL';
+  const origem = ehVolta ? escola : casa;
+  const destino = ehVolta ? casa : escola;
+  const proximoDestino = ehVolta
+    ? filho?.todayStatus === 'PRESENT'
+      ? casa
+      : escola
+    : filho?.todayStatus === 'PRESENT'
+      ? escola
+      : casa;
+  const pontosRotaBase = origem && destino ? [origem, destino] : [];
+  const pontosMapa = [van, origem, destino].filter(Boolean);
+
+  return {
+    van,
+    casa,
+    escola,
+    origem,
+    destino,
+    proximoDestino,
+    ehVolta,
+    pontosRotaBase,
+    pontosMapa,
+  };
+}
+
+/**
+ * Define se o bloco de mapa/acompanhamento ao vivo deve aparecer para o aluno:
+ * libera somente quando o aluno for o próximo a embarcar (`liveTrackingAllowed === true`)
+ * e mantém liberado durante todo o trajeto (`PRESENT`), encerrando ao marcar como entregue (`DELIVERED`) ou ausente (`ABSENT`).
+ */
+export function deveExibirMapaAoVivo(filho) {
+  if (!filho) return false;
+  if (filho.todayStatus === 'DELIVERED' || filho.todayStatus === 'ABSENT') return false;
+  if (typeof filho.liveTrackingAllowed === 'boolean') {
+    if (!filho.liveTrackingAllowed) return false;
+    const trajeto = montarTrajetoResponsavel(filho);
+    return trajeto.pontosMapa.length > 0 || Boolean(filho.vanUpdatedAt);
+  }
+  const viagemAtiva =
+    filho.todayAttendanceStatus === 'IN_PROGRESS' ||
+    Boolean(filho.vanUpdatedAt) ||
+    filho.todayStatus === 'PRESENT';
+  if (!viagemAtiva) return false;
+  const trajeto = montarTrajetoResponsavel(filho);
+  return trajeto.pontosMapa.length > 0 || Boolean(filho.vanUpdatedAt);
+}
+
+/**
+ * Indica que a rota já começou, mas ainda há outras crianças antes do aluno —
+ * o mapa permanece oculto por privacidade até que ele seja o próximo embarque.
+ */
+export function aguardandoVezNaRota(filho) {
+  if (!filho) return false;
+  return (
+    filho.todayAttendanceStatus === 'IN_PROGRESS' &&
+    filho.todayStatus === 'WAITING' &&
+    filho.liveTrackingAllowed === false
+  );
+}
+
+/**
+ * Monta o link do Google Maps para o trajeto ou posição atual da van.
+ * @param {{ van?: { latitude: number, longitude: number } | null, origem?: { latitude: number, longitude: number } | null, destino?: { latitude: number, longitude: number } | null, proximoDestino?: { latitude: number, longitude: number } | null }} params
+ */
+export function linkMapaTrajetoResponsavel({ van, origem, destino, proximoDestino } = {}) {
+  const pontoOrigem = van || origem;
+  const pontoDestino = van ? proximoDestino || destino : destino;
+  if (pontoOrigem && pontoDestino) {
+    const o = `${Number(pontoOrigem.latitude).toFixed(6)},${Number(pontoOrigem.longitude).toFixed(6)}`;
+    const d = `${Number(pontoDestino.latitude).toFixed(6)},${Number(pontoDestino.longitude).toFixed(6)}`;
+    return `https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${d}&travelmode=driving`;
+  }
+  const unico = van || destino || origem;
+  if (!unico) return null;
+  return `https://www.google.com/maps?q=${Number(unico.latitude).toFixed(6)},${Number(unico.longitude).toFixed(6)}`;
+}
+
+/**
+ * Monta o texto amigável do ETA ao vivo da van no portal do responsável.
+ * @param {{ vanEtaMinutes?: number | null, vanDistanceMeters?: number | null, todayStatus?: string | null, todayRouteType?: string | null }} dados
+ */
+export function formatarEtaVan({ vanEtaMinutes, vanDistanceMeters, todayStatus, todayRouteType } = {}) {
+  let prefixo;
+  if (todayRouteType === 'FROM_SCHOOL') {
+    prefixo =
+      todayStatus === 'PRESENT'
+        ? t('responsavel:eta.aCaminhoCasa')
+        : t('responsavel:eta.vanIndoEscola');
+  } else if (todayRouteType === 'TO_SCHOOL') {
+    prefixo =
+      todayStatus === 'PRESENT'
+        ? t('responsavel:eta.aCaminhoEscola')
+        : t('responsavel:eta.vanIndoCasa');
+  } else {
+    prefixo =
+      todayStatus === 'PRESENT'
+        ? t('responsavel:eta.emTrajeto')
+        : t('responsavel:eta.vanACaminho');
+  }
+
   const distancia = formatarDistanciaCurta(vanDistanceMeters);
   const temEta = Number.isFinite(Number(vanEtaMinutes)) && Number(vanEtaMinutes) > 0;
   if (temEta && distancia) {

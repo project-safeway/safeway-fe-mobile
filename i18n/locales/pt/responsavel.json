@@ -26,6 +26,10 @@
   "eta": {
     "emTrajeto": "Em trajeto",
     "vanACaminho": "Van a caminho",
+    "vanIndoCasa": "Van a caminho de casa",
+    "aCaminhoEscola": "A caminho da escola",
+    "vanIndoEscola": "Van a caminho da escola",
+    "aCaminhoCasa": "A caminho de casa",
     "aoVivo": "{{prefixo}} ao vivo"
   },
   "aceiteConvite": {
@@ -45,9 +49,13 @@
   },
   "mapa": {
     "vanEscolar": "Van escolar",
+    "van": "Van",
+    "casa": "Casa",
+    "escola": "Escola",
     "posicaoAtual": "Posição atual da van",
     "localizacaoVan": "Localização da van escolar",
-    "abrirNoMaps": "Abrir localização no Google Maps"
+    "abrirNoMaps": "Abrir localização no Google Maps",
+    "abrirRotaNoMaps": "Ver trajeto no Google Maps"
   },
   "hoje": {
     "eyebrow": "Portal do Responsável",
@@ -91,6 +99,11 @@
     "atualizadoAs": "Atualizado às {{hora}}",
     "aoVivo": "AO VIVO",
     "sinalVan": "Sinal da van às {{hora}}",
+    "aguardandoSinalVan": "Aguardando sinal GPS da van...",
+    "rotaEmAndamento": "Rota em andamento",
+    "paradasAntes_one": "Falta 1 parada antes do seu filho • O mapa libera quando ele for o próximo",
+    "paradasAntes_other": "Faltam {{count}} paradas antes do seu filho • O mapa libera quando ele for o próximo",
+    "mapaLiberaNoProximo": "O mapa será liberado quando seu filho for o próximo a embarcar.",
     "vanDe": "Van de {{nome}}",
     "motorista": "Motorista",
     "falarMotoristaA11y": "Falar com motorista {{nome}} no WhatsApp",

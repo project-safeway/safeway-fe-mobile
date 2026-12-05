@@ -26,6 +26,10 @@
   "eta": {
     "emTrajeto": "On the way",
     "vanACaminho": "Van on its way",
+    "vanIndoCasa": "Van on its way home",
+    "aCaminhoEscola": "On the way to school",
+    "vanIndoEscola": "Van on its way to school",
+    "aCaminhoCasa": "On the way home",
     "aoVivo": "{{prefixo}} live"
   },
   "aceiteConvite": {
@@ -45,9 +49,13 @@
   },
   "mapa": {
     "vanEscolar": "School van",
+    "van": "Van",
+    "casa": "Home",
+    "escola": "School",
     "posicaoAtual": "Current van position",
     "localizacaoVan": "School van location",
-    "abrirNoMaps": "Open location in Google Maps"
+    "abrirNoMaps": "Open location in Google Maps",
+    "abrirRotaNoMaps": "View route in Google Maps"
   },
   "hoje": {
     "eyebrow": "Guardian Portal",
@@ -91,6 +99,11 @@
     "atualizadoAs": "Updated at {{hora}}",
     "aoVivo": "LIVE",
     "sinalVan": "Van signal at {{hora}}",
+    "aguardandoSinalVan": "Waiting for the van's GPS signal...",
+    "rotaEmAndamento": "Route in progress",
+    "paradasAntes_one": "1 stop left before your child • The map unlocks when they are next",
+    "paradasAntes_other": "{{count}} stops left before your child • The map unlocks when they are next",
+    "mapaLiberaNoProximo": "The map will unlock when your child is next for pickup.",
     "vanDe": "{{nome}}'s van",
     "motorista": "Driver",
     "falarMotoristaA11y": "Talk to driver {{nome}} on WhatsApp",

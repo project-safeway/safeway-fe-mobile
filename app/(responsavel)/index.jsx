@@ -34,7 +34,13 @@ import {
 import { hojeISO } from '../../utils/financeiro';
 import { brToISO, isoToBR, maskDate } from '../../utils/formatters';
 import { montarLinkWhatsApp } from '../../utils/mensagens';
-import { formatarEtaVan, infoStatusViagemHoje } from '../../utils/responsavel';
+import {
+  aguardandoVezNaRota,
+  deveExibirMapaAoVivo,
+  formatarEtaVan,
+  infoStatusViagemHoje,
+  montarTrajetoResponsavel,
+} from '../../utils/responsavel';
 
 function amanhaISO() {
   const d = new Date();
@@ -50,15 +56,16 @@ function iniciais(nome) {
   return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
 }
 
-function StepperViagem({ status, horaAtualizacao }) {
+function StepperViagem({ status, routeType, horaAtualizacao }) {
   const { t } = useTranslation('responsavel');
   if (status === 'ABSENT') return null;
 
+  const ehVolta = routeType === 'FROM_SCHOOL';
   const etapaAtual = status === 'DELIVERED' ? 3 : status === 'PRESENT' ? 2 : 1;
   const etapas = [
     {
       id: 1,
-      label: t('hoje.etapas.emCasa'),
+      label: ehVolta ? t('hoje.etapas.naEscola') : t('hoje.etapas.emCasa'),
       sub: etapaAtual > 1 && horaAtualizacao ? horaAtualizacao : t('hoje.etapas.aguardando'),
     },
     {
@@ -73,7 +80,7 @@ function StepperViagem({ status, horaAtualizacao }) {
     },
     {
       id: 3,
-      label: t('hoje.etapas.naEscola'),
+      label: ehVolta ? t('hoje.etapas.emCasa') : t('hoje.etapas.naEscola'),
       sub: etapaAtual === 3 ? t('hoje.etapas.entregue') : t('hoje.etapas.destino'),
     },
   ];
@@ -182,17 +189,24 @@ export default function ResponsavelHojeScreen() {
 
   const temRotaAtiva = Boolean(
     (filhos || []).some(
-      (f) => f.todayAttendanceStatus === 'IN_PROGRESS' || Boolean(f.vanUpdatedAt)
+      (f) =>
+        f.todayStatus !== 'DELIVERED' &&
+        f.todayStatus !== 'ABSENT' &&
+        (f.todayAttendanceStatus === 'IN_PROGRESS' || Boolean(f.vanUpdatedAt) || f.todayStatus === 'PRESENT')
     )
+  );
+  const temFilhoPendente = Boolean(
+    (filhos || []).some((f) => f.todayStatus !== 'DELIVERED' && f.todayStatus !== 'ABSENT')
   );
 
   useEffect(() => {
-    if (!focado || !temRotaAtiva) return undefined;
+    if (!focado || (!temRotaAtiva && !temFilhoPendente)) return undefined;
+    const intervalo = temRotaAtiva ? 10000 : 30000;
     const timer = setInterval(() => {
       carregar({ silencioso: true });
-    }, 15000);
+    }, intervalo);
     return () => clearInterval(timer);
-  }, [focado, temRotaAtiva, carregar]);
+  }, [focado, temRotaAtiva, temFilhoPendente, carregar]);
 
   const abrirModalFalta = (filho) => {
     setAlvoFalta(filho);
@@ -340,6 +354,9 @@ export default function ResponsavelHojeScreen() {
           filhosExibidos.map((filho) => {
             const statusInfo = infoStatusViagemHoje(filho.todayStatus);
             const faltas = faltasPorAluno[filho.studentId] || [];
+            const mostrarMapa = deveExibirMapaAoVivo(filho);
+            const emFilaDeEmbarque = aguardandoVezNaRota(filho);
+            const trajeto = montarTrajetoResponsavel(filho);
             const horaAtualizacao = filho.todayUpdatedAt
               ? new Date(filho.todayUpdatedAt).toLocaleTimeString('pt-BR', {
                   hour: '2-digit',
@@ -376,7 +393,11 @@ export default function ResponsavelHojeScreen() {
                     </View>
                   </View>
 
-                  <StepperViagem status={filho.todayStatus} horaAtualizacao={horaAtualizacao} />
+                  <StepperViagem
+                    status={filho.todayStatus}
+                    routeType={filho.todayRouteType}
+                    horaAtualizacao={horaAtualizacao}
+                  />
 
                   <View style={[styles.statusBox, { backgroundColor: statusInfo.fundo }]}>
                     <Ionicons name={statusInfo.icone} size={22} color={statusInfo.cor} />
@@ -393,9 +414,7 @@ export default function ResponsavelHojeScreen() {
                     </View>
                   </View>
 
-                  {filho.vanUpdatedAt &&
-                  filho.todayStatus !== 'DELIVERED' &&
-                  filho.todayStatus !== 'ABSENT' ? (
+                  {mostrarMapa ? (
                     <View style={styles.etaWrap}>
                       <View style={styles.etaBox}>
                         <View style={styles.etaBadge}>
@@ -405,24 +424,42 @@ export default function ResponsavelHojeScreen() {
                         <View style={styles.flex}>
                           <Text style={styles.etaTexto}>{formatarEtaVan(filho)}</Text>
                           <Text style={styles.etaMeta}>
-                            {t('hoje.sinalVan', {
-                              hora: new Date(filho.vanUpdatedAt).toLocaleTimeString('pt-BR', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              }),
-                            })}
+                            {filho.vanUpdatedAt
+                              ? t('hoje.sinalVan', {
+                                  hora: new Date(filho.vanUpdatedAt).toLocaleTimeString('pt-BR', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  }),
+                                })
+                              : t('hoje.aguardandoSinalVan')}
                           </Text>
                         </View>
                       </View>
-                      {Number.isFinite(Number(filho.vanLatitude)) &&
-                      Number.isFinite(Number(filho.vanLongitude)) ? (
+                      {trajeto.pontosMapa.length > 0 ? (
                         <MapaVanAoVivo
-                          latitude={Number(filho.vanLatitude)}
-                          longitude={Number(filho.vanLongitude)}
+                          latitude={trajeto.van?.latitude ?? null}
+                          longitude={trajeto.van?.longitude ?? null}
+                          casa={trajeto.casa}
+                          escola={trajeto.escola}
+                          nomeEscola={filho.schoolName}
+                          tipoRota={filho.todayRouteType}
+                          statusViagem={filho.todayStatus}
                           titulo={t('hoje.vanDe', { nome: filho.studentName })}
                           subtitulo={formatarEtaVan(filho)}
                         />
                       ) : null}
+                    </View>
+                  ) : emFilaDeEmbarque ? (
+                    <View style={styles.filaBox}>
+                      <Ionicons name="bus-outline" size={18} color={colors.textSecondary} />
+                      <View style={styles.flex}>
+                        <Text style={styles.filaTitulo}>{t('hoje.rotaEmAndamento')}</Text>
+                        <Text style={styles.filaDesc}>
+                          {Number(filho.stopsBeforeStudent) > 0
+                            ? t('hoje.paradasAntes', { count: Number(filho.stopsBeforeStudent) })
+                            : t('hoje.mapaLiberaNoProximo')}
+                        </Text>
+                      </View>
                     </View>
                   ) : null}
                 </Card>
@@ -694,6 +731,19 @@ const styles = StyleSheet.create({
   etaBadgeText: { fontSize: 10, fontWeight: '800', color: colors.white, letterSpacing: 0.4 },
   etaTexto: { fontSize: 13, fontWeight: '800', color: colors.info },
   etaMeta: { marginTop: 1, fontSize: 11, color: colors.textSecondary },
+  filaBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.surfaceWarm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  filaTitulo: { fontSize: 13, fontWeight: '800', color: colors.text },
+  filaDesc: { marginTop: 2, fontSize: 12, color: colors.textSecondary },
   driverCard: {
     flexDirection: 'row',
     alignItems: 'center',
