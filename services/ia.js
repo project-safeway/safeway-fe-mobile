@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { t } from '../i18n/traduzir';
 import { ErroApi, definirToken, obterToken } from './api';
-import { responderMock } from './iaMock';
+import { obterDashboardMock, responderMock } from './iaMock';
 
 /**
  * Ações devolvidas pela ia-api (ver CONTRATO-IA.md na pasta raiz dos repositórios).
@@ -113,4 +113,59 @@ export async function enviarMensagem(body, contextoLocal) {
     resposta: data.resposta ?? '',
     acoes: Array.isArray(data.acoes) ? data.acoes : [],
   };
+}
+
+/**
+ * GET /ia/dashboard/insights — agrega o dataset da ANP (precos_combustiveis) e retorna 03 insights gerados por IA.
+ * @param {{ municipio?: string, produto?: string, forcar?: boolean }} [params]
+ */
+export async function buscarDashboardIA({ municipio = 'São Paulo', produto = 'GASOLINA', forcar = false } = {}) {
+  const url = apiUrl();
+  if (!url) {
+    console.log('[mock] GET /ia/dashboard/insights', { municipio, produto, forcar });
+    return obterDashboardMock({ municipio, produto });
+  }
+
+  const query = new URLSearchParams({
+    municipio,
+    produto,
+    ...(forcar ? { forcar: 'true' } : {}),
+  }).toString();
+
+  const token = obterToken();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TEMPO_LIMITE_IA_MS);
+  let response;
+  try {
+    response = await fetch(`${url}/ia/dashboard/insights?${query}`, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      signal: controller.signal,
+    });
+  } catch (erro) {
+    throw new ErroApi(
+      erro.name === 'AbortError' ? t('assistente:erros.demorou') : t('assistente:erros.semConexao'),
+      0
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    definirToken(null);
+    router.replace('/login');
+    throw new ErroApi(t('assistente:erros.sessaoExpirada'), 401);
+  }
+  if (!response.ok) {
+    throw new ErroApi(
+      data?.detail || t('assistente:erros.apiRespondeu', { status: response.status }),
+      response.status
+    );
+  }
+
+  return data;
 }

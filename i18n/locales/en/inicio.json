@@ -92,7 +92,9 @@
     "vozEPostos": "Voice and gas stations",
     "lembretes": "Reminders",
     "lembretesUrgentes": "{{quantidade}} urgent",
-    "veiculoECnh": "Vehicle and license"
+    "veiculoECnh": "Vehicle and license",
+    "dashboardIa": "AI Dashboard",
+    "insightsDataset": "3 insights & ANP charts"
   },
   "notificacoes": {
     "eyebrow": "NOTICE CENTER",

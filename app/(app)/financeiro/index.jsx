@@ -319,6 +319,15 @@ export default function FinanceiroScreen() {
           contentContainerStyle={styles.atalhosRow}
         >
           <BotaoAnimado
+            contentStyle={[styles.atalhoBtn, styles.atalhoDestaque]}
+            onPress={() => router.push('/(app)/financeiro/dashboard-ia')}
+            accessibilityRole="button"
+            accessibilityLabel={t('dashboard.verDashboardIa')}
+          >
+            <Ionicons name="sparkles" size={15} color={colors.white} />
+            <Text style={[styles.atalhoTexto, styles.atalhoTextoDestaque]}>{t('dashboard.dashboardIa')}</Text>
+          </BotaoAnimado>
+          <BotaoAnimado
             contentStyle={styles.atalhoBtn}
             onPress={() => router.push('/(app)/financeiro/lucratividade')}
             accessibilityRole="button"
@@ -618,7 +627,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
   },
+  atalhoDestaque: {
+    backgroundColor: colors.primaryDark,
+    borderColor: colors.primaryDark,
+  },
   atalhoTexto: { fontSize: 12, fontWeight: '800', color: colors.primaryDark },
+  atalhoTextoDestaque: { color: colors.white },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

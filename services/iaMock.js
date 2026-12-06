@@ -550,3 +550,113 @@ export async function responderMock(
 
   return responder(AJUDA);
 }
+
+/**
+ * Fallback local do Dashboard com IA (usado apenas quando IA_API_URL não está configurada).
+ * @param {{ municipio?: string, produto?: string, atrasoMs?: number }} [opcoes]
+ */
+export async function obterDashboardMock({ municipio = 'São Paulo', produto = 'GASOLINA', atrasoMs = 350 } = {}) {
+  if (atrasoMs > 0) await new Promise((resolve) => setTimeout(resolve, atrasoMs));
+  const fatores = {
+    GASOLINA: 1,
+    'GASOLINA ADITIVADA': 1.05,
+    ETANOL: 0.67,
+    DIESEL: 1.02,
+    GNV: 0.78,
+  };
+  const f = fatores[produto] ?? 1;
+  const r = (v) => Number((v * f).toFixed(2));
+  const media = r(6.14);
+  const minimo = r(5.79);
+  const maximo = r(6.59);
+  const economiaLitro = Number((media - minimo).toFixed(2));
+  const economiaMensal = Number((economiaLitro * 200).toFixed(2));
+
+  return {
+    municipio,
+    produto,
+    dataColeta: '2026-11-29',
+    totalRegistrosDataset: 1420,
+    municipiosDisponiveis: ['São Paulo', 'Guarulhos', 'Osasco', 'Santo André', 'São Bernardo do Campo'],
+    kpis: {
+      precoMedio: media,
+      precoMinimo: minimo,
+      precoMaximo: maximo,
+      amplitude: Number((maximo - minimo).toFixed(2)),
+      postosAnalisados: 184,
+      variacaoPercentual: -1.4,
+      variacaoReais: Number((-0.09 * f).toFixed(3)),
+      direcaoTendencia: 'caindo',
+      economiaPorLitro: economiaLitro,
+      economiaMensalEstimada: economiaMensal,
+      gastoMensalCombustivel: null,
+      origemEconomia: 'referencia_200L',
+    },
+    historico: [
+      { dataColeta: '2026-11-01', media: r(6.29), minimo: r(5.92), maximo: r(6.74), postos: 176 },
+      { dataColeta: '2026-11-08', media: r(6.26), minimo: r(5.89), maximo: r(6.69), postos: 181 },
+      { dataColeta: '2026-11-15', media: r(6.23), minimo: r(5.85), maximo: r(6.65), postos: 179 },
+      { dataColeta: '2026-11-22', media: r(6.23), minimo: r(5.84), maximo: r(6.62), postos: 182 },
+      { dataColeta: '2026-11-29', media, minimo, maximo, postos: 184 },
+    ],
+    porBandeira: [
+      { bandeira: 'Bandeira Branca', precoMedio: r(5.96), precoMinimo: minimo, postos: 62 },
+      { bandeira: 'Ipiranga', precoMedio: r(6.15), precoMinimo: r(5.89), postos: 44 },
+      { bandeira: 'Vibra Energia', precoMedio: r(6.19), precoMinimo: r(5.94), postos: 39 },
+      { bandeira: 'Shell', precoMedio: r(6.24), precoMinimo: r(5.99), postos: 39 },
+    ],
+    postosMaisBaratos: [
+      {
+        revenda: 'Auto Posto Mooca',
+        bandeira: 'Bandeira Branca',
+        endereco: 'Av. Paes de Barros, 1450',
+        bairro: 'Mooca',
+        municipio,
+        precoVenda: minimo,
+      },
+      {
+        revenda: 'Posto Tatuapé Express',
+        bandeira: 'Ipiranga',
+        endereco: 'Rua Tuiuti, 980',
+        bairro: 'Tatuapé',
+        municipio,
+        precoVenda: r(5.89),
+      },
+      {
+        revenda: 'Auto Posto Paulista Sul',
+        bandeira: 'Vibra Energia',
+        endereco: 'Av. Jabaquara, 2120',
+        bairro: 'Saúde',
+        municipio,
+        precoVenda: r(5.94),
+      },
+    ],
+    insights: [
+      {
+        numero: 1,
+        categoria: 'economia',
+        titulo: 'Economia direta escolhendo o posto mais barato',
+        destaque: `R$ ${economiaMensal.toFixed(0)}/mês`,
+        descricao: `Abastecer no menor preço (${formatCurrency(minimo)}/L) em vez da média (${formatCurrency(media)}/L) reduz o custo em ${formatCurrency(economiaLitro)}/L — cerca de ${formatCurrency(economiaMensal)} por mês em 200 L.`,
+      },
+      {
+        numero: 2,
+        categoria: 'tendencia',
+        titulo: 'Queda consistente nas últimas coletas da ANP',
+        destaque: '-1,4%',
+        descricao: `O preço médio recuou 1,4% frente à coleta anterior, mas a diferença entre o posto mais barato e o mais caro ainda chega a ${formatCurrency(maximo - minimo)}/L em ${municipio}.`,
+      },
+      {
+        numero: 3,
+        categoria: 'mercado',
+        titulo: 'Bandeira Branca lidera o menor preço médio',
+        destaque: `${formatCurrency(r(5.96))}/L`,
+        descricao: `Postos de Bandeira Branca registram a menor média (${formatCurrency(r(5.96))}/L), ficando ${formatCurrency(r(6.24) - r(5.96))}/L abaixo da média da bandeira mais cara na região.`,
+      },
+    ],
+    geradoPorIa: false,
+    provedor: 'mock',
+    geradoEm: new Date().toISOString(),
+    avisoIa: 'Modo demonstração (IA_API_URL não configurada). Conecte a safeway-ia-api para gerar insights ao vivo com Gemini/Claude.',
+  };
+}

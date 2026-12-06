@@ -92,7 +92,9 @@
     "vozEPostos": "Voz e postos",
     "lembretes": "Lembretes",
     "lembretesUrgentes": "{{quantidade}} urgente(s)",
-    "veiculoECnh": "Veículo e CNH"
+    "veiculoECnh": "Veículo e CNH",
+    "dashboardIa": "Dashboard c/ IA",
+    "insightsDataset": "3 insights e gráficos ANP"
   },
   "notificacoes": {
     "eyebrow": "CENTRAL DE AVISOS",

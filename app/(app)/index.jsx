@@ -198,6 +198,13 @@ export default function HomeScreen() {
       badge: alertasVeiculo?.totalUrgentes > 0 ? alertasVeiculo.totalUrgentes : null,
       onPress: () => router.push('/(app)/perfil/lembretes', { withAnchor: true }),
     },
+    {
+      key: 'dashboardIa',
+      title: t('atalhos.dashboardIa'),
+      subtitle: t('atalhos.insightsDataset'),
+      icon: 'bar-chart-outline',
+      onPress: () => router.push('/(app)/financeiro/dashboard-ia', { withAnchor: true }),
+    },
   ];
 
   return (
